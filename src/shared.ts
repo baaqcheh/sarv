@@ -1,6 +1,6 @@
 import type { Category, Issue } from "./engine";
 import type { LanguageMode, WritingLanguage } from "./language";
-import type { UiLanguagePreference } from "./i18n";
+import { t, type UiLanguagePreference } from "./i18n";
 export interface CustomPrompt {
   id: string;
   name: string;
@@ -100,12 +100,9 @@ export interface Snapshot {
   canUndo?: boolean;
   rewrite?: RewriteView;
 }
-export const categoryLabels: Record<Category, string> = {
-  correctness: "Correctness",
-  clarity: "Clarity",
-  engagement: "Engagement",
-  delivery: "Delivery",
-};
+export function categoryLabel(category: Category | "all"): string {
+  return t(`category.${category}`);
+}
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className = "",
@@ -120,7 +117,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 export function undoButton(available: boolean, undo: () => void) {
   const button = el("button", "icon undo-control");
   button.type = "button";
-  button.title = button.ariaLabel = "Undo last correction";
+  button.title = button.ariaLabel = t("assistant.undoLast");
   button.disabled = !available;
   button.innerHTML =
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h11a7 7 0 0 1 0 14"/></svg>';

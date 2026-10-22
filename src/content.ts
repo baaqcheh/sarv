@@ -5,7 +5,7 @@ import {
   updateSettings,
   el,
   undoButton,
-  categoryLabels,
+  categoryLabel,
   isTranslation,
   type Settings,
   type Snapshot,
@@ -644,7 +644,7 @@ function renderSurface() {
           : issues.filter((i) => i.category === f).length;
       if (!count) continue;
       const b = button(
-        `${f === "all" ? "All" : categoryLabels[f]} ${count}`,
+        `${categoryLabel(f)} ${count}`,
         "chip",
         () => {
           filter = f;
@@ -823,7 +823,7 @@ function navigateCorrection(direction: number) {
 function card(issue: Issue) {
   const c = el("article", "card");
   c.dataset.issueId = issue.id;
-  c.append(el("h3", "", issue.shortMessage || categoryLabels[issue.category]));
+  c.append(el("h3", "", issue.shortMessage || categoryLabel(issue.category)));
   const diff = el("div", "diff");
   diff.append(
     el("span", "old", issue.original),

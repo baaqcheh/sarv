@@ -2,7 +2,7 @@ import { initializePageTheme } from "./theme";
 import {
   el,
   undoButton,
-  categoryLabels,
+  categoryLabel,
   updateSettings,
   getSettings,
   type Snapshot,
@@ -164,7 +164,7 @@ function render() {
         : state.issues.filter((i) => i.category === f).length;
     if (!count) continue;
     const b = button(
-      `${f === "all" ? "All" : categoryLabels[f]} ${count}`,
+      `${categoryLabel(f)} ${count}`,
       "chip",
       () => {
         filter = f;
