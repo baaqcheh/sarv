@@ -799,3 +799,22 @@ button:active {
 #current-site {
   unicode-bidi: plaintext;
 }
+
+/* Offered when Persian is the writing language but the menus are English. */
+.language-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 4px 0 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--subtle);
+  font-size: 13px;
+  color: var(--fg);
+}
+.language-hint[hidden] {
+  display: none;
+}

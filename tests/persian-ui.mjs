@@ -91,16 +91,25 @@ try {
   const options = context.pages()[0] || (await context.newPage());
   await options.goto(`chrome-extension://${id}/options.html`);
   await expect(options.locator("html")).toHaveAttribute("dir", "ltr");
-  await options.locator("#ui-language").selectOption("fa");
+  // Persian as the writing language offers to switch Vira's own language too.
+  await expect(options.locator("#ui-language-hint")).toBeHidden();
+  await options.locator("#language-mode").selectOption("fa");
+  await expect(options.locator("#ui-language-hint")).toBeVisible();
+  await options.getByRole("button", { name: "Show Vira in فارسی too" }).click();
   await expect(options.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(options.locator("#ui-language-hint")).toBeHidden();
+  await options.locator("#language-mode").selectOption("auto");
   await expect(options.locator("#ui-language")).toHaveValue("fa");
   await checkPage(options, "options");
-  pass("choosing فارسی switches the settings page to Persian, right to left");
+  pass(
+    "choosing Persian as the writing language offers to switch Vira to Persian, right to left",
+  );
 
   for (const name of ["popup", "sidepanel", "help"]) {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${id}/${name}.html`);
-    if (name === "popup") await page.setViewportSize({ width: 380, height: 640 });
+    if (name === "popup")
+      await page.setViewportSize({ width: 380, height: 640 });
     await checkPage(page, name);
     await page.close();
   }

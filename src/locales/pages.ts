@@ -38,7 +38,10 @@ export const pages = defineMessages(
       "Choose how Vira checks your writing. Changes save automatically.",
     "options.preferences": "Writing preferences",
     "options.uiLanguage": "Interface language",
-    "options.uiLanguageHelp": "Language of Vira's menus and suggestions.",
+    "options.uiLanguageHelp":
+      "Language of Vira's own menus, buttons and messages.",
+    "options.uiLanguageHint": "Vira's menus are still in English.",
+    "options.uiLanguageSwitch": "Show Vira in فارسی too",
     "options.uiLanguageAuto": "Automatic · browser language",
     "options.appearance": "Appearance",
     "options.appearanceSystem": "System",
@@ -47,7 +50,7 @@ export const pages = defineMessages(
     "options.checkHelp": "Show suggestions in supported text fields.",
     "options.writingLanguage": "Writing language",
     "options.writingLanguageHelp":
-      "Detect English and Persian automatically, or choose one.",
+      "Which language Vira checks your text in. Automatic detects English or Persian for each text. Vira's menus are set under Interface language.",
     "options.writingLanguageAuto": "Automatic · EN / FA",
     "options.persianRegister": "Persian writing style",
     "options.persianRegisterHelp":
@@ -246,7 +249,9 @@ export const pages = defineMessages(
       "انتخاب کنید ویرا چطور نوشته‌هایتان را بررسی کند. تغییرات خودکار ذخیره می‌شوند.",
     "options.preferences": "ترجیحات نوشتن",
     "options.uiLanguage": "زبان رابط کاربری",
-    "options.uiLanguageHelp": "زبان منوها و پیشنهادهای ویرا.",
+    "options.uiLanguageHelp": "زبان منوها، دکمه‌ها و پیام‌های خود ویرا.",
+    "options.uiLanguageHint": "منوهای ویرا هنوز انگلیسی است.",
+    "options.uiLanguageSwitch": "نمایش ویرا به فارسی",
     "options.uiLanguageAuto": "خودکار · زبان مرورگر",
     "options.appearance": "ظاهر",
     "options.appearanceSystem": "مطابق سیستم",
@@ -255,7 +260,7 @@ export const pages = defineMessages(
     "options.checkHelp": "نمایش پیشنهادها در کادرهای متنی پشتیبانی‌شده.",
     "options.writingLanguage": "زبان نوشتن",
     "options.writingLanguageHelp":
-      "تشخیص خودکار انگلیسی و فارسی، یا انتخاب یکی از آن‌ها.",
+      "ویرا متن شما را به کدام زبان بررسی کند. حالت خودکار زبان هر متن را تشخیص می‌دهد. زبان منوهای ویرا در «زبان رابط کاربری» تعیین می‌شود.",
     "options.writingLanguageAuto": "خودکار · انگلیسی / فارسی",
     "options.persianRegister": "سبک نوشتن فارسی",
     "options.persianRegisterHelp":

@@ -3,7 +3,7 @@ import { initializePageTheme } from "./theme";
 import { promptManager } from "./prompt-manager";
 import { rewriteStyles } from "./rewrite-ui";
 import { getSettings, updateSettings, type Settings } from "./shared";
-import { t, type MessageKey } from "./i18n";
+import { t, uiLanguage as currentUiLanguage, type MessageKey } from "./i18n";
 import {
   PROVIDERS,
   isApiProvider,
@@ -169,6 +169,10 @@ function render(): void {
   languageMode.value = settings.languageMode;
   persianRegister.value = settings.persianRegister;
   uiLanguage.value = settings.uiLanguage;
+  // Choosing Persian as the writing language is easy to mistake for switching
+  // Vira's own language; offer that switch right where it happens.
+  document.querySelector<HTMLElement>("#ui-language-hint")!.hidden =
+    settings.languageMode !== "fa" || currentUiLanguage() === "fa";
   aiProvider.value = settings.aiProvider;
   renderAi();
   for (const toggle of categoryToggles)
@@ -243,6 +247,9 @@ persianRegister.addEventListener("change", () =>
     persianRegister: persianRegister.value as Settings["persianRegister"],
   }),
 );
+document
+  .querySelector<HTMLButtonElement>("#ui-language-switch")!
+  .addEventListener("click", () => save({ uiLanguage: "fa" }));
 languageMode.addEventListener("change", () =>
   save({ languageMode: languageMode.value as Settings["languageMode"] }),
 );

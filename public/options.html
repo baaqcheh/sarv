@@ -38,7 +38,7 @@
                 ><span class="setting-title" data-i18n="options.uiLanguage"
                   >Interface language</span
                 ><span class="setting-help" data-i18n="options.uiLanguageHelp"
-                  >Language of Vira's menus and suggestions.</span
+                  >Language of Vira's own menus, buttons and messages.</span
                 ></span
               ><select id="ui-language">
                 <option value="auto" data-i18n="options.uiLanguageAuto">
@@ -81,8 +81,9 @@
                 ><span
                   class="setting-help"
                   data-i18n="options.writingLanguageHelp"
-                  >Detect English and Persian automatically, or choose
-                  one.</span
+                  >Which language Vira checks your text in. Automatic detects
+                  English or Persian for each text. Vira's menus are set under
+                  Interface language.</span
                 ></span
               ><select id="language-mode">
                 <option value="auto" data-i18n="options.writingLanguageAuto">
@@ -92,6 +93,19 @@
                 <option value="fa">فارسی</option>
               </select></label
             >
+            <p id="ui-language-hint" class="language-hint" hidden>
+              <span data-i18n="options.uiLanguageHint"
+                >Vira's menus are still in English.</span
+              >
+              <button
+                id="ui-language-switch"
+                class="button"
+                type="button"
+                data-i18n="options.uiLanguageSwitch"
+              >
+                Show Vira in فارسی too
+              </button>
+            </p>
             <label class="setting-row" for="persian-register"
               ><span class="setting-copy"
                 ><span class="setting-title" data-i18n="options.persianRegister"
