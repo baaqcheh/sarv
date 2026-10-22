@@ -28,7 +28,8 @@
     "package:store": "npm run build && node scripts/package-store.mjs",
     "package:source": "node scripts/package-source.mjs",
     "test:persian-ui": "node tests/persian-ui.mjs",
-    "test:byok": "node tests/byok.mjs"
+    "test:byok": "node tests/byok.mjs",
+    "try": "npm run build && node scripts/try.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.24",
