@@ -1,6 +1,7 @@
 import type { EngineOptions, Issue } from "./engine";
 import { ltIssues, type LtProfile } from "./lt-issues";
 import { proseMask } from "./prose";
+import { colloquialEntry, persianRegisterIssues } from "./persian-register";
 
 const ZWNJ = "‌";
 
@@ -123,15 +124,31 @@ export function persianRuleIssues(
   return issues.sort((a, b) => a.offset - b.offset);
 }
 
-/** Adapt engine matches; `extra` holds dictionary spelling issues. Local rules win
- * over overlapping spelling or engine matches. */
+/** Adapt engine matches; `extra` holds dictionary spelling issues. Register and
+ * local rules win over overlapping spelling or engine matches, and colloquial
+ * words are never reported as misspellings. */
 export function persianIssues(
   text: string,
   matches: any[],
   options: EngineOptions = {},
   extra: Issue[] = [],
 ): Issue[] {
-  const rules = persianRuleIssues(text, options);
+  const register = persianRegisterIssues(text, options);
+  const overlaps = (issue: Issue, others: Issue[]) =>
+    others.some(
+      (other) =>
+        issue.offset < other.offset + other.length &&
+        issue.offset + issue.length > other.offset,
+    );
+  const rules = [
+    ...register,
+    ...persianRuleIssues(text, options).filter(
+      (issue) => !overlaps(issue, register),
+    ),
+  ];
+  extra = extra.filter(
+    (issue) => issue.kind !== "spelling" || !colloquialEntry(issue.original),
+  );
   const seed = [
     ...rules,
     ...extra.filter(

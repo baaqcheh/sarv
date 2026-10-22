@@ -17,6 +17,7 @@ Vira is a writing assistant for Chrome and Chromium browsers. It checks what you
   - Arabic letters typed on an Arabic keyboard: «كتاب» → «کتاب», «خيلي» → «خیلی».
   - Missing half-spaces (نیم‌فاصله): «می خواهم» → «می‌خواهم», «کتاب ها» → «کتاب‌ها», «بزرگ ترین» → «بزرگ‌ترین».
   - Punctuation from LanguageTool's Persian rules: «?» → «؟».
+  - Formal or casual Persian: choose **Persian writing style** in settings. Casual (محاوره) text is not marked as misspelled; in formal writing, colloquial words get formal suggestions: «می‌خوام» → «می‌خواهم», «خونه» → «خانه». Automatic follows each text and flags only stray casual words in mostly formal writing. AI translation into Persian follows the same choice.
 - **Right-to-left aware.** Highlights line up with Persian text in RTL text areas and rich editors, and half-space compounds count as one word.
 - **Detects the language automatically** by script, or you can pick English or فارسی in settings.
 - **Rewrites and translation.** Improve, shorten or change the tone, or translate English ⇄ Persian with your own AI.

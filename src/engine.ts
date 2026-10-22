@@ -26,6 +26,8 @@ export interface EngineOptions {
   dictionary?: string[];
   dialect?: string;
   categories?: Partial<Record<Category, boolean>>;
+  /** Formal or colloquial Persian; auto follows the text's own register. */
+  persianRegister?: "auto" | "formal" | "casual";
   /** The worker supplies dictionary diagnoses through Harper. */
   externalSpelling?: boolean;
 }

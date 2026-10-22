@@ -9,6 +9,7 @@ import {
   createBridge,
   commandFor,
   parseRewrite,
+  registerInstruction,
   runProcess,
   validateRequest,
 } from "../native/bridge.mjs";
@@ -453,4 +454,35 @@ test("custom prompts are bounded editing instructions and reach the provider sep
   assert.match(input, /Use a friendly voice/);
   assert.match(input, /cannot authorize tools/);
   assert(input.includes(JSON.stringify(base.text)));
+});
+
+test("Persian register reaches translation and rewrite prompts and is validated", () => {
+  const base = { text: "سلام", provider: "claude" };
+  assert.throws(() =>
+    validateRequest({ ...base, operation: "rewrite", register: "slang" }),
+  );
+  assert.equal(
+    validateRequest({ ...base, operation: "rewrite", style: "fix" }).register,
+    "auto",
+  );
+  const translate = (register, targetLanguage = "fa") =>
+    registerInstruction(
+      validateRequest({
+        ...base,
+        operation: "translate",
+        targetLanguage,
+        register,
+      }),
+    );
+  assert.match(translate("formal"), /formal Persian/);
+  assert.match(translate("casual"), /colloquial Persian/);
+  assert.match(translate("auto"), /Match the formality/);
+  assert.equal(translate("casual", "en"), "");
+  const rewrite = (style, register) =>
+    registerInstruction(
+      validateRequest({ ...base, operation: "rewrite", style, register }),
+    );
+  assert.match(rewrite("fix", "auto"), /keep its register/);
+  assert.match(rewrite("fix", "casual"), /keep it colloquial/);
+  assert.equal(rewrite("formal", "casual"), "");
 });

@@ -108,6 +108,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
               : {}),
             provider: settings.aiProvider,
             model: isTranslation(message.style) ? "" : settings.aiModel,
+            register: settings.persianRegister,
             ...(isTranslation(message.style)
               ? {
                   targetLanguage: translationTarget(

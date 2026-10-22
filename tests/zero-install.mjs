@@ -188,6 +188,22 @@ try {
   pass(
     "switching language clears stale Persian issues and restores English checking",
   );
+  const casualText = `می${ZWNJ}خوام فردا برم خونه.`;
+  assert.deepEqual((await update(casualText, "fa")).issues, []);
+  await options.locator("#persian-register").selectOption("formal");
+  s = await update(casualText + " ", "fa");
+  assert.deepEqual(
+    s.issues.map((i) => [i.original, i.replacements[0]]),
+    [
+      [`می${ZWNJ}خوام`, `می${ZWNJ}خواهم`],
+      ["خونه", "خانه"],
+    ],
+    JSON.stringify(s.issues),
+  );
+  await options.locator("#persian-register").selectOption("auto");
+  pass(
+    "casual Persian is accepted automatically and the Formal writing style suggests formal words",
+  );
   await options.evaluate(async () => {
     const { settings } = await chrome.storage.local.get("settings");
     await chrome.storage.local.set({

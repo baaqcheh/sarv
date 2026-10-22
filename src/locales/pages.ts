@@ -49,6 +49,12 @@ export const pages = defineMessages(
     "options.writingLanguageHelp":
       "Detect English and Persian automatically, or choose one.",
     "options.writingLanguageAuto": "Automatic · EN / FA",
+    "options.persianRegister": "Persian writing style",
+    "options.persianRegisterHelp":
+      "Formal or casual (colloquial) Persian. Automatic follows each text and flags casual words in formal writing.",
+    "options.persianRegisterAuto": "Automatic · match the text",
+    "options.persianRegisterFormal": "Formal · رسمی",
+    "options.persianRegisterCasual": "Casual · محاوره",
     "options.dialect": "English spelling",
     "options.dialectHelp": "Use the spelling conventions you prefer.",
     "options.dialectUS": "American English",
@@ -223,6 +229,12 @@ export const pages = defineMessages(
     "options.writingLanguageHelp":
       "تشخیص خودکار انگلیسی و فارسی، یا انتخاب یکی از آن‌ها.",
     "options.writingLanguageAuto": "خودکار · انگلیسی / فارسی",
+    "options.persianRegister": "سبک نوشتن فارسی",
+    "options.persianRegisterHelp":
+      "فارسی رسمی یا محاوره. حالت خودکار از سبک هر متن پیروی می‌کند و واژه‌های محاوره‌ای را در نوشتهٔ رسمی نشان می‌دهد.",
+    "options.persianRegisterAuto": "خودکار · مطابق متن",
+    "options.persianRegisterFormal": "رسمی",
+    "options.persianRegisterCasual": "محاوره",
     "options.dialect": "املای انگلیسی",
     "options.dialectHelp": "شیوهٔ املای دلخواهتان را انتخاب کنید.",
     "options.dialectUS": "انگلیسی آمریکایی",

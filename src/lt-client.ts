@@ -24,6 +24,10 @@ export async function checkLocal(
     target: "grammar-offscreen",
     language,
     text,
-    options: { dictionary: options.dictionary, categories: options.categories },
+    options: {
+      dictionary: options.dictionary,
+      categories: options.categories,
+      persianRegister: options.persianRegister,
+    },
   });
 }

@@ -9,6 +9,8 @@ type Category = keyof Settings["categories"];
 const enabled = document.querySelector<HTMLInputElement>("#enabled")!;
 const dialect = document.querySelector<HTMLSelectElement>("#dialect")!;
 const uiLanguage = document.querySelector<HTMLSelectElement>("#ui-language")!;
+const persianRegister =
+  document.querySelector<HTMLSelectElement>("#persian-register")!;
 const languageMode =
   document.querySelector<HTMLSelectElement>("#language-mode")!;
 const aiProvider = document.querySelector<HTMLSelectElement>("#ai-provider")!;
@@ -59,6 +61,7 @@ function render(): void {
   enabled.checked = settings.enabled;
   dialect.value = settings.dialect;
   languageMode.value = settings.languageMode;
+  persianRegister.value = settings.persianRegister;
   uiLanguage.value = settings.uiLanguage;
   aiProvider.value = settings.aiProvider;
   // Keep an unfinished model edit when another preference changes.
@@ -129,6 +132,11 @@ dialect.addEventListener("change", () =>
 );
 uiLanguage.addEventListener("change", () =>
   save({ uiLanguage: uiLanguage.value as Settings["uiLanguage"] }),
+);
+persianRegister.addEventListener("change", () =>
+  save({
+    persianRegister: persianRegister.value as Settings["persianRegister"],
+  }),
 );
 languageMode.addEventListener("change", () =>
   save({ languageMode: languageMode.value as Settings["languageMode"] }),

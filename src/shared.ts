@@ -14,6 +14,8 @@ export interface Settings {
   dictionary: string[];
   dialect: "en-US" | "en-GB";
   languageMode: LanguageMode;
+  /** Formal or colloquial Persian; auto follows each text's own register. */
+  persianRegister: "auto" | "formal" | "casual";
   /** Language of Vira's own interface; auto follows the browser. */
   uiLanguage: UiLanguagePreference;
   categories: Record<Category, boolean>;
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dictionary: [],
   dialect: "en-US",
   languageMode: "auto",
+  persianRegister: "auto",
   uiLanguage: "auto",
   categories: {
     correctness: true,
