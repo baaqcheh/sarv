@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Vira — Writing preferences</title>
+    <title data-i18n="options.title">Vira — Writing preferences</title>
     <link rel="stylesheet" href="ui.css" />
   </head>
   <body class="options-page">
@@ -15,82 +15,112 @@
           alt=""
           width="30"
           height="30"
-        /><span>Vira</span></a
-      ><a href="demo.html" target="_blank">Open writing room</a>
+        /><span data-i18n="pages.brand">Vira</span></a
+      ><a href="demo.html" target="_blank" data-i18n="options.openWritingRoom"
+        >Open writing room</a
+      >
     </header>
     <main class="options-main">
       <div class="page-heading">
-        <h1>Make room for your voice.</h1>
-        <p>
+        <h1 data-i18n="options.headline">Make room for your voice.</h1>
+        <p data-i18n="options.intro">
           Choose how Vira checks your writing. Changes save automatically.
         </p>
       </div>
       <div class="options-layout">
         <div class="options-settings">
           <section class="options-section" aria-labelledby="checking-heading">
-            <h2 id="checking-heading">Writing preferences</h2>
+            <h2 id="checking-heading" data-i18n="options.preferences">
+              Writing preferences
+            </h2>
             <label class="setting-row" for="ui-language"
               ><span class="setting-copy"
-                ><span class="setting-title">Interface language</span
-                ><span class="setting-help"
+                ><span class="setting-title" data-i18n="options.uiLanguage"
+                  >Interface language</span
+                ><span class="setting-help" data-i18n="options.uiLanguageHelp"
                   >Language of Vira's menus and suggestions.</span
                 ></span
               ><select id="ui-language">
-                <option value="auto">Automatic · browser language</option>
+                <option value="auto" data-i18n="options.uiLanguageAuto">
+                  Automatic · browser language
+                </option>
                 <option value="en">English</option>
                 <option value="fa">فارسی</option>
               </select></label
             >
             <label class="setting-row" for="appearance"
               ><span class="setting-copy"
-                ><span class="setting-title">Appearance</span></span
+                ><span class="setting-title" data-i18n="options.appearance"
+                  >Appearance</span
+                ></span
               ><select id="appearance">
-                <option value="system">System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
+                <option value="system" data-i18n="options.appearanceSystem">
+                  System
+                </option>
+                <option value="light" data-i18n="options.appearanceLight">
+                  Light
+                </option>
+                <option value="dark" data-i18n="options.appearanceDark">
+                  Dark
+                </option>
               </select></label
             >
             <label class="setting-row"
               ><span class="setting-copy"
-                ><span class="setting-title">Check my writing</span
-                ><span class="setting-help"
+                ><span class="setting-title" data-i18n="pages.checkWriting"
+                  >Check my writing</span
+                ><span class="setting-help" data-i18n="options.checkHelp"
                   >Show suggestions in supported text fields.</span
                 ></span
               ><input id="enabled" class="switch" type="checkbox" role="switch"
             /></label>
             <label class="setting-row" for="language-mode"
               ><span class="setting-copy"
-                ><span class="setting-title">Writing language</span
-                ><span class="setting-help"
+                ><span class="setting-title" data-i18n="options.writingLanguage"
+                  >Writing language</span
+                ><span
+                  class="setting-help"
+                  data-i18n="options.writingLanguageHelp"
                   >Detect English and Persian automatically, or choose
                   one.</span
                 ></span
               ><select id="language-mode">
-                <option value="auto">Automatic · EN / FA</option>
+                <option value="auto" data-i18n="options.writingLanguageAuto">
+                  Automatic · EN / FA
+                </option>
                 <option value="en">English</option>
                 <option value="fa">فارسی</option>
               </select></label
             >
             <label class="setting-row" for="dialect"
               ><span class="setting-copy"
-                ><span class="setting-title">English spelling</span
-                ><span class="setting-help"
+                ><span class="setting-title" data-i18n="options.dialect"
+                  >English spelling</span
+                ><span class="setting-help" data-i18n="options.dialectHelp"
                   >Use the spelling conventions you prefer.</span
                 ></span
               ><select id="dialect">
-                <option value="en-US">American English</option>
-                <option value="en-GB">British English</option>
+                <option value="en-US" data-i18n="options.dialectUS">
+                  American English
+                </option>
+                <option value="en-GB" data-i18n="options.dialectGB">
+                  British English
+                </option>
               </select></label
             >
           </section>
           <section class="options-section" aria-labelledby="categories-heading">
-            <h2 id="categories-heading">Writing suggestions</h2>
+            <h2 id="categories-heading" data-i18n="pages.writingSuggestions">
+              Writing suggestions
+            </h2>
             <label class="setting-row"
               ><span class="setting-copy"
                 ><span class="setting-title"
                   ><i class="category-dot correctness" aria-hidden="true"></i
-                  >Correctness</span
-                ><span class="setting-help"
+                  ><span data-i18n="category.correctness"
+                    >Correctness</span
+                  ></span
+                ><span class="setting-help" data-i18n="options.help.correctness"
                   >Common spelling, punctuation, and grammar errors.</span
                 ></span
               ><input
@@ -103,8 +133,8 @@
               ><span class="setting-copy"
                 ><span class="setting-title"
                   ><i class="category-dot clarity" aria-hidden="true"></i
-                  >Clarity</span
-                ><span class="setting-help"
+                  ><span data-i18n="category.clarity">Clarity</span></span
+                ><span class="setting-help" data-i18n="options.help.clarity"
                   >Wordy phrases and sentences that can be simpler.</span
                 ></span
               ><input
@@ -117,8 +147,8 @@
               ><span class="setting-copy"
                 ><span class="setting-title"
                   ><i class="category-dot engagement" aria-hidden="true"></i
-                  >Engagement</span
-                ><span class="setting-help"
+                  ><span data-i18n="category.engagement">Engagement</span></span
+                ><span class="setting-help" data-i18n="options.help.engagement"
                   >Vague or overused words with more specific
                   alternatives.</span
                 ></span
@@ -132,8 +162,8 @@
               ><span class="setting-copy"
                 ><span class="setting-title"
                   ><i class="category-dot delivery" aria-hidden="true"></i
-                  >Delivery</span
-                ><span class="setting-help"
+                  ><span data-i18n="category.delivery">Delivery</span></span
+                ><span class="setting-help" data-i18n="options.help.delivery"
                   >Phrases that may sound hesitant or abrupt.</span
                 ></span
               ><input
@@ -144,37 +174,43 @@
             /></label>
           </section>
           <section class="options-section" aria-labelledby="shortcuts-heading">
-            <h2 id="shortcuts-heading">Keyboard shortcuts</h2>
+            <h2 id="shortcuts-heading" data-i18n="options.shortcuts">
+              Keyboard shortcuts
+            </h2>
             <div id="keyboard-shortcuts"></div>
-            <p class="shortcuts-note">
+            <p class="shortcuts-note" data-i18n="options.shortcutsNote">
               Translate and Rewrite use your selection, or the whole field.
               Change browser shortcuts in your browser’s extension shortcuts
               settings.
             </p>
           </section>
           <section id="ai" class="options-section" aria-labelledby="ai-heading">
-            <h2 id="ai-heading">Bring your own AI</h2>
-            <p class="section-description">
+            <h2 id="ai-heading" data-i18n="options.ai">Bring your own AI</h2>
+            <p class="section-description" data-i18n="options.aiDescription">
               Rewrites and translations use your installed CLI and its signed-in
               account. Your selection, or the whole field without a selection,
               is sent to that provider. Live checking stays on device.
             </p>
             <label class="setting-row" for="ai-provider"
               ><span class="setting-copy"
-                ><span class="setting-title">Rewrite provider</span
-                ><span class="setting-help"
+                ><span class="setting-title" data-i18n="options.aiProvider"
+                  >Rewrite provider</span
+                ><span class="setting-help" data-i18n="options.aiProviderHelp"
                   >Choose the AI tool for rewrites and translations.</span
                 ></span
               ><select id="ai-provider">
-                <option value="auto">Automatic</option>
+                <option value="auto" data-i18n="options.aiProviderAuto">
+                  Automatic
+                </option>
                 <option value="claude">Claude Code</option>
                 <option value="codex">Codex</option>
               </select></label
             >
             <label class="setting-row ai-model-row" for="ai-model"
               ><span class="setting-copy"
-                ><span class="setting-title">Model (optional)</span
-                ><span class="setting-help"
+                ><span class="setting-title" data-i18n="options.aiModel"
+                  >Model (optional)</span
+                ><span class="setting-help" data-i18n="options.aiModelHelp"
                   >Rewrites use this model or your CLI's default. Translation
                   uses Haiku 5.5 or GPT-6 Luna for speed and cost.</span
                 ></span
@@ -183,18 +219,29 @@
                 class="text-input"
                 type="text"
                 placeholder="CLI default"
+                data-i18n-attr="placeholder:options.aiModelPlaceholder"
                 maxlength="160"
                 autocomplete="off"
                 spellcheck="false"
             /></label>
             <p class="section-description ai-setup-note">
-              Vira is free. AI features use your own Claude Code or Codex
-              account.
-              <a href="help.html#ai" target="_blank"
+              <span data-i18n="options.aiFree"
+                >Vira is free. AI features use your own Claude Code or Codex
+                account.</span
+              >
+              <a
+                href="help.html#ai"
+                target="_blank"
+                data-i18n="options.aiSetupGuide"
                 >Setup guide &amp; copyable commands ↗</a
               >
             </p>
-            <button id="ai-test" class="button" type="button">
+            <button
+              id="ai-test"
+              class="button"
+              type="button"
+              data-i18n="options.aiTest"
+            >
               Test AI connection
             </button>
             <div
@@ -202,13 +249,19 @@
               class="status ai-status"
               role="status"
               aria-live="polite"
+              data-i18n="options.aiStatusIdle"
             >
               Test the connection to check whether your AI tools are available.
             </div>
           </section>
           <section class="options-section" aria-labelledby="prompts-heading">
-            <h2 id="prompts-heading">Your rewrite prompts</h2>
-            <p class="section-description">
+            <h2 id="prompts-heading" data-i18n="options.prompts">
+              Your rewrite prompts
+            </h2>
+            <p
+              class="section-description"
+              data-i18n="options.promptsDescription"
+            >
               Save your voice, tone or recurring instructions. Your prompts
               appear in every Rewrite menu.
             </p>
@@ -219,46 +272,72 @@
             class="options-section"
             aria-labelledby="dictionary-heading"
           >
-            <h2 id="dictionary-heading">Personal dictionary</h2>
-            <p class="section-description">
+            <h2 id="dictionary-heading" data-i18n="pages.dictionary">
+              Personal dictionary
+            </h2>
+            <p
+              class="section-description"
+              data-i18n="options.dictionaryDescription"
+            >
               Add names or words you use often. Vira will leave them as you
               wrote them.
             </p>
             <form id="dictionary-form" class="dictionary-form">
-              <label class="visually-hidden" for="dictionary-word"
+              <label
+                class="visually-hidden"
+                for="dictionary-word"
+                data-i18n="options.wordToAdd"
                 >Word to add</label
               ><input
                 id="dictionary-word"
                 type="text"
                 placeholder="Add a word"
+                data-i18n-attr="placeholder:options.addWordPlaceholder"
                 autocomplete="off"
                 maxlength="80"
                 required
-              /><button class="button primary" type="submit">Add word</button>
+              /><button
+                class="button primary"
+                type="submit"
+                data-i18n="options.addWord"
+              >
+                Add word
+              </button>
             </form>
-            <p id="dictionary-empty" class="empty-state">
+            <p
+              id="dictionary-empty"
+              class="empty-state"
+              data-i18n="options.dictionaryEmpty"
+            >
               Your dictionary is empty. Add a name or a word to get started.
             </p>
             <ul
               id="dictionary-list"
               class="word-list"
               aria-label="Dictionary words"
+              data-i18n-attr="aria-label:options.dictionaryWords"
             ></ul>
           </section>
           <section class="options-section" aria-labelledby="sites-heading">
-            <h2 id="sites-heading">Paused websites</h2>
-            <p class="section-description">
-              Vira stays quiet on these websites. Resume checking whenever
-              you like.
+            <h2 id="sites-heading" data-i18n="options.sites">
+              Paused websites
+            </h2>
+            <p class="section-description" data-i18n="options.sitesDescription">
+              Vira stays quiet on these websites. Resume checking whenever you
+              like.
             </p>
-            <p id="sites-empty" class="empty-state">
-              No paused websites. You can pause any website from the Vira
-              popup.
+            <p
+              id="sites-empty"
+              class="empty-state"
+              data-i18n="options.sitesEmpty"
+            >
+              No paused websites. You can pause any website from the Vira popup.
             </p>
             <ul
               id="sites-list"
               class="site-list"
               aria-label="Paused websites"
+              data-i18n-attr="aria-label:options.sites"
             ></ul>
           </section>
           <p
@@ -270,30 +349,48 @@
         </div>
         <aside class="local-note">
           <span class="local-badge"
-            ><span aria-hidden="true"></span>Local checker</span
+            ><span aria-hidden="true"></span
+            ><span data-i18n="options.localBadge">Local checker</span></span
           >
-          <h2>On-device checking. AI when you ask.</h2>
-          <p>
+          <h2 data-i18n="options.localHeading">
+            On-device checking. AI when you ask.
+          </h2>
+          <p data-i18n="options.localBody">
             Spelling and writing checks run on your device. AI rewrites and
             translations use the selected provider through your installed CLI
             and signed-in account.
           </p>
-          <p>
+          <p data-i18n="options.localPrivacy">
             Only request a rewrite or translation for text you want to send to
             that provider. Rewrites show a preview. Translation replaces your
             text directly; use Undo to restore the original.
           </p>
-          <a href="demo.html" target="_blank">Try the writing room</a>
-          <p><a href="help.html" target="_blank">Help &amp; setup</a></p>
-          <p><a href="privacy.html" target="_blank">Privacy policy</a></p>
-          <footer class="community-footer" aria-label="Community">
+          <a href="demo.html" target="_blank" data-i18n="options.tryWritingRoom"
+            >Try the writing room</a
+          >
+          <p>
+            <a href="help.html" target="_blank" data-i18n="pages.helpSetup"
+              >Help &amp; setup</a
+            >
+          </p>
+          <p>
+            <a href="privacy.html" target="_blank" data-i18n="options.privacy"
+              >Privacy policy</a
+            >
+          </p>
+          <footer
+            class="community-footer"
+            aria-label="Community"
+            data-i18n-attr="aria-label:pages.community"
+          >
             <a
               href="https://github.com/zilvestro/grammai"
               target="_blank"
               rel="noopener noreferrer"
-              >Free &amp; open source · based on Vira ↗</a
+              data-i18n="pages.openSource"
+              >Free &amp; open source · based on grammai ↗</a
             >
-            </footer>
+          </footer>
         </aside>
       </div>
     </main>

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Vira writing assistant</title>
+    <title data-i18n="sidepanel.title">Vira writing assistant</title>
     <link rel="stylesheet" href="sidepanel.css" />
   </head>
   <body>
@@ -14,26 +14,32 @@
         alt=""
         width="26"
         height="26"
-      /><strong>Vira</strong
-      ><button id="settings" title="Open settings" aria-label="Open settings">
+      /><strong data-i18n="pages.brand">Vira</strong
+      ><button
+        id="settings"
+        title="Open settings"
+        aria-label="Open settings"
+        data-i18n-attr="title:sidepanel.openSettings;aria-label:sidepanel.openSettings"
+      >
         ⚙
       </button>
     </header>
     <main id="main">
       <div class="empty">
         <div class="empty-icon">✎</div>
-        <h1>A little clarity, right here.</h1>
-        <p>
+        <h1 data-i18n="sidepanel.welcome">A little clarity, right here.</h1>
+        <p data-i18n="sidepanel.welcomeBody">
           Click a text field on your current page to see writing suggestions.
         </p>
-        <small
+        <small data-i18n="sidepanel.welcomeNote"
           >Spelling stays on device. Rewrites use your chosen AI
           provider.</small
         >
       </div>
     </main>
     <footer>
-      <a href="help.html" target="_blank">Help &amp; setup</a
+      <a href="help.html" target="_blank" data-i18n="pages.helpSetup"
+        >Help &amp; setup</a
       >
     </footer>
     <script src="sidepanel.js" defer></script>

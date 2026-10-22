@@ -18,6 +18,14 @@ import { rewritePane, translationPane, rewriteStyles } from "./rewrite-ui";
 import type { RewriteView, RewriteStyle } from "./shared";
 import { createExtensionContext } from "./extension-context";
 import type { WritingLanguage } from "./language";
+import {
+  formatNumber,
+  setUiLanguage,
+  t,
+  uiDirection,
+  uiLanguage,
+  type MessageKey,
+} from "./i18n";
 
 type Editor = HTMLTextAreaElement | HTMLInputElement | HTMLElement;
 interface Session {
@@ -71,7 +79,8 @@ let cursorOverride: { editor: Editor; value: string; priority: string } | null =
   null;
 let composing = false;
 let listOpen = false;
-let status = "";
+// A message key, translated when announced so it follows the UI language.
+let status: MessageKey | "" = "";
 let undoState: {
   editor: Editor;
   before: string;
@@ -137,13 +146,23 @@ hoverMarks.setAttribute("aria-hidden", "true");
 shadow.append(marks, hoverMarks, ui);
 const selectionActions = el("div", "selection-actions");
 selectionActions.setAttribute("role", "toolbar");
-selectionActions.setAttribute("aria-label", "Actions for selected text");
 shadow.append(selectionActions);
 const mirror = el("div", "text-mirror");
 mirror.setAttribute("aria-hidden", "true");
 mirror.style.cssText =
   "position:fixed;visibility:hidden;pointer-events:none;white-space:pre-wrap;overflow:hidden;";
 shadow.append(mirror);
+/** Language, direction and module-level labels of the shadow UI. */
+function applyLanguage() {
+  host.lang = uiLanguage();
+  host.dir = uiDirection();
+  selectionActions.setAttribute("aria-label", t("assistant.selectionToolbar"));
+}
+applyLanguage();
+/** Points from the original to the replacement in the reading direction. */
+function arrow() {
+  return uiDirection() === "rtl" ? "←" : "→";
+}
 function ensureHost() {
   if (!host.isConnected)
     (document.body || document.documentElement).append(host);
@@ -442,15 +461,13 @@ async function run() {
       }
       current.language = result?.language ?? current.language;
       if (!result?.ok)
-        throw new Error(result?.error || "Local grammar check unavailable.");
+        throw new Error(result?.error || t("error.checkUnavailable"));
       current.issues = result.issues;
       current.language = result.language;
     } catch (error) {
       if (session !== current || revision !== checkRevision) return;
       current.checkError =
-        error instanceof Error
-          ? error.message
-          : "Local grammar check unavailable.";
+        error instanceof Error ? error.message : t("error.checkUnavailable");
     }
   }
   if (session !== current || revision !== checkRevision) return;
@@ -549,21 +566,21 @@ function renderSurface() {
     "visually-hidden",
     session.rewrite?.phase === "loading"
       ? isTranslation(session.rewrite.style)
-        ? "Translating…"
-        : "Rewriting…"
-      : status,
+        ? t("rewrite.translating")
+        : t("rewrite.rewriting")
+      : status && t(status),
   );
   announce.setAttribute("role", "status");
   ui.append(announce);
   if (!panelOpen) return;
   const panel = el("section", "panel");
-  panel.setAttribute("aria-label", "Vira writing assistant");
+  panel.setAttribute("aria-label", t("assistant.panel"));
   const head = el("div", "head");
   const logo = el("img", "brand-icon");
   logo.src = chrome.runtime.getURL("brand/icon.png");
   logo.alt = "";
   logo.width = logo.height = 26;
-  head.append(logo, el("span", "title", "Vira"));
+  head.append(logo, el("span", "title", t("assistant.title")));
   const tools = el("div", "head-actions");
   tools.append(
     undoButton(!!undoState && read(session.editor) === undoState.after, () => {
@@ -573,23 +590,23 @@ function renderSurface() {
       "⚙",
       "icon",
       () => notify({ type: "OPEN_SETTINGS" }),
-      "Open settings",
+      t("assistant.openSettings"),
     ),
-    button("×", "icon", () => closePanel(), "Close assistant"),
+    button("×", "icon", () => closePanel(), t("assistant.close")),
   );
   head.append(tools);
   panel.append(head);
   if (!compact) {
     const tabs = el("div", "rewrite-tabs");
     tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", "Writing tools");
+    tabs.setAttribute("aria-label", t("assistant.tools"));
     for (const mode of ["suggestions", "rewrite", "translate"] as const) {
       const tab = button(
         mode === "suggestions"
-          ? "Suggestions"
+          ? t("assistant.tab.suggestions")
           : mode === "rewrite"
-            ? "Rewrite"
-            : "Translate",
+            ? t("assistant.tab.rewrite")
+            : t("assistant.tab.translate"),
         "rewrite-tab",
         () => {
           panelMode = mode;
@@ -644,7 +661,7 @@ function renderSurface() {
           : issues.filter((i) => i.category === f).length;
       if (!count) continue;
       const b = button(
-        `${categoryLabel(f)} ${count}`,
+        t("assistant.filterChip", { category: categoryLabel(f), count }),
         "chip",
         () => {
           filter = f;
@@ -666,10 +683,10 @@ function renderSurface() {
       "span",
       "",
       session.checking
-        ? "Checking…"
+        ? t("assistant.checking")
         : session.checkError
-          ? "Check unavailable"
-          : "Suggestions",
+          ? t("assistant.checkUnavailable")
+          : t("assistant.suggestions"),
     ),
   );
   const nav = el("div", "nav");
@@ -677,27 +694,35 @@ function renderSurface() {
     el(
       "span",
       "count",
-      shown.length ? `${selected + 1} / ${shown.length}` : "0",
+      shown.length
+        ? t("assistant.position", {
+            current: selected + 1,
+            total: shown.length,
+          })
+        : formatNumber(0),
     ),
   );
+  // ‹ and › are bidi-mirrored glyphs: right-to-left text flips them itself.
   const prev = button(
     "‹",
     "icon",
     () => navigateCorrection(-1),
-    "Previous suggestion",
+    t("assistant.previous"),
   );
   const next = button(
     "›",
     "icon",
     () => navigateCorrection(1),
-    "Next suggestion",
+    t("assistant.next"),
   );
   prev.disabled = next.disabled = shown.length < 2;
   nav.append(prev, next);
   heading.append(nav);
   panel.append(heading);
   if (session.text.length > 20000)
-    panel.append(el("p", "notice", "Checking the first 20,000 characters."));
+    panel.append(
+      el("p", "notice", t("assistant.limitNotice", { count: 20000 })),
+    );
   const issue = shown[selected];
   if (issue) panel.append(card(issue));
   else {
@@ -707,42 +732,46 @@ function renderSurface() {
         "h3",
         "",
         session.checking
-          ? "Checking…"
+          ? t("assistant.checking")
           : session.checkError
-            ? "Check unavailable"
+            ? t("assistant.checkUnavailable")
             : issues.length
-              ? "No suggestions in this category"
-              : "No suggestions",
+              ? t("assistant.emptyCategory")
+              : t("assistant.empty"),
       ),
     );
     if (session.checkError)
       empty.append(
         el("p", "", session.checkError),
-        button("Retry", "text-btn", () => schedule()),
+        button(t("assistant.retry"), "text-btn", () => schedule()),
       );
     panel.append(empty);
   }
   const actions = el("div", "suggestion-footer");
   actions.append(
     button(
-      "Check context",
+      t("assistant.checkContext"),
       "text-btn context-check",
       () => startRewrite("fix"),
-      "Check context with AI",
+      t("assistant.checkContextTitle"),
     ),
   );
   if (compact)
     actions.append(
-      button(`All ${issues.length} suggestions`, "text-btn", () => {
-        compact = false;
-        render();
-        position();
-      }),
+      button(
+        t("assistant.allSuggestions", { count: issues.length }),
+        "text-btn",
+        () => {
+          compact = false;
+          render();
+          position();
+        },
+      ),
     );
   else if (shown.length > 1)
     actions.append(
       button(
-        listOpen ? "Hide list" : "Show all suggestions",
+        listOpen ? t("assistant.hideList") : t("assistant.showAll"),
         "text-btn",
         () => {
           listOpen = !listOpen;
@@ -756,7 +785,7 @@ function renderSurface() {
     const list = el("div", "list");
     shown.forEach((i, index) => {
       const b = button(
-        i.original + " → " + (i.replacements[0] ?? "Review"),
+        `${i.original} ${arrow()} ${i.replacements[0] ?? t("assistant.review")}`,
         "list-item",
         () => {
           selected = index;
@@ -764,6 +793,12 @@ function renderSurface() {
           render();
           position();
         },
+      );
+      // Each side keeps its own direction; the arrow follows the interface.
+      b.replaceChildren(
+        el("span", "", i.original),
+        ` ${arrow()} `,
+        el("span", "", i.replacements[0] ?? t("assistant.review")),
       );
       list.append(b);
     });
@@ -785,7 +820,7 @@ function assistantFooter() {
 }
 function shortcutHelp() {
   const help = el("details", "shortcut-help");
-  help.append(el("summary", "", "Keyboard shortcuts"));
+  help.append(el("summary", "", t("assistant.shortcuts")));
   for (const [label, keys] of shortcutLabels()) {
     const row = el("div", "shortcut-row");
     row.append(el("span", "", label), el("kbd", "", keys));
@@ -827,13 +862,13 @@ function card(issue: Issue) {
   const diff = el("div", "diff");
   diff.append(
     el("span", "old", issue.original),
-    el("span", "arrow", "→"),
+    el("span", "arrow", arrow()),
     el(
       "span",
       "replacement",
       issue.replacements.length
-        ? issue.replacements[0] || "Remove"
-        : "Check spelling",
+        ? issue.replacements[0] || t("assistant.remove")
+        : t("assistant.checkSpelling"),
     ),
   );
   c.append(diff);
@@ -841,17 +876,19 @@ function card(issue: Issue) {
   if (issue.replacements.length)
     actions.append(
       button(
-        "Accept",
+        t("assistant.accept"),
         "accept",
         () => apply(issue, issue.replacements[0]),
-        "Accept suggestion",
+        t("assistant.acceptTitle"),
       ),
     );
-  actions.append(button("Dismiss", "text-btn", () => dismiss(issue)));
+  actions.append(
+    button(t("assistant.dismiss"), "text-btn", () => dismiss(issue)),
+  );
   if (issue.kind === "spelling")
     actions.append(
       button(
-        "＋ Dictionary",
+        t("assistant.dictionary"),
         "text-btn dictionary",
         async () => {
           const next = await context.call(() =>
@@ -863,17 +900,20 @@ function card(issue: Issue) {
           );
           if (next) {
             settings = next;
-            status = "Added to dictionary";
+            status = "assistant.status.addedToDictionary";
             run();
           }
         },
-        "Add to dictionary",
+        t("assistant.dictionaryTitle"),
       ),
     );
   c.append(actions);
   if (issue.message) {
     const explanation = el("details", "explanation");
-    explanation.append(el("summary", "", "Why?"), el("p", "", issue.message));
+    explanation.append(
+      el("summary", "", t("assistant.why")),
+      el("p", "", issue.message),
+    );
     c.append(explanation);
   }
   return c;
@@ -1019,7 +1059,7 @@ async function apply(issue: Issue, replacement: string) {
   if (!session || session.editing) return false;
   const current = session;
   if (read(current.editor) !== current.text) {
-    status = "The draft changed. Suggestions refreshed.";
+    status = "assistant.status.draftRefreshed";
     run();
     return false;
   }
@@ -1028,7 +1068,7 @@ async function apply(issue: Issue, replacement: string) {
   try {
     if (!(await replace(current.editor, issue, replacement))) {
       if (session === current) {
-        status = "This editor could not apply the suggestion.";
+        status = "assistant.status.couldNotApply";
         run();
       }
       return false;
@@ -1041,7 +1081,7 @@ async function apply(issue: Issue, replacement: string) {
       original: issue.original,
       issue: { ...issue, original: replacement, length: replacement.length },
     };
-    status = "Suggestion accepted";
+    status = "assistant.status.accepted";
     run();
     return true;
   } finally {
@@ -1053,7 +1093,7 @@ async function undo() {
   const current = session;
   const u = undoState;
   if (current.editor !== u.editor || read(u.editor) !== u.after) {
-    status = "The draft changed since this correction.";
+    status = "assistant.status.changedSinceCorrection";
     undoState = null;
     render();
     position();
@@ -1063,7 +1103,7 @@ async function undo() {
   try {
     if ((await replace(u.editor, u.issue, u.original)) && session === current) {
       undoState = null;
-      status = "Correction undone";
+      status = "assistant.status.undone";
       run();
       return true;
     }
@@ -1074,7 +1114,7 @@ async function undo() {
 }
 function dismiss(issue: Issue) {
   session?.dismissed.add(key(issue));
-  status = "Suggestion dismissed";
+  status = "assistant.status.dismissed";
   sendState();
   render();
   position();
@@ -1452,24 +1492,34 @@ function positionSelectionActions() {
       el(
         "span",
         "selection-progress",
-        isTranslation(session.rewrite.style) ? "Translating…" : "Rewriting…",
+        isTranslation(session.rewrite.style)
+          ? t("rewrite.translating")
+          : t("rewrite.rewriting"),
       ),
-      button("Cancel", "selection-action", () => cancelRewrite()),
+      button(t("rewrite.cancel"), "selection-action", () => cancelRewrite()),
     );
   } else {
-    const rewrite = button("Rewrite", "selection-action", () => {
-      panelOpen = true;
-      compact = false;
-      panelMode = "rewrite";
-      render();
-      position();
-    });
-    const translate = button("Translate", "selection-action", () => {
-      compact = false;
-      startRewrite("translate-auto");
-    });
-    rewrite.ariaLabel = "Rewrite";
-    translate.ariaLabel = "Translate";
+    const rewrite = button(
+      t("assistant.tab.rewrite"),
+      "selection-action",
+      () => {
+        panelOpen = true;
+        compact = false;
+        panelMode = "rewrite";
+        render();
+        position();
+      },
+    );
+    const translate = button(
+      t("assistant.tab.translate"),
+      "selection-action",
+      () => {
+        compact = false;
+        startRewrite("translate-auto");
+      },
+    );
+    rewrite.ariaLabel = t("assistant.tab.rewrite");
+    translate.ariaLabel = t("assistant.tab.translate");
     rewrite.append(el("kbd", "", shortcutLabels()[1][1]));
     translate.append(el("kbd", "", shortcutLabels()[0][1]));
     selectionActions.append(rewrite, translate);
@@ -1538,8 +1588,7 @@ async function startRewrite(
   status = "";
   if (!text.trim() || text.length > 12000) {
     current.rewrite.phase = "error";
-    current.rewrite.error =
-      "Select between 1 and 12,000 characters to rewrite.";
+    current.rewrite.error = t("error.selectLength", { min: 1, max: 12000 });
     sendState();
     render();
     position();
@@ -1561,7 +1610,7 @@ async function startRewrite(
     if (session !== current || current.rewrite?.requestId !== requestId) return;
     if (read(current.editor) !== source) {
       current.rewrite = undefined;
-      status = "The draft changed. Generate a new rewrite.";
+      status = "assistant.status.regenerate";
       run();
       return;
     }
@@ -1570,9 +1619,7 @@ async function startRewrite(
       typeof response.text !== "string" ||
       !response.text.trim()
     )
-      throw new Error(
-        response?.error || "The provider returned no rewrite. Try again.",
-      );
+      throw new Error(response?.error || t("error.noRewrite"));
     current.rewrite = {
       ...current.rewrite,
       phase: "ready",
@@ -1589,7 +1636,7 @@ async function startRewrite(
     if (session !== current || current.rewrite?.requestId !== requestId) return;
     current.rewrite.phase = "error";
     current.rewrite.error =
-      error instanceof Error ? error.message : "The rewrite failed. Try again.";
+      error instanceof Error ? error.message : t("error.rewriteFailed");
     if (isTranslation(style)) {
       panelMode = "translate";
       panelOpen = true;
@@ -1610,7 +1657,7 @@ async function applyRewrite() {
   const rewrite = session.rewrite;
   if (read(session.editor) !== rewrite.source) {
     cancelRewrite(false);
-    status = "The draft changed. Generate a new rewrite.";
+    status = "assistant.status.regenerate";
     run();
     return false;
   }
@@ -1639,9 +1686,9 @@ async function applyRewrite() {
   }
   status = ok
     ? isTranslation(rewrite.style)
-      ? "Translation applied"
-      : "Rewrite applied"
-    : "The rewrite could not be applied. Your editor may have changed.";
+      ? "assistant.status.translationApplied"
+      : "assistant.status.rewriteApplied"
+    : "assistant.status.rewriteNotApplied";
   sendState();
   render();
   position();
@@ -1653,6 +1700,7 @@ async function start() {
   const initial = await context.call(getSettings);
   if (!initial) return;
   settings = initial;
+  if (setUiLanguage(settings.uiLanguage)) applyLanguage();
   listen(document, "selectionchange", () => rememberSelection());
   matchMedia("(prefers-color-scheme: dark)").addEventListener(
     "change",
@@ -1840,7 +1888,11 @@ async function start() {
         const modes = ["suggestions", "rewrite", "translate"] as const;
         panelMode =
           modes[
-            (modes.indexOf(panelMode) + (event.key === "ArrowRight" ? 1 : 2)) %
+            (modes.indexOf(panelMode) +
+              // Tabs run right to left in RTL, so the arrows swap meaning.
+              ((event.key === "ArrowRight") !== (uiDirection() === "rtl")
+                ? 1
+                : 2)) %
               3
           ];
         render();
@@ -1897,6 +1949,12 @@ async function start() {
       const next = await context.call(getSettings).catch(() => undefined);
       if (!next) return;
       settings = next;
+      if (setUiLanguage(settings.uiLanguage)) {
+        applyLanguage();
+        // run() keeps unchanged drafts; redraw labels in the new language.
+        render();
+        position();
+      }
       run();
     }
   });
@@ -1969,7 +2027,7 @@ async function start() {
       run();
       respond({
         ok: false,
-        error: "The draft changed. Suggestions refreshed.",
+        error: t("assistant.status.draftRefreshed"),
       });
       return;
     }

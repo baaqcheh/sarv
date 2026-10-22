@@ -8,6 +8,7 @@ const pending = new Map<
   number,
   { respond: (result: any) => void; timeout: ReturnType<typeof setTimeout> }
 >();
+// Background replaces this English fallback with a message in the UI language.
 const failure = {
   ok: false,
   error: "Local checking could not start. Reload Vira and try again.",

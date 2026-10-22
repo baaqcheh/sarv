@@ -12,11 +12,21 @@ const messages = {
 export type MessageKey = keyof typeof messages.en;
 
 // Extension pages remember the last language so their first paint is already
-// translated; settings in chrome.storage remain the source of truth.
+// translated; settings in chrome.storage remain the source of truth. Content
+// scripts share the website's localStorage, so they never use the cache.
 const CACHE_KEY = "vira-ui-language";
+function cacheStorage(): Storage | undefined {
+  try {
+    return globalThis.location?.protocol === "chrome-extension:"
+      ? globalThis.localStorage
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 function cached(): UiLanguage | undefined {
   try {
-    const value = globalThis.localStorage?.getItem(CACHE_KEY);
+    const value = cacheStorage()?.getItem(CACHE_KEY);
     return value === "en" || value === "fa" ? value : undefined;
   } catch {
     return undefined;
@@ -44,9 +54,9 @@ export function uiDirection(language = current): "ltr" | "rtl" {
 export function setUiLanguage(preference: UiLanguagePreference): boolean {
   const next = resolveUiLanguage(preference);
   try {
-    globalThis.localStorage?.setItem(CACHE_KEY, next);
+    cacheStorage()?.setItem(CACHE_KEY, next);
   } catch {
-    /* Content scripts and workers have no extension localStorage. */
+    /* Storage can be unavailable; settings still apply. */
   }
   if (next === current) return false;
   current = next;

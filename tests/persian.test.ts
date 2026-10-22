@@ -1,15 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { normalizePersian, persianIssues, persianRuleIssues } from "../src/persian";
+import {
+  normalizePersian,
+  persianIssues,
+  persianRuleIssues,
+} from "../src/persian";
 import {
   createPersianSpeller,
   persianSpellingIssues,
 } from "../src/persian-spelling";
 
 const ZWNJ = "‌";
-const apply = (text: string, issue: { offset: number; length: number; replacements: string[] }) =>
-  text.slice(0, issue.offset) + issue.replacements[0] + text.slice(issue.offset + issue.length);
+const apply = (
+  text: string,
+  issue: { offset: number; length: number; replacements: string[] },
+) =>
+  text.slice(0, issue.offset) +
+  issue.replacements[0] +
+  text.slice(issue.offset + issue.length);
 
 test("normalization replaces Arabic letters without moving any span", () => {
   const text = "😀 اين كتاب و حتى خيلي";
@@ -26,7 +35,11 @@ test("Arabic letters are reported per word, honoring personal words and categori
   const text = "😀 اين كتاب";
   const issues = persianRuleIssues(text);
   assert.deepEqual(
-    issues.map((issue) => [issue.original, issue.replacements[0], issue.offset]),
+    issues.map((issue) => [
+      issue.original,
+      issue.replacements[0],
+      issue.offset,
+    ]),
     [
       ["اين", "این", 3],
       ["كتاب", "کتاب", 7],

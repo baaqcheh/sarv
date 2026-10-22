@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 const HOST = "com.vira.helper";
 const requests = new Map<
   string,
@@ -20,10 +22,11 @@ export async function nativeRequest(
     try {
       port = chrome.runtime.connectNative(HOST);
     } catch {
+      // help.ts tells a missing helper apart by this stable code, not by text.
       resolve({
         ok: false,
-        error:
-          "Vira’s local helper is not installed. Open the setup guide to connect your AI.",
+        code: "HELPER_MISSING",
+        error: t("error.helperMissing"),
       });
       return;
     }
@@ -41,8 +44,7 @@ export async function nativeRequest(
       () =>
         finish({
           ok: false,
-          error:
-            "The local AI request timed out. Try again or choose another provider in Settings.",
+          error: t("error.aiTimeout"),
         }),
       125000,
     );
@@ -50,7 +52,7 @@ export async function nativeRequest(
       if (!response || typeof response !== "object")
         finish({
           ok: false,
-          error: "The local AI bridge returned an invalid response.",
+          error: t("error.bridgeInvalid"),
         });
       else
         finish({
@@ -63,19 +65,21 @@ export async function nativeRequest(
     });
     port.onDisconnect.addListener(() => {
       const reason = chrome.runtime.lastError?.message ?? "";
+      const missing = /not found|forbidden|not registered/i.test(reason);
       finish({
         ok: false,
-        error: /not found|forbidden|not registered/i.test(reason)
-          ? "Vira’s local helper is not connected. Open the setup guide and run the helper installation command."
+        ...(missing ? { code: "HELPER_MISSING" } : {}),
+        error: missing
+          ? t("error.helperNotConnected")
           : reason
-            ? "The local AI bridge disconnected. Check the connection in Settings."
-            : "The rewrite was cancelled.",
+            ? t("error.bridgeDisconnected")
+            : t("error.rewriteCancelled"),
       });
     });
     try {
       port.postMessage(payload);
     } catch {
-      finish({ ok: false, error: "Could not contact the local AI bridge." });
+      finish({ ok: false, error: t("error.bridgeUnreachable") });
     }
   });
 }

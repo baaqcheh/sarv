@@ -118,8 +118,7 @@ try {
   );
   assert(
     s.issues.some(
-      (i) =>
-        i.original === "کتاب ها" && i.replacements[0] === `کتاب${ZWNJ}ها`,
+      (i) => i.original === "کتاب ها" && i.replacements[0] === `کتاب${ZWNJ}ها`,
     ),
     JSON.stringify(s),
   );
@@ -169,7 +168,10 @@ try {
       .map((i) => i.replacements[0]),
     ["این", "کتاب", "خیلی"],
   );
-  assert(s.issues.some((i) => i.replacements.includes("؟")), JSON.stringify(s));
+  assert(
+    s.issues.some((i) => i.replacements.includes("؟")),
+    JSON.stringify(s),
+  );
   pass("Arabic letters and Latin punctuation in Persian text are corrected");
   s = await update("😀 من می خواهم بروم.", "fa");
   assert.equal(

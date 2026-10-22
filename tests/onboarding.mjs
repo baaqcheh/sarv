@@ -38,15 +38,8 @@ const pass = (name) => {
   checks++;
   console.log("PASS", name);
 };
-const verifyFeedbackLink = async (link) => {
-  const href = await link.getAttribute("href");
-  const url = new URL(href);
-  assert.equal(url.protocol, "chrome-extension:");
-  assert.equal(url.pathname, "/feedback.html");
-  assert.equal(url.search, "");
-  assert(!href.includes("DRAFT_SENTINEL"));
-  assert(!href.includes("127.0.0.1"));
-};
+// Vira has no feedback form; no surface may link to one.
+const assertNoFeedbackLink = (link) => expect(link).toHaveCount(0);
 try {
   const worker =
     context.serviceWorkers()[0] ||
@@ -82,23 +75,21 @@ try {
   await editor.fill("This is definately DRAFT_SENTINEL_987.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await openAssistant(page, editor, q);
-  await verifyFeedbackLink(
+  await assertNoFeedbackLink(
     q.getByRole("link", { name: "Send feedback", exact: true }),
   );
   await q.getByRole("tab", { name: "Rewrite", exact: true }).click();
-  await verifyFeedbackLink(
+  await assertNoFeedbackLink(
     q.getByRole("link", { name: "Send feedback", exact: true }),
   );
   await expect(
     q.getByRole("link", { name: "AI settings", exact: true }),
   ).toHaveAttribute("href", `chrome-extension://${id}/help.html#ai`);
   await q.getByRole("tab", { name: "Translate", exact: true }).click();
-  await verifyFeedbackLink(
+  await assertNoFeedbackLink(
     q.getByRole("link", { name: "Send feedback", exact: true }),
   );
-  pass(
-    "the full widget exposes feedback in all three tabs, through a private extension page without draft or website data",
-  );
+  pass("the full widget shows all three tabs without a feedback form");
 
   // macOS can fall back to a user-wide host even for a fresh browser profile.
   // Force the missing-host condition before any AI request; no real draft is sent.
@@ -122,7 +113,7 @@ try {
     `--extension-id ${id}`,
   );
   await expect(help.locator("#helper-command")).not.toContainText(homedir());
-  await verifyFeedbackLink(
+  await assertNoFeedbackLink(
     help.getByRole("link", { name: "Send feedback", exact: true }),
   );
   pass(
@@ -197,11 +188,11 @@ try {
     "scripts/install-native.mjs",
     "native/host.mjs",
     "native/bridge.mjs",
-    "native/grammar.mjs",
-    "native/language-server.mjs",
     "dist/manifest.json",
   ])
     assert(files[name], name);
+  // The legacy Java LanguageTool bridge was removed.
+  assert(!files["native/grammar.mjs"]);
   assert(
     !Object.keys(files).some(
       (n) => n.includes("config.json") || n.includes("node_modules"),
@@ -323,16 +314,16 @@ try {
   await expect(
     popup.getByRole("link", { name: "All settings", exact: true }),
   ).toHaveAttribute("href", "options.html");
-  await verifyFeedbackLink(
+  await assertNoFeedbackLink(
     options.getByRole("link", { name: "Send feedback", exact: true }),
   );
   const side = await context.newPage();
   await side.goto(`chrome-extension://${id}/sidepanel.html`);
-  await verifyFeedbackLink(
+  await assertNoFeedbackLink(
     side.getByRole("link", { name: "Send feedback", exact: true }),
   );
   pass(
-    "setup and feedback remain discoverable in settings, the popup and the sidebar",
+    "setup remains discoverable in settings, the popup and the sidebar, without a feedback form",
   );
 
   // Simulate an unsupported client without running any platform-specific installer.
@@ -401,9 +392,7 @@ try {
   );
   assert.deepEqual(errors, []);
   assert.deepEqual(outbound, []);
-  pass(
-    "setup pages and feedback collect no external requests, send no email automatically, and raise no browser errors",
-  );
+  pass("setup pages make no external requests and raise no browser errors");
   await writeFile(
     `artifacts/onboarding-${browser}.json`,
     JSON.stringify(

@@ -1,5 +1,6 @@
 import { initializePageTheme } from "./theme";
 import { getSettings, updateSettings, type Settings } from "./shared";
+import { t } from "./i18n";
 
 type Category = keyof Settings["categories"];
 const enabled = document.querySelector<HTMLInputElement>("#enabled")!;
@@ -34,9 +35,9 @@ function save(patch: Partial<Settings>): void {
   saveQueue = saveQueue.then(async () => {
     try {
       await updateSettings(patch);
-      showStatus("Preferences saved.");
+      showStatus(t("pages.saved"));
     } catch {
-      showStatus("Could not save. Try changing this setting again.", true);
+      showStatus(t("popup.saveError"), true);
     }
   });
 }
@@ -58,12 +59,12 @@ async function initialize(): Promise<void> {
     } catch {
       /* Tabs such as a new tab page have no checkable hostname. */
     }
-    siteLabel.textContent = domain || "Open a website to set its preference";
+    siteLabel.textContent = domain || t("popup.openSite");
     enabled.disabled = false;
     for (const toggle of categoryToggles) toggle.disabled = false;
     render();
   } catch {
-    showStatus("Could not load preferences. Reopen Vira to retry.", true);
+    showStatus(t("popup.loadError"), true);
   }
 }
 

@@ -1,7 +1,7 @@
 ---
 name: Feature idea
 about: Suggest an improvement to Vira
-title: ''
+title: ""
 labels: enhancement
 ---
 

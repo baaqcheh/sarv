@@ -1,30 +1,30 @@
 import { el, getSettings, updateSettings, type CustomPrompt } from "./shared";
+import { t } from "./i18n";
 
 /** Shared by the inline assistant, sidebar and preferences. */
 export function promptManager(prompts: CustomPrompt[], changed: () => void) {
   const root = el("div", "prompt-manager");
   const list = el("div", "prompt-list");
   const form = el("form", "prompt-form");
-  const nameLabel = el("label", "", "Prompt name");
+  const nameLabel = el("label", "", t("prompt.name"));
   const name = el("input", "prompt-field");
   name.type = "text";
   name.maxLength = 60;
   name.required = true;
-  name.placeholder = "e.g. My LinkedIn voice";
+  name.placeholder = t("prompt.namePlaceholder");
   nameLabel.append(name);
-  const instructionLabel = el("label", "", "Rewrite instructions");
+  const instructionLabel = el("label", "", t("prompt.instructions"));
   const instruction = el("textarea", "prompt-field");
   instruction.maxLength = 2000;
   instruction.rows = 3;
   instruction.required = true;
-  instruction.placeholder =
-    "Use short sentences, keep my tone and avoid buzzwords.";
+  instruction.placeholder = t("prompt.instructionsPlaceholder");
   instructionLabel.append(instruction);
   let editing: string | undefined;
   const actions = el("div", "rewrite-actions");
-  const save = el("button", "rewrite-primary", "Save prompt");
+  const save = el("button", "rewrite-primary", t("prompt.save"));
   save.type = "submit";
-  const reset = el("button", "rewrite-secondary", "Cancel edit");
+  const reset = el("button", "rewrite-secondary", t("prompt.cancelEdit"));
   reset.type = "button";
   reset.hidden = true;
   reset.onclick = () => {
@@ -38,9 +38,12 @@ export function promptManager(prompts: CustomPrompt[], changed: () => void) {
   for (const prompt of prompts) {
     const row = el("div", "prompt-row");
     row.append(el("strong", "", prompt.name));
-    const edit = el("button", "rewrite-secondary", "Edit");
+    const edit = el("button", "rewrite-secondary", t("prompt.edit"));
     edit.type = "button";
-    edit.setAttribute("aria-label", `Edit prompt ${prompt.name}`);
+    edit.setAttribute(
+      "aria-label",
+      t("prompt.editLabel", { name: prompt.name }),
+    );
     edit.onclick = () => {
       editing = prompt.id;
       name.value = prompt.name;
@@ -48,9 +51,12 @@ export function promptManager(prompts: CustomPrompt[], changed: () => void) {
       reset.hidden = false;
       name.focus();
     };
-    const remove = el("button", "rewrite-secondary", "Delete");
+    const remove = el("button", "rewrite-secondary", t("prompt.delete"));
     remove.type = "button";
-    remove.setAttribute("aria-label", `Delete prompt ${prompt.name}`);
+    remove.setAttribute(
+      "aria-label",
+      t("prompt.deleteLabel", { name: prompt.name }),
+    );
     remove.onclick = async () => {
       remove.disabled = true;
       try {
@@ -62,7 +68,7 @@ export function promptManager(prompts: CustomPrompt[], changed: () => void) {
         });
         changed();
       } catch {
-        status.textContent = "Could not delete this prompt. Try again.";
+        status.textContent = t("prompt.deleteFailed");
         remove.disabled = false;
       }
     };
@@ -73,16 +79,14 @@ export function promptManager(prompts: CustomPrompt[], changed: () => void) {
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (!name.value.trim() || !instruction.value.trim()) {
-      status.textContent = "Enter a name and rewrite instructions.";
+      status.textContent = t("prompt.missingFields");
       return;
     }
     save.disabled = true;
     try {
       const current = await getSettings();
       if (!editing && current.customPrompts.length >= 30)
-        throw new Error(
-          "You can save up to 30 prompts. Edit or delete one first.",
-        );
+        throw new Error(t("prompt.limit", { max: 30 }));
       const prompt = {
         id: editing ?? crypto.randomUUID(),
         name: name.value.trim(),
@@ -97,7 +101,7 @@ export function promptManager(prompts: CustomPrompt[], changed: () => void) {
       changed();
     } catch (error) {
       status.textContent =
-        error instanceof Error ? error.message : "Could not save this prompt.";
+        error instanceof Error ? error.message : t("prompt.saveFailed");
       save.disabled = false;
     }
   };

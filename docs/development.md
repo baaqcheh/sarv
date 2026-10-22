@@ -14,21 +14,21 @@ Load `dist` as an unpacked extension. `npm run demo` serves a writing room for t
 
 ## Layout
 
-| Path                               | Responsibility                                                            |
-| ---------------------------------- | ------------------------------------------------------------------------- |
-| `src/content.ts`                   | Editor sessions, highlights, replacement, selection actions and inline UI |
-| `src/editor-text.ts`               | Editable text and DOM-range mapping                                       |
-| `src/background.ts`                | Message routing, English checking and optional native requests            |
-| `src/live-engine.ts`               | Local Harper checks and result adaptation                                 |
-| `src/lt-engine.ts`                 | Persian WASM loading and UTF-8 to UTF-16 adaptation                       |
-| `src/lt-issues.ts`                 | Shared adaptation of engine matches to editor issues                      |
-| `src/persian.ts`, `src/persian-spelling.ts` | Persian rules (Arabic letters, half-space) and Hunspell spelling |
-| `src/grammar-offscreen.ts`         | Dedicated worker lifecycle for Persian                                    |
-| `src/rewrite-ui.ts`                | Shared rewrite and translation views                                      |
-| `native/`                          | Optional native helper and CLI requests                                   |
-| `public/`                          | Extension manifest, pages, icons and license notices                      |
-| `scripts/`                         | Build, installation and release tooling                                   |
-| `tests/`                           | Engine, transport, browser and editor regressions                         |
+| Path                                        | Responsibility                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------- |
+| `src/content.ts`                            | Editor sessions, highlights, replacement, selection actions and inline UI |
+| `src/editor-text.ts`                        | Editable text and DOM-range mapping                                       |
+| `src/background.ts`                         | Message routing, English checking and optional native requests            |
+| `src/live-engine.ts`                        | Local Harper checks and result adaptation                                 |
+| `src/lt-engine.ts`                          | Persian WASM loading and UTF-8 to UTF-16 adaptation                       |
+| `src/lt-issues.ts`                          | Shared adaptation of engine matches to editor issues                      |
+| `src/persian.ts`, `src/persian-spelling.ts` | Persian rules (Arabic letters, half-space) and Hunspell spelling          |
+| `src/grammar-offscreen.ts`                  | Dedicated worker lifecycle for Persian                                    |
+| `src/rewrite-ui.ts`                         | Shared rewrite and translation views                                      |
+| `native/`                                   | Optional native helper and CLI requests                                   |
+| `public/`                                   | Extension manifest, pages, icons and license notices                      |
+| `scripts/`                                  | Build, installation and release tooling                                   |
+| `tests/`                                    | Engine, transport, browser and editor regressions                         |
 
 ## Local checking
 
@@ -73,4 +73,3 @@ To test an extracted Store package instead of `dist`:
 ```sh
 VIRA_EXTENSION_PATH=/absolute/path/to/extracted/package VIRA_BROWSER=helium npm run test:zero-install
 ```
-

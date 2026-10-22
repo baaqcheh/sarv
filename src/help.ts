@@ -1,5 +1,6 @@
 import { getSettings, updateSettings } from "./shared";
 import { initializePageTheme } from "./theme";
+import { formatNumber, t } from "./i18n";
 
 const manifest = chrome.runtime.getManifest();
 const id = chrome.runtime.id;
@@ -48,8 +49,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     try {
       await updateSettings({ aiProvider: provider });
     } catch {
-      document.querySelector("#connection-status")!.textContent =
-        "Could not save the provider. Select it in AI settings.";
+      document.querySelector("#connection-status")!.textContent = t(
+        "help.status.saveFailed",
+      );
     }
   };
 }
@@ -59,12 +61,22 @@ void getSettings().then((settings) => {
     showProvider(settings.aiProvider === "claude" ? "claude" : "codex");
 });
 
+// Dynamic text is set here rather than with data-i18n, so the page's later
+// localization pass cannot overwrite a status that is already showing.
+document.querySelector("#connection-status")!.textContent = t(
+  "help.verify.initial",
+);
+// Step badges use the interface's digits, matching "step 3" in the prose.
+for (const badge of document.querySelectorAll(".step-number")) {
+  const text = badge.textContent?.trim() ?? "";
+  if (/^\d+$/.test(text)) badge.textContent = formatNumber(Number(text));
+}
 const mac = /Mac/.test(navigator.platform);
+const platformNote = document.querySelector("#platform-note")!;
+platformNote.textContent = t("help.platform.supported");
 if (!mac) {
-  const note = document.querySelector("#platform-note")!;
-  note.textContent =
-    "The optional AI helper currently supports macOS. English and Persian spelling and grammar work here directly in the extension.";
-  note.classList.add("unsupported");
+  platformNote.textContent = t("help.platform.unsupported");
+  platformNote.classList.add("unsupported");
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     ".copy-command",
   ))
@@ -82,20 +94,19 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     try {
       await navigator.clipboard.writeText(text);
       clearTimeout(timer);
-      button.textContent = "Copied";
-      status.textContent = "Command copied. Paste it into Terminal to run it.";
+      button.textContent = t("help.copy.copied");
+      status.textContent = t("help.copy.done");
       timer = setTimeout(() => {
-        button.textContent = "Copy";
+        button.textContent = t("help.copy");
       }, 1800);
     } catch {
-      button.textContent = "Select text";
+      button.textContent = t("help.copy.select");
       const range = document.createRange();
       range.selectNodeContents(document.getElementById(button.dataset.copy!)!);
       const selection = getSelection();
       selection?.removeAllRanges();
       selection?.addRange(range);
-      status.textContent =
-        "Copy was blocked. The command is selected; press Command+C to copy it.";
+      status.textContent = t("help.copy.blocked");
     }
   };
 }
@@ -131,12 +142,20 @@ function renderSetup() {
     connection === "idle" ||
     connection === "checking" ||
     connection === "missing";
-  setupToggle.textContent = showAllSteps
-    ? "Hide setup instructions"
-    : "Show setup instructions";
+  setupToggle.textContent = t(
+    showAllSteps ? "help.setup.hide" : "help.setup.show",
+  );
   setupToggle.ariaExpanded = String(showAllSteps);
   document.querySelector<HTMLElement>("#platform-note")!.hidden =
     mac && (connected || connection === "checking");
+}
+class StatusError extends Error {
+  constructor(
+    message: string,
+    readonly missing: boolean,
+  ) {
+    super(message);
+  }
 }
 async function checkConnection() {
   if (connection === "checking") return;
@@ -144,30 +163,25 @@ async function checkConnection() {
   renderSetup();
   check.disabled = true;
   const status = document.querySelector("#connection-status")!;
-  status.textContent = "Checking your local helper…";
+  status.textContent = t("help.status.checking");
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const response = await Promise.race([
       chrome.runtime.sendMessage({ type: "AI_STATUS" }),
       new Promise<never>((_, reject) => {
         timeout = setTimeout(
-          () =>
-            reject(
-              new Error("The check timed out. Run step 3 again, then retry."),
-            ),
+          () => reject(new StatusError(t("help.status.timeout"), false)),
           15000,
         );
       }),
     ]);
     if (!response?.ok)
-      throw new Error(
-        response?.error ||
-          "The helper is not connected. Complete step 3, then retry.",
+      throw new StatusError(
+        response?.error || t("help.status.notConnected"),
+        !response?.error || response.code === "HELPER_MISSING",
       );
     if (!Array.isArray(response.providers))
-      throw new Error(
-        "The AI helper returned an invalid status. Check again or open setup instructions.",
-      );
+      throw new StatusError(t("help.status.invalid"), false);
     providers = response.providers.filter(
       (p: any) =>
         p &&
@@ -176,24 +190,24 @@ async function checkConnection() {
     );
     connection = "connected";
     status.textContent = [
-      "Helper connected.",
-      ...["codex", "claude"].map(
-        (id) =>
-          `${id === "codex" ? "Codex" : "Claude Code"}: ${providers.some((p: { id: string; available: boolean }) => p.id === id && p.available) ? "found" : "not found"}`,
+      t("help.status.connected"),
+      ...["codex", "claude"].map((id) =>
+        t(
+          providers.some((p) => p.id === id && p.available)
+            ? "help.status.found"
+            : "help.status.notFound",
+          { name: id === "codex" ? "Codex" : "Claude Code" },
+        ),
       ),
-      "A rewrite checks sign-in and account access.",
+      t("help.status.signInNote"),
     ].join("\n");
   } catch (error) {
     const message =
-      error instanceof Error
-        ? error.message
-        : "Connection check failed. Try again.";
-    connection =
-      /not installed|not connected|not found|not registered|forbidden/i.test(
-        message,
-      )
-        ? "missing"
-        : "unknown";
+      error instanceof Error ? error.message : t("help.status.failed");
+    // The background marks a missing helper with a stable code, whatever
+    // the interface language.
+    const missing = error instanceof StatusError && error.missing;
+    connection = missing ? "missing" : "unknown";
     providers = [];
     status.textContent = message;
   } finally {

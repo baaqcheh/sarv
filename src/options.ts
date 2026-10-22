@@ -3,6 +3,7 @@ import { initializePageTheme } from "./theme";
 import { promptManager } from "./prompt-manager";
 import { rewriteStyles } from "./rewrite-ui";
 import { getSettings, updateSettings, type Settings } from "./shared";
+import { t, type MessageKey } from "./i18n";
 
 type Category = keyof Settings["categories"];
 const enabled = document.querySelector<HTMLInputElement>("#enabled")!;
@@ -39,7 +40,7 @@ function showStatus(message: string, error = false): void {
     }, 3500);
 }
 
-function save(patch: Partial<Settings>, message = "Preferences saved."): void {
+function save(patch: Partial<Settings>, message = t("pages.saved")): void {
   settings = { ...settings, ...patch };
   render();
   saveQueue = saveQueue.then(async () => {
@@ -47,7 +48,7 @@ function save(patch: Partial<Settings>, message = "Preferences saved."): void {
       await updateSettings(patch);
       showStatus(message);
     } catch {
-      showStatus("Could not save. Reload the page and try again.", true);
+      showStatus(t("options.saveError"), true);
     }
   });
 }
@@ -77,11 +78,11 @@ function render(): void {
     remove.type = "button";
     remove.className = "remove-word";
     remove.textContent = "×";
-    remove.setAttribute("aria-label", `Remove ${word} from dictionary`);
+    remove.setAttribute("aria-label", t("options.removeWord", { word }));
     remove.addEventListener("click", () =>
       save(
         { dictionary: settings.dictionary.filter((entry) => entry !== word) },
-        `Removed “${word}”.`,
+        t("options.wordRemoved", { word }),
       ),
     );
     item.append(label, remove);
@@ -92,7 +93,7 @@ function render(): void {
     promptManager(settings.customPrompts, async () => {
       settings = await getSettings();
       render();
-      showStatus("Saved prompts updated.");
+      showStatus(t("options.promptsUpdated"));
     }),
   );
   sitesList.replaceChildren();
@@ -105,8 +106,8 @@ function render(): void {
     const resume = document.createElement("button");
     resume.type = "button";
     resume.className = "button";
-    resume.textContent = "Resume checking";
-    resume.setAttribute("aria-label", `Resume checking on ${domain}`);
+    resume.textContent = t("options.resume");
+    resume.setAttribute("aria-label", t("options.resumeOn", { domain }));
     resume.addEventListener("click", () =>
       save(
         {
@@ -114,7 +115,7 @@ function render(): void {
             (site) => site !== domain,
           ),
         },
-        `Checking resumed on ${domain}.`,
+        t("options.resumed", { domain }),
       ),
     );
     item.append(label, resume);
@@ -134,8 +135,7 @@ languageMode.addEventListener("change", () =>
 );
 aiProvider.addEventListener("change", () => {
   save({ aiProvider: aiProvider.value as Settings["aiProvider"] });
-  aiStatus.textContent =
-    "Provider saved. Test the connection to check availability.";
+  aiStatus.textContent = t("options.aiProviderSaved");
   aiStatus.classList.remove("error");
 });
 aiModel.addEventListener("change", () => {
@@ -145,19 +145,14 @@ aiModel.addEventListener("change", () => {
 aiTest.addEventListener("click", async () => {
   aiTest.disabled = true;
   aiStatus.classList.remove("error");
-  aiStatus.textContent = "Checking your installed AI tools…";
+  aiStatus.textContent = t("options.aiChecking");
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const response = (await Promise.race([
       chrome.runtime.sendMessage({ type: "AI_STATUS" }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
-          () =>
-            reject(
-              new Error(
-                "The connection check timed out. Check the native bridge installation and try again.",
-              ),
-            ),
+          () => reject(new Error(t("options.aiTimeout"))),
           15000,
         );
       }),
@@ -173,14 +168,9 @@ aiTest.addEventListener("click", async () => {
         }
       | undefined;
     if (!response?.ok)
-      throw new Error(
-        response?.error ||
-          "Could not reach the local bridge. Install the Vira native bridge, then try again.",
-      );
+      throw new Error(response?.error || t("options.aiNoBridge"));
     if (!Array.isArray(response.providers))
-      throw new Error(
-        "The local bridge returned an invalid response. Update the bridge and try again.",
-      );
+      throw new Error(t("options.aiInvalidResponse"));
     const providers = response.providers.filter(
       (provider) => provider.id === "claude" || provider.id === "codex",
     );
@@ -194,16 +184,27 @@ aiTest.addEventListener("click", async () => {
       const provider = providers.find((entry) => entry.id === id);
       const line = document.createElement("span");
       line.className = "ai-provider-result";
-      line.textContent = `${id === "claude" ? "Claude" : "Codex"}: ${provider?.available ? `detected${provider.version ? ` (${provider.version})` : ""}` : "not found"}`;
+      const name = id === "claude" ? "Claude" : "Codex";
+      // Pass the version as a string so its digits stay as reported.
+      line.textContent = !provider?.available
+        ? t("options.aiNotFound", { name })
+        : provider.version
+          ? t("options.aiDetectedVersion", {
+              name,
+              version: String(provider.version),
+            })
+          : t("options.aiDetected", { name });
       aiStatus.append(line);
     }
     const summary = document.createElement("span");
     summary.className = "ai-provider-result";
     summary.textContent = available
-      ? "Connection ready. Your CLI must also be signed in; a rewrite verifies account access."
+      ? t("options.aiReady")
       : selected === "auto"
-        ? "Install and sign in to Claude Code or Codex, then test again."
-        : `Install and sign in to ${selected === "claude" ? "Claude Code" : "Codex"}, or choose another provider.`;
+        ? t("options.aiInstallAny")
+        : t("options.aiInstallOne", {
+            name: selected === "claude" ? "Claude Code" : "Codex",
+          });
     aiStatus.append(summary);
     if (response.error) {
       const detail = document.createElement("span");
@@ -214,9 +215,7 @@ aiTest.addEventListener("click", async () => {
     aiStatus.classList.toggle("error", !available);
   } catch (error) {
     aiStatus.textContent =
-      error instanceof Error
-        ? error.message
-        : "Could not check the AI connection. Verify the native bridge installation.";
+      error instanceof Error ? error.message : t("options.aiCheckFailed");
     aiStatus.classList.add("error");
   } finally {
     clearTimeout(timer);
@@ -237,7 +236,7 @@ dictionaryForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const word = dictionaryWord.value.trim().normalize("NFC");
   if (!word || /\s/.test(word)) {
-    showStatus("Enter one word without spaces.", true);
+    showStatus(t("options.oneWord"), true);
     dictionaryWord.focus();
     return;
   }
@@ -246,12 +245,12 @@ dictionaryForm.addEventListener("submit", (event) => {
       (entry) => entry.toLocaleLowerCase() === word.toLocaleLowerCase(),
     )
   ) {
-    showStatus("That word is already in your dictionary.");
+    showStatus(t("options.duplicateWord"));
     return;
   }
   save(
     { dictionary: [...settings.dictionary, word] },
-    `Added “${word}” to your dictionary.`,
+    t("options.wordAdded", { word }),
   );
   dictionaryWord.value = "";
   dictionaryWord.focus();
@@ -273,7 +272,7 @@ async function initialize(): Promise<void> {
       control.disabled = false;
     });
   } catch {
-    showStatus("Could not load preferences. Reload this page to retry.", true);
+    showStatus(t("options.loadError"), true);
   }
 }
 
@@ -291,12 +290,26 @@ document
       theme: (event.target as HTMLSelectElement).value as Settings["theme"],
     }),
   );
+// shortcutLabels() names actions in English; show them in the interface
+// language, falling back to the given label for any new shortcut.
+const shortcutKeys: Record<string, MessageKey> = {
+  Translate: "options.shortcut.translate",
+  Rewrite: "options.shortcut.rewrite",
+  "Open assistant": "options.shortcut.assistant",
+  "Next / previous correction": "options.shortcut.navigate",
+  "Accept correction": "options.shortcut.accept",
+  "Dismiss correction": "options.shortcut.dismiss",
+  "Undo Vira edit": "options.shortcut.undo",
+  Close: "options.shortcut.close",
+};
 for (const [label, keys] of shortcutLabels()) {
   const row = document.createElement("div");
   row.className = "shortcut-row";
   const text = document.createElement("span");
-  text.textContent = label;
+  text.textContent = label in shortcutKeys ? t(shortcutKeys[label]) : label;
   const key = document.createElement("kbd");
+  // Key combinations read left to right in every language.
+  key.dir = "ltr";
   key.textContent = keys;
   row.append(text, key);
   document.querySelector("#keyboard-shortcuts")!.append(row);
@@ -305,4 +318,3 @@ for (const [label, keys] of shortcutLabels()) {
 chrome.storage.onChanged.addListener(async (changes) => {
   if (changes.settings) settings = await getSettings();
 });
-

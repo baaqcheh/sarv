@@ -95,27 +95,20 @@ try {
       .toBeTruthy();
     return { state: await state(), ms: performance.now() - start };
   };
-  let r = await update("Das ist ein Tesst. Ich habe ein Fehler gemacht.", "de");
+  const ZWNJ = "\u200c";
+  let r = await update("من دیروز به بازارر رفتم و کتاب ها را خریدم.", "fa");
   assert(
     r.state.issues.some(
-      (i) => i.original === "Tesst" && i.replacements[0] === "Test",
+      (i) => i.original === "بازارر" && i.replacements[0] === "بازار",
     ),
     JSON.stringify(r.state.issues),
   );
-  assert(
-    r.state.issues.some(
-      (i) =>
-        i.original === "ein Fehler" && i.replacements[0] === "einen Fehler",
-    ),
-  );
+  assert(r.state.issues.some((i) => i.replacements[0] === `کتاب${ZWNJ}ها`));
   pass(
-    "German is auto-detected and both spelling and grammatical agreement are checked locally",
+    "Persian is auto-detected and both spelling and half-space rules are checked locally",
   );
   await openAssistant(page, draft, q);
-  await expect(
-    q.getByRole("button", { name: "Local · Deutsch", exact: true }),
-  ).toBeVisible();
-  const spelling = r.state.issues.find((i) => i.original === "Tesst");
+  const spelling = r.state.issues.find((i) => i.original === "بازارر");
   await q
     .getByRole("button", {
       name: `${spelling.shortMessage}: ${spelling.original}`,
@@ -125,48 +118,37 @@ try {
   await q
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert((await draft.inputValue()).includes("ein Test."));
-  pass("German corrections apply exact spans and show the detected language");
-  r = await update("Ist das wirklich war? Ich glaube das er recht hat.", "de");
-  assert(
-    r.state.issues.some(
-      (i) => i.original === "war" && i.replacements[0] === "wahr",
-    ),
-  );
-  assert(
-    !r.state.issues.some((i) => i.replacements.some((x) => x.includes("Ist,"))),
-  );
-  assert(r.state.issues.some((i) => i.replacements[0] === "glaube, dass"));
-  pass(
-    "contextual word confusion wins over the actual LanguageTool false comma",
-  );
-  const clean = (await update("Wir treffen uns morgen in Berlin.", "de")).state;
+  assert((await draft.inputValue()).includes("به بازار رفتم"));
+  pass("Persian corrections apply exact spans");
+  const clean = (
+    await update(`ما فردا در تهران همدیگر را می${ZWNJ}بینیم.`, "fa")
+  ).state;
   assert.deepEqual(clean.issues, []);
   r = await update("Is this really neseccary? Or doe you think is good?", "en");
   assert(r.state.issues.some((i) => i.original === "neseccary"));
   assert(r.state.issues.some((i) => i.original === "doe"));
   pass(
-    "switching between German and English replaces the entire rule set without stale language errors",
+    "switching between Persian and English replaces the entire rule set without stale language errors",
   );
-  r = await update("Grüße 🌿. Ich habe ein Fehler gemacht.", "de");
-  const grammatical = r.state.issues.find((i) => i.original === "ein Fehler");
-  assert(grammatical);
-  assert.equal(grammatical.offset, "Grüße 🌿. Ich habe ".length);
-  pass("German UTF-16 positions remain correct after umlauts and emoji");
+  r = await update("😀 اين كتاب خوب است.", "fa");
+  const arabic = r.state.issues.find((i) => i.original === "اين");
+  assert(arabic);
+  assert.equal(arabic.offset, "😀 ".length);
+  pass("Persian UTF-16 positions remain correct after emoji");
   const times = [];
   const examples = [
-    "Das ist ein Beispeil.",
-    "Ich habe ein Fehler gemacht.",
-    "Wir treffen uns morgen in Berlin.",
-    "Das ist ein Tesst.",
+    "این یک مثال است.",
+    "من می خواهم بروم.",
+    "ما فردا در تهران همدیگر را می‌بینیم.",
+    "بازارر شلوغ بود.",
   ];
   for (let n = 0; n < 12; n++)
-    times.push((await update(examples[n % 4], "de")).ms);
+    times.push((await update(examples[n % 4], "fa")).ms);
   assert.deepEqual(external, []);
   pass(
-    "12 German live updates use the local engine and produce no external browser requests",
+    "12 Persian live updates use the local engine and produce no external browser requests",
   );
-  await options.locator("#language-mode").selectOption("de");
+  await options.locator("#language-mode").selectOption("fa");
   await expect
     .poll(
       async () =>
@@ -175,9 +157,9 @@ try {
             (await chrome.storage.local.get("settings")).settings.languageMode,
         ),
     )
-    .toBe("de");
+    .toBe("fa");
   await options.reload();
-  await expect(options.locator("#language-mode")).toHaveValue("de");
+  await expect(options.locator("#language-mode")).toHaveValue("fa");
   await options.locator("#language-mode").selectOption("auto");
   await page.bringToFront();
   pass("automatic/manual language selection persists in settings");
@@ -185,16 +167,11 @@ try {
   for (const [provider, text, target, pattern] of [
     [
       "claude",
-      "Wir treffen uns morgen um 15 Uhr in Berlin.",
+      "ما فردا ساعت ۳ بعدازظهر در تهران همدیگر را می‌بینیم.",
       "en",
-      /tomorrow.*(?:3|15).*Berlin/i,
+      /tomorrow.*3.*Tehran/i,
     ],
-    [
-      "claude",
-      "Is this really necessary?",
-      "de",
-      /(notwendig|nötig|erforderlich)/i,
-    ],
+    ["claude", "Is this really necessary?", "fa", /(لازم|ضروری)/],
   ]) {
     await options.evaluate(async (p) => {
       const { settings = {} } = await chrome.storage.local.get("settings");
@@ -225,7 +202,7 @@ try {
       settings: { ...settings, aiProvider: "codex" },
     });
   });
-  const selected = "Wir treffen uns morgen in Berlin.";
+  const selected = "ما فردا در تهران همدیگر را می‌بینیم.";
   const prefix = "Opening sentence. ";
   const suffix = " Closing sentence.";
   await update(prefix + selected + suffix);
@@ -261,7 +238,7 @@ try {
   const report = {
     browser,
     checks,
-    localGerman: {
+    localPersian: {
       samples: times.length,
       medianMs: sorted[Math.floor(sorted.length / 2)],
       p95Ms: sorted[Math.ceil(sorted.length * 0.95) - 1],

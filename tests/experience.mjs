@@ -298,9 +298,9 @@ try {
   ).toHaveCount(0);
   pass("deleting a saved prompt removes it from all surfaces");
   await q.getByRole("button", { name: "Close assistant", exact: true }).click();
-  await draft.fill("Ist das wirklich war?");
+  await draft.fill("او نمی داند.");
   const word = q.getByRole("button", {
-    name: "Wortverwechslung im Kontext: war",
+    name: "نیم\u200cفاصله: نمی داند",
     exact: true,
   });
   await word.waitFor();

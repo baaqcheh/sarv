@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Help · Vira</title>
+    <title data-i18n="help.title">Help · Vira</title>
     <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="help.css" />
   </head>
@@ -16,20 +16,25 @@
           alt=""
           width="30"
           height="30"
-        /><span>Vira</span></a
+        /><span data-i18n="help.brand">Vira</span></a
       >
-      <a href="options.html">Settings</a>
+      <a href="options.html" data-i18n="help.nav.settings">Settings</a>
     </header>
     <main class="help-main">
       <div class="help-intro">
-        <span class="eyebrow">Free. Private. Ready to write.</span>
-        <h1>Install. Start writing.</h1>
-        <p>
-          English and Persian spelling and grammar run directly in Vira. Open
-          a text field and start writing. No account or extra installation
-          needed.
+        <span class="eyebrow" data-i18n="help.intro.eyebrow"
+          >Free. Private. Ready to write.</span
+        >
+        <h1 data-i18n="help.intro.heading">Install. Start writing.</h1>
+        <p data-i18n="help.intro.body">
+          English and Persian spelling and grammar run directly in Vira. Open a
+          text field and start writing. No account or extra installation needed.
         </p>
-        <a class="button primary" href="demo.html" target="_blank"
+        <a
+          class="button primary"
+          href="demo.html"
+          target="_blank"
+          data-i18n="help.intro.tryDemo"
           >Try the writing room</a
         >
       </div>
@@ -42,31 +47,38 @@
           >
             <span class="step-number" aria-hidden="true">✓</span>
             <div>
-              <h2 id="checking-heading">Your checker is already included.</h2>
-              <p>
+              <h2 id="checking-heading" data-i18n="help.checking.heading">
+                Your checker is already included.
+              </h2>
+              <p data-i18n="help.checking.body">
                 Vira detects English and Persian automatically. Corrections
                 appear as underlines; click a marked word to review it. Checking
                 stays on your device and works offline.
               </p>
-              <p class="help-muted">
-                The Persian checker may take a few seconds to prepare the
-                first time you write in Persian.
+              <p class="help-muted" data-i18n="help.checking.persianNote">
+                The Persian checker may take a few seconds to prepare the first
+                time you write in Persian.
               </p>
             </div>
           </section>
           <details class="ai-setup" id="ai">
             <summary>
-              Your AI
-              <span class="help-muted"
+              <span data-i18n="help.ai.summary">Your AI</span>
+              <span class="help-muted" data-i18n="help.ai.summaryNote"
                 >Optional · Rewrite, translate &amp; context</span
               >
             </summary>
-            <p class="help-muted">
+            <p class="help-muted" data-i18n="help.ai.intro">
               Only AI features use the setup below. Your spelling and grammar
               checker is ready without it. Your provider’s access requirements
               and usage limits apply.
             </p>
-            <div class="provider-picker" role="group" aria-label="AI provider">
+            <div
+              class="provider-picker"
+              role="group"
+              aria-label="AI provider"
+              data-i18n-attr="aria-label:help.ai.providerGroup"
+            >
               <button type="button" data-provider="codex" aria-pressed="true">
                 Codex</button
               ><button
@@ -80,7 +92,10 @@
             <section class="help-step" aria-labelledby="verify-heading">
               <span class="step-number" aria-hidden="true">↗</span>
               <div>
-                <h2 id="verify-heading">Your AI connection</h2>
+                <h2 id="verify-heading" data-i18n="help.verify.heading">
+                  Your AI connection
+                </h2>
+                <!-- Text is set by help.ts so a check started on load is not overwritten. -->
                 <div
                   class="provider-status"
                   id="connection-status"
@@ -93,17 +108,28 @@
                   type="button"
                   id="check-connection"
                   class="button primary"
+                  data-i18n="help.verify.check"
                 >
                   Check connection
                 </button>
                 <p class="help-muted">
-                  The check detects installed CLIs. A rewrite verifies sign-in
-                  and model access. Choose a provider in
-                  <a href="options.html#ai">AI settings</a>, then
-                  <a href="demo.html" target="_blank">try the writing room</a>.
+                  <span data-i18n="help.verify.noteStart"
+                    >The check detects installed CLIs. A rewrite verifies
+                    sign-in and model access. Choose a provider in</span
+                  >
+                  <a href="options.html#ai" data-i18n="help.verify.settingsLink"
+                    >AI settings</a
+                  ><span data-i18n="help.verify.noteMiddle">, then</span>
+                  <a
+                    href="demo.html"
+                    target="_blank"
+                    data-i18n="help.verify.demoLink"
+                    >try the writing room</a
+                  ><span data-i18n="help.verify.noteEnd">.</span>
                 </p>
               </div>
             </section>
+            <!-- Text is set by help.ts (it differs by platform). -->
             <p id="platform-note" class="platform-note">
               The optional AI helper currently supports Chrome and Helium on
               macOS.
@@ -119,8 +145,10 @@
               >
                 <span class="step-number" aria-hidden="true">1</span>
                 <div>
-                  <h2 id="prepare-heading">Prepare your Mac</h2>
-                  <p>
+                  <h2 id="prepare-heading" data-i18n="help.prepare.heading">
+                    Prepare your Mac
+                  </h2>
+                  <p data-i18n="help.prepare.body">
                     The helper needs Node.js 22 or newer. Already have it? Skip
                     this step.
                   </p>
@@ -131,24 +159,31 @@
                       class="copy-command"
                       data-copy="node-command"
                       aria-label="Copy Node installation command"
+                      data-i18n="help.copy"
+                      data-i18n-attr="aria-label:help.prepare.copyLabel"
                     >
                       Copy
                     </button>
                   </div>
                   <p class="help-muted">
-                    This command uses
+                    <span data-i18n="help.prepare.noteStart"
+                      >This command uses</span
+                    >
                     <a
                       href="https://brew.sh"
                       target="_blank"
                       rel="noopener noreferrer"
                       >Homebrew</a
-                    >. You can also
+                    ><span data-i18n="help.prepare.noteMiddle"
+                      >. You can also</span
+                    >
                     <a
                       href="https://nodejs.org/en/download"
                       target="_blank"
                       rel="noopener noreferrer"
+                      data-i18n="help.prepare.nodeLink"
                       >install Node.js directly</a
-                    >.
+                    ><span data-i18n="help.prepare.noteEnd">.</span>
                   </p>
                 </div>
               </section>
@@ -159,8 +194,10 @@
               >
                 <span class="step-number" aria-hidden="true">2</span>
                 <div>
-                  <h2 id="provider-heading">Install or sign in to your AI</h2>
-                  <p>
+                  <h2 id="provider-heading" data-i18n="help.provider.heading">
+                    Install or sign in to your AI
+                  </h2>
+                  <p data-i18n="help.provider.body">
                     Complete this step only if your selected CLI is missing or
                     needs sign-in. Check the connection again afterwards. If a
                     newly installed CLI is still not found, open setup
@@ -175,17 +212,23 @@
                       class="copy-command"
                       data-copy="provider-command"
                       aria-label="Copy AI installation and sign-in commands"
+                      data-i18n="help.copy"
+                      data-i18n-attr="aria-label:help.provider.copyLabel"
                     >
                       Copy
                     </button>
                   </div>
                   <p class="help-muted">
-                    Paste into Terminal and complete sign-in in your browser.
+                    <span data-i18n="help.provider.note"
+                      >Paste into Terminal and complete sign-in in your
+                      browser.</span
+                    >
                     <a
                       id="provider-docs"
                       href="https://developers.openai.com/codex/cli"
                       target="_blank"
                       rel="noopener noreferrer"
+                      data-i18n="help.provider.docs"
                       >Official setup instructions ↗</a
                     >
                   </p>
@@ -198,8 +241,10 @@
               >
                 <span class="step-number" aria-hidden="true">3</span>
                 <div>
-                  <h2 id="helper-heading">Connect your local AI once</h2>
-                  <p>
+                  <h2 id="helper-heading" data-i18n="help.helper.heading">
+                    Connect your local AI once
+                  </h2>
+                  <p data-i18n="help.helper.body">
                     This one-time helper connects Vira to your local Codex or
                     Claude Code CLI for AI actions only. Download the ZIP to
                     Downloads, then run the command below.
@@ -209,6 +254,7 @@
                     class="button"
                     href="vira-helper.zip"
                     download="vira-helper.zip"
+                    data-i18n="help.helper.download"
                     >Download helper</a
                   >
                   <div class="command-block">
@@ -218,11 +264,13 @@
                       class="copy-command"
                       data-copy="helper-command"
                       aria-label="Copy Vira helper installation command"
+                      data-i18n="help.copy"
+                      data-i18n-attr="aria-label:help.helper.copyLabel"
                     >
                       Copy
                     </button>
                   </div>
-                  <p class="help-muted">
+                  <p class="help-muted" data-i18n="help.helper.note">
                     Already connected? No reinstall is needed for normal
                     extension updates. Use these instructions only to install,
                     repair or update the AI helper. If the ZIP was saved
@@ -234,10 +282,17 @@
                 class="help-troubleshooting"
                 aria-labelledby="troubleshooting-heading"
               >
-                <h2 id="troubleshooting-heading">Need a hand?</h2>
+                <h2
+                  id="troubleshooting-heading"
+                  data-i18n="help.trouble.heading"
+                >
+                  Need a hand?
+                </h2>
                 <details>
-                  <summary>“Command not found”</summary>
-                  <p>
+                  <summary data-i18n="help.trouble.notFound.summary">
+                    “Command not found”
+                  </summary>
+                  <p data-i18n="help.trouble.notFound.body">
                     Open a new Terminal window after installing Node.js or your
                     CLI. Follow the provider’s official instructions to add it
                     to PATH if necessary. Then run the helper installation
@@ -245,8 +300,10 @@
                   </p>
                 </details>
                 <details>
-                  <summary>“Local helper is not connected”</summary>
-                  <p>
+                  <summary data-i18n="help.trouble.notConnected.summary">
+                    “Local helper is not connected”
+                  </summary>
+                  <p data-i18n="help.trouble.notConnected.body">
                     Download the current helper and run step 3 from this page.
                     Its command contains the ID of the extension you are using,
                     so a Store installation and a development installation can
@@ -254,18 +311,22 @@
                   </p>
                 </details>
                 <details>
-                  <summary>The CLI is found, but rewrites fail</summary>
-                  <p>
+                  <summary data-i18n="help.trouble.rewrites.summary">
+                    The CLI is found, but rewrites fail
+                  </summary>
+                  <p data-i18n="help.trouble.rewrites.body">
                     Sign in again using the command in step 2 and check your
-                    provider’s account limits. Vira uses that account; it
-                    does not include an AI subscription. If an optional model is
-                    set in AI settings, clear it to use the CLI’s default for
+                    provider’s account limits. Vira uses that account; it does
+                    not include an AI subscription. If an optional model is set
+                    in AI settings, clear it to use the CLI’s default for
                     rewrites.
                   </p>
                 </details>
                 <details>
-                  <summary>I’m on Windows or Linux</summary>
-                  <p>
+                  <summary data-i18n="help.trouble.platform.summary">
+                    I’m on Windows or Linux
+                  </summary>
+                  <p data-i18n="help.trouble.platform.body">
                     The optional AI helper installer currently supports macOS.
                     English and Persian checking work directly in the extension
                     on all supported desktop systems.
@@ -276,21 +337,29 @@
           </details>
         </div>
         <aside class="help-aside">
-          <h2>Your writing stays local.</h2>
-          <p>
+          <h2 data-i18n="help.aside.heading">Your writing stays local.</h2>
+          <p data-i18n="help.aside.local">
             Spelling and grammar checks run in your browser. Your text is not
             sent to a server for checking.
           </p>
-          <p>
+          <p data-i18n="help.aside.ai">
             Requested AI actions send the selected passage—or the whole active
             field without a selection—to your chosen provider. Ordinary grammar
             checking stays on your device.
           </p>
           <p class="help-muted">
-            <a href="privacy.html" target="_blank">Privacy policy</a>
+            <a
+              href="privacy.html"
+              target="_blank"
+              data-i18n="help.aside.privacy"
+              >Privacy policy</a
+            >
           </p>
           <p class="help-muted">
-            <a href="licenses/vira-grammar.txt" target="_blank"
+            <a
+              href="licenses/vira-grammar.txt"
+              target="_blank"
+              data-i18n="help.aside.licenses"
               >Grammar engines &amp; open-source notices</a
             >
           </p>

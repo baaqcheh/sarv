@@ -69,7 +69,7 @@ header strong {
   color: var(--fg);
 }
 #settings {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 main {
   padding: 10px 0 50px;
@@ -172,7 +172,7 @@ main {
   color: var(--fg);
 }
 .dictionary {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .explanation {
   margin-top: 10px;
@@ -242,14 +242,35 @@ a:hover {
   display: block;
   width: 26px;
   height: 26px;
-  margin-right: 3px;
+  margin-inline-end: 3px;
   border-radius: 7px;
   object-fit: contain;
 }
 
 .undo-control {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 #settings {
-  margin-left: 0;
+  margin-inline-start: 0;
+}
+
+/* Persian interface: a Persian-first font stack, and no tight tracking,
+   which breaks joined Persian letters apart. */
+:lang(fa) body {
+  font-family: Vazirmatn, "Segoe UI", Tahoma, "Geeza Pro", sans-serif;
+}
+:lang(fa) * {
+  letter-spacing: normal !important;
+}
+/* The suggestion arrow points from the old text to the new one. */
+[dir="rtl"] .arrow {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+/* Suggestion text is often in the other language; let each piece keep its
+   own direction. */
+.card h2,
+.old,
+.new {
+  unicode-bidi: plaintext;
 }

@@ -1,10 +1,353 @@
 import { defineMessages } from "./define";
 
+// Popup, settings (options) and side panel pages.
 export const pages = defineMessages(
   {
-    "pages.placeholder": "",
+    // Shared between pages
+    "pages.brand": "Vira",
+    "pages.settingsTitle": "Vira settings",
+    "pages.checkWriting": "Check my writing",
+    "pages.writingSuggestions": "Writing suggestions",
+    "pages.saved": "Preferences saved.",
+    "pages.dictionary": "Personal dictionary",
+    "pages.community": "Community",
+    "pages.openSource": "Free & open source · based on grammai ↗",
+    "pages.helpSetup": "Help & setup",
+
+    // Popup
+    "popup.heading": "Settings",
+    "popup.allSettings": "All settings",
+    "popup.checking": "Checking",
+    "popup.checkHelp": "Suggestions as you type",
+    "popup.allowSite": "Allow on this website",
+    "popup.findingTab": "Finding your current tab…",
+    "popup.openSite": "Open a website to set its preference",
+    "popup.help.correctness": "Spelling and grammar",
+    "popup.help.clarity": "Concise, readable sentences",
+    "popup.help.engagement": "More specific word choices",
+    "popup.help.delivery": "Thoughtful tone and phrasing",
+    "popup.writingRoom": "Writing room",
+    "popup.saveError": "Could not save. Try changing this setting again.",
+    "popup.loadError": "Could not load preferences. Reopen Vira to retry.",
+
+    // Settings page
+    "options.title": "Vira — Writing preferences",
+    "options.openWritingRoom": "Open writing room",
+    "options.headline": "Make room for your voice.",
+    "options.intro":
+      "Choose how Vira checks your writing. Changes save automatically.",
+    "options.preferences": "Writing preferences",
+    "options.uiLanguage": "Interface language",
+    "options.uiLanguageHelp": "Language of Vira's menus and suggestions.",
+    "options.uiLanguageAuto": "Automatic · browser language",
+    "options.appearance": "Appearance",
+    "options.appearanceSystem": "System",
+    "options.appearanceLight": "Light",
+    "options.appearanceDark": "Dark",
+    "options.checkHelp": "Show suggestions in supported text fields.",
+    "options.writingLanguage": "Writing language",
+    "options.writingLanguageHelp":
+      "Detect English and Persian automatically, or choose one.",
+    "options.writingLanguageAuto": "Automatic · EN / FA",
+    "options.dialect": "English spelling",
+    "options.dialectHelp": "Use the spelling conventions you prefer.",
+    "options.dialectUS": "American English",
+    "options.dialectGB": "British English",
+    "options.help.correctness":
+      "Common spelling, punctuation, and grammar errors.",
+    "options.help.clarity": "Wordy phrases and sentences that can be simpler.",
+    "options.help.engagement":
+      "Vague or overused words with more specific alternatives.",
+    "options.help.delivery": "Phrases that may sound hesitant or abrupt.",
+    "options.shortcuts": "Keyboard shortcuts",
+    "options.shortcutsNote":
+      "Translate and Rewrite use your selection, or the whole field. Change browser shortcuts in your browser’s extension shortcuts settings.",
+    "options.shortcut.translate": "Translate",
+    "options.shortcut.rewrite": "Rewrite",
+    "options.shortcut.assistant": "Open assistant",
+    "options.shortcut.navigate": "Next / previous correction",
+    "options.shortcut.accept": "Accept correction",
+    "options.shortcut.dismiss": "Dismiss correction",
+    "options.shortcut.undo": "Undo Vira edit",
+    "options.shortcut.close": "Close",
+    "options.ai": "Bring your own AI",
+    "options.aiDescription":
+      "Rewrites and translations use your installed CLI and its signed-in account. Your selection, or the whole field without a selection, is sent to that provider. Live checking stays on device.",
+    "options.aiProvider": "Rewrite provider",
+    "options.aiProviderHelp":
+      "Choose the AI tool for rewrites and translations.",
+    "options.aiProviderAuto": "Automatic",
+    "options.aiModel": "Model (optional)",
+    "options.aiModelHelp":
+      "Rewrites use this model or your CLI's default. Translation uses Haiku 5.5 or GPT-6 Luna for speed and cost.",
+    "options.aiModelPlaceholder": "CLI default",
+    "options.aiFree":
+      "Vira is free. AI features use your own Claude Code or Codex account.",
+    "options.aiSetupGuide": "Setup guide & copyable commands ↗",
+    "options.aiTest": "Test AI connection",
+    "options.aiStatusIdle":
+      "Test the connection to check whether your AI tools are available.",
+    "options.aiProviderSaved":
+      "Provider saved. Test the connection to check availability.",
+    "options.aiChecking": "Checking your installed AI tools…",
+    "options.aiTimeout":
+      "The connection check timed out. Check the native bridge installation and try again.",
+    "options.aiNoBridge":
+      "Could not reach the local bridge. Install the Vira native bridge, then try again.",
+    "options.aiInvalidResponse":
+      "The local bridge returned an invalid response. Update the bridge and try again.",
+    "options.aiDetected": "{name}: detected",
+    "options.aiDetectedVersion": "{name}: detected ({version})",
+    "options.aiNotFound": "{name}: not found",
+    "options.aiReady":
+      "Connection ready. Your CLI must also be signed in; a rewrite verifies account access.",
+    "options.aiInstallAny":
+      "Install and sign in to Claude Code or Codex, then test again.",
+    "options.aiInstallOne":
+      "Install and sign in to {name}, or choose another provider.",
+    "options.aiCheckFailed":
+      "Could not check the AI connection. Verify the native bridge installation.",
+    "options.prompts": "Your rewrite prompts",
+    "options.promptsDescription":
+      "Save your voice, tone or recurring instructions. Your prompts appear in every Rewrite menu.",
+    "options.promptsUpdated": "Saved prompts updated.",
+    "options.dictionaryDescription":
+      "Add names or words you use often. Vira will leave them as you wrote them.",
+    "options.wordToAdd": "Word to add",
+    "options.addWordPlaceholder": "Add a word",
+    "options.addWord": "Add word",
+    "options.dictionaryEmpty":
+      "Your dictionary is empty. Add a name or a word to get started.",
+    "options.dictionaryWords": "Dictionary words",
+    "options.removeWord": "Remove {word} from dictionary",
+    "options.wordRemoved": "Removed “{word}”.",
+    "options.wordAdded": "Added “{word}” to your dictionary.",
+    "options.oneWord": "Enter one word without spaces.",
+    "options.duplicateWord": "That word is already in your dictionary.",
+    "options.sites": "Paused websites",
+    "options.sitesDescription":
+      "Vira stays quiet on these websites. Resume checking whenever you like.",
+    "options.sitesEmpty":
+      "No paused websites. You can pause any website from the Vira popup.",
+    "options.resume": "Resume checking",
+    "options.resumeOn": "Resume checking on {domain}",
+    "options.resumed": "Checking resumed on {domain}.",
+    "options.saveError": "Could not save. Reload the page and try again.",
+    "options.loadError":
+      "Could not load preferences. Reload this page to retry.",
+    "options.localBadge": "Local checker",
+    "options.localHeading": "On-device checking. AI when you ask.",
+    "options.localBody":
+      "Spelling and writing checks run on your device. AI rewrites and translations use the selected provider through your installed CLI and signed-in account.",
+    "options.localPrivacy":
+      "Only request a rewrite or translation for text you want to send to that provider. Rewrites show a preview. Translation replaces your text directly; use Undo to restore the original.",
+    "options.tryWritingRoom": "Try the writing room",
+    "options.privacy": "Privacy policy",
+
+    // Side panel
+    "sidepanel.title": "Vira writing assistant",
+    "sidepanel.openSettings": "Open settings",
+    "sidepanel.welcome": "A little clarity, right here.",
+    "sidepanel.welcomeBody":
+      "Click a text field on your current page to see writing suggestions.",
+    "sidepanel.welcomeNote":
+      "Spelling stays on device. Rewrites use your chosen AI provider.",
+    "sidepanel.refresh": "Select the text field to refresh suggestions.",
+    "sidepanel.tools": "Writing tools",
+    "sidepanel.tab.suggestions": "Suggestions",
+    "sidepanel.tab.rewrite": "Rewrite",
+    "sidepanel.tab.translate": "Translate",
+    "sidepanel.paused": "Checking is paused",
+    "sidepanel.selectField": "Select a text field",
+    "sidepanel.chip": "{label} {count}",
+    "sidepanel.review": "Review suggestions",
+    "sidepanel.count": "{count} suggestions",
+    "sidepanel.limited": "Checking the first {count} characters of this field.",
+    "sidepanel.checking": "Checking…",
+    "sidepanel.unavailable": "Check unavailable",
+    "sidepanel.none": "No suggestions",
+    "sidepanel.remove": "Remove",
+    "sidepanel.accept": "Accept",
+    "sidepanel.dismiss": "Dismiss",
+    "sidepanel.showInText": "Show in text",
+    "sidepanel.addToDictionary": "＋ Add to dictionary",
+    "sidepanel.addedToDictionary": "Added to your dictionary.",
+    "sidepanel.why": "Why?",
+    "sidepanel.checkContext": "Check context",
   },
   {
-    "pages.placeholder": "",
+    // Shared between pages
+    "pages.brand": "ویرا",
+    "pages.settingsTitle": "تنظیمات ویرا",
+    "pages.checkWriting": "بررسی نوشته‌هایم",
+    "pages.writingSuggestions": "پیشنهادهای نگارشی",
+    "pages.saved": "تنظیمات ذخیره شد.",
+    "pages.dictionary": "واژه‌نامهٔ شخصی",
+    "pages.community": "جامعهٔ کاربران",
+    "pages.openSource": "رایگان و متن‌باز · بر پایهٔ grammai ↗",
+    "pages.helpSetup": "راهنما و راه‌اندازی",
+    // Same wording as category.* in assistant.ts, so labels match everywhere.
+
+    // Popup
+    "popup.heading": "تنظیمات",
+    "popup.allSettings": "همهٔ تنظیمات",
+    "popup.checking": "بررسی",
+    "popup.checkHelp": "پیشنهاد هم‌زمان با نوشتن",
+    "popup.allowSite": "فعال در این وب‌سایت",
+    "popup.findingTab": "در حال یافتن زبانهٔ فعلی…",
+    "popup.openSite": "برای تنظیم، یک وب‌سایت را باز کنید",
+    "popup.help.correctness": "املا و دستور زبان",
+    "popup.help.clarity": "جمله‌های کوتاه و خوانا",
+    "popup.help.engagement": "واژه‌گزینی دقیق‌تر",
+    "popup.help.delivery": "لحن و بیان سنجیده",
+    "popup.writingRoom": "اتاق نوشتن",
+    "popup.saveError": "ذخیره نشد. دوباره این تنظیم را تغییر دهید.",
+    "popup.loadError": "تنظیمات بارگیری نشد. ویرا را دوباره باز کنید.",
+
+    // Settings page
+    "options.title": "ویرا — ترجیحات نوشتن",
+    "options.openWritingRoom": "باز کردن اتاق نوشتن",
+    "options.headline": "جایی برای صدای خودتان.",
+    "options.intro":
+      "انتخاب کنید ویرا چطور نوشته‌هایتان را بررسی کند. تغییرات خودکار ذخیره می‌شوند.",
+    "options.preferences": "ترجیحات نوشتن",
+    "options.uiLanguage": "زبان رابط کاربری",
+    "options.uiLanguageHelp": "زبان منوها و پیشنهادهای ویرا.",
+    "options.uiLanguageAuto": "خودکار · زبان مرورگر",
+    "options.appearance": "ظاهر",
+    "options.appearanceSystem": "مطابق سیستم",
+    "options.appearanceLight": "روشن",
+    "options.appearanceDark": "تیره",
+    "options.checkHelp": "نمایش پیشنهادها در کادرهای متنی پشتیبانی‌شده.",
+    "options.writingLanguage": "زبان نوشتن",
+    "options.writingLanguageHelp":
+      "تشخیص خودکار انگلیسی و فارسی، یا انتخاب یکی از آن‌ها.",
+    "options.writingLanguageAuto": "خودکار · انگلیسی / فارسی",
+    "options.dialect": "املای انگلیسی",
+    "options.dialectHelp": "شیوهٔ املای دلخواهتان را انتخاب کنید.",
+    "options.dialectUS": "انگلیسی آمریکایی",
+    "options.dialectGB": "انگلیسی بریتانیایی",
+    "options.help.correctness": "خطاهای رایج املایی، نشانه‌گذاری و دستوری.",
+    "options.help.clarity":
+      "عبارت‌های پرحشو و جمله‌هایی که می‌توانند ساده‌تر باشند.",
+    "options.help.engagement":
+      "واژه‌های مبهم یا پرتکرار، همراه با جایگزین‌های دقیق‌تر.",
+    "options.help.delivery": "عبارت‌هایی که ممکن است مردد یا تند به نظر برسند.",
+    "options.shortcuts": "میان‌برهای صفحه‌کلید",
+    "options.shortcutsNote":
+      "ترجمه و بازنویسی روی متن انتخاب‌شده یا کل کادر انجام می‌شوند. میان‌برهای مرورگر را در تنظیمات میان‌برهای افزونه‌های مرورگرتان تغییر دهید.",
+    "options.shortcut.translate": "ترجمه",
+    "options.shortcut.rewrite": "بازنویسی",
+    "options.shortcut.assistant": "باز کردن دستیار",
+    "options.shortcut.navigate": "اصلاح بعدی / قبلی",
+    "options.shortcut.accept": "پذیرفتن اصلاح",
+    "options.shortcut.dismiss": "رد کردن اصلاح",
+    "options.shortcut.undo": "واگرد ویرایش ویرا",
+    "options.shortcut.close": "بستن",
+    "options.ai": "هوش مصنوعی خودتان",
+    "options.aiDescription":
+      "بازنویسی و ترجمه از CLI نصب‌شده و حسابی که در آن وارد شده‌اید استفاده می‌کنند. متن انتخاب‌شده، یا اگر چیزی انتخاب نشده باشد کل کادر، برای همان ارائه‌دهنده فرستاده می‌شود. بررسی زنده روی دستگاه شما انجام می‌شود.",
+    "options.aiProvider": "ارائه‌دهندهٔ بازنویسی",
+    "options.aiProviderHelp":
+      "ابزار هوش مصنوعی را برای بازنویسی و ترجمه انتخاب کنید.",
+    "options.aiProviderAuto": "خودکار",
+    "options.aiModel": "مدل (اختیاری)",
+    "options.aiModelHelp":
+      "بازنویسی از این مدل یا مدل پیش‌فرض CLI شما استفاده می‌کند. ترجمه برای سرعت و هزینهٔ کمتر از Haiku 5.5 یا GPT-6 Luna استفاده می‌کند.",
+    "options.aiModelPlaceholder": "پیش‌فرض CLI",
+    "options.aiFree":
+      "ویرا رایگان است. قابلیت‌های هوش مصنوعی از حساب Claude Code یا Codex خودتان استفاده می‌کنند.",
+    "options.aiSetupGuide": "راهنمای راه‌اندازی و فرمان‌های آمادهٔ کپی ↗",
+    "options.aiTest": "آزمایش اتصال هوش مصنوعی",
+    "options.aiStatusIdle":
+      "اتصال را آزمایش کنید تا ببینید ابزارهای هوش مصنوعی‌تان در دسترس‌اند یا نه.",
+    "options.aiProviderSaved":
+      "ارائه‌دهنده ذخیره شد. برای اطمینان از در دسترس بودن، اتصال را آزمایش کنید.",
+    "options.aiChecking": "در حال بررسی ابزارهای هوش مصنوعی نصب‌شده…",
+    "options.aiTimeout":
+      "زمان بررسی اتصال تمام شد. نصب پل محلی (native bridge) را بررسی کنید و دوباره امتحان کنید.",
+    "options.aiNoBridge":
+      "به پل محلی دسترسی نیست. پل محلی ویرا را نصب کنید و دوباره امتحان کنید.",
+    "options.aiInvalidResponse":
+      "پاسخ پل محلی نامعتبر بود. پل را به‌روزرسانی کنید و دوباره امتحان کنید.",
+    "options.aiDetected": "{name}: پیدا شد",
+    "options.aiDetectedVersion": "{name}: پیدا شد ({version})",
+    "options.aiNotFound": "{name}: پیدا نشد",
+    "options.aiReady":
+      "اتصال آماده است. باید در CLI هم وارد حساب شده باشید؛ اولین بازنویسی دسترسی حساب را بررسی می‌کند.",
+    "options.aiInstallAny":
+      "Claude Code یا Codex را نصب کنید و وارد حساب شوید، سپس دوباره آزمایش کنید.",
+    "options.aiInstallOne":
+      "{name} را نصب کنید و وارد حساب شوید، یا ارائه‌دهندهٔ دیگری انتخاب کنید.",
+    "options.aiCheckFailed":
+      "بررسی اتصال هوش مصنوعی ممکن نشد. نصب پل محلی را بررسی کنید.",
+    "options.prompts": "دستورهای بازنویسی شما",
+    "options.promptsDescription":
+      "صدا، لحن یا دستورهای همیشگی‌تان را ذخیره کنید. دستورهای شما در همهٔ منوهای بازنویسی نمایش داده می‌شوند.",
+    "options.promptsUpdated": "دستورهای ذخیره‌شده به‌روز شد.",
+    "options.dictionaryDescription":
+      "نام‌ها یا واژه‌هایی را که زیاد به کار می‌برید اضافه کنید. ویرا آن‌ها را همان‌طور که نوشته‌اید نگه می‌دارد.",
+    "options.wordToAdd": "واژهٔ تازه",
+    "options.addWordPlaceholder": "یک واژه بنویسید",
+    "options.addWord": "افزودن واژه",
+    "options.dictionaryEmpty":
+      "واژه‌نامهٔ شما خالی است. برای شروع، یک نام یا واژه اضافه کنید.",
+    "options.dictionaryWords": "واژه‌های واژه‌نامه",
+    "options.removeWord": "حذف {word} از واژه‌نامه",
+    "options.wordRemoved": "«{word}» حذف شد.",
+    "options.wordAdded": "«{word}» به واژه‌نامهٔ شما افزوده شد.",
+    "options.oneWord": "فقط یک واژه، بدون فاصله، وارد کنید.",
+    "options.duplicateWord": "این واژه از قبل در واژه‌نامهٔ شما هست.",
+    "options.sites": "وب‌سایت‌های متوقف‌شده",
+    "options.sitesDescription":
+      "ویرا در این وب‌سایت‌ها ساکت می‌ماند. هر وقت خواستید، بررسی را از سر بگیرید.",
+    "options.sitesEmpty":
+      "هیچ وب‌سایتی متوقف نشده است. می‌توانید بررسی هر وب‌سایتی را از پنجرهٔ کوچک ویرا متوقف کنید.",
+    "options.resume": "ازسرگیری بررسی",
+    "options.resumeOn": "ازسرگیری بررسی در {domain}",
+    "options.resumed": "بررسی در {domain} از سر گرفته شد.",
+    "options.saveError":
+      "ذخیره نشد. صفحه را دوباره بارگیری کنید و باز امتحان کنید.",
+    "options.loadError":
+      "تنظیمات بارگیری نشد. برای تلاش دوباره، صفحه را دوباره بارگیری کنید.",
+    "options.localBadge": "بررسی محلی",
+    "options.localHeading": "بررسی روی دستگاه. هوش مصنوعی هر وقت بخواهید.",
+    "options.localBody":
+      "بررسی املا و نگارش روی دستگاه شما انجام می‌شود. بازنویسی و ترجمه با هوش مصنوعی از طریق CLI نصب‌شده و حساب واردشده‌تان، با ارائه‌دهندهٔ انتخاب‌شده انجام می‌شود.",
+    "options.localPrivacy":
+      "فقط برای متنی بازنویسی یا ترجمه بخواهید که مایلید برای آن ارائه‌دهنده فرستاده شود. بازنویسی پیش‌نمایش دارد. ترجمه مستقیماً جایگزین متن شما می‌شود؛ برای بازگرداندن متن اصلی از «واگرد» استفاده کنید.",
+    "options.tryWritingRoom": "اتاق نوشتن را امتحان کنید",
+    "options.privacy": "سیاست حریم خصوصی",
+
+    // Side panel
+    "sidepanel.title": "دستیار نوشتن ویرا",
+    "sidepanel.openSettings": "باز کردن تنظیمات",
+    "sidepanel.welcome": "کمی وضوح، همین‌جا.",
+    "sidepanel.welcomeBody":
+      "برای دیدن پیشنهادهای نگارشی، روی یک کادر متنی در صفحهٔ فعلی کلیک کنید.",
+    "sidepanel.welcomeNote":
+      "بررسی املا روی دستگاه انجام می‌شود. بازنویسی از ارائه‌دهندهٔ هوش مصنوعی انتخابی شما استفاده می‌کند.",
+    "sidepanel.refresh": "برای تازه شدن پیشنهادها، کادر متنی را انتخاب کنید.",
+    "sidepanel.tools": "ابزارهای نوشتن",
+    "sidepanel.tab.suggestions": "پیشنهادها",
+    "sidepanel.tab.rewrite": "بازنویسی",
+    "sidepanel.tab.translate": "ترجمه",
+    "sidepanel.paused": "بررسی متوقف است",
+    "sidepanel.selectField": "یک کادر متنی انتخاب کنید",
+    "sidepanel.chip": "{label} {count}",
+    "sidepanel.review": "بازبینی پیشنهادها",
+    "sidepanel.count": "{count} پیشنهاد",
+    "sidepanel.limited": "فقط {count} نویسهٔ اول این کادر بررسی می‌شود.",
+    "sidepanel.checking": "در حال بررسی…",
+    "sidepanel.unavailable": "بررسی در دسترس نیست",
+    "sidepanel.none": "پیشنهادی نیست",
+    "sidepanel.remove": "حذف",
+    "sidepanel.accept": "پذیرفتن",
+    "sidepanel.dismiss": "رد کردن",
+    "sidepanel.showInText": "نمایش در متن",
+    "sidepanel.addToDictionary": "＋ افزودن به واژه‌نامه",
+    "sidepanel.addedToDictionary": "به واژه‌نامهٔ شما افزوده شد.",
+    "sidepanel.why": "چرا؟",
+    "sidepanel.checkContext": "بررسی با توجه به بافت",
   },
 );

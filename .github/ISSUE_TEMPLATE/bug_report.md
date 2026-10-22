@@ -1,7 +1,7 @@
 ---
 name: Bug report
 about: Help us reproduce a grammar, editor or interface problem
-title: ''
+title: ""
 labels: bug
 ---
 

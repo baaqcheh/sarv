@@ -346,10 +346,7 @@ test("installer creates scoped browser registration preserving unpacked path ide
     assert.equal(output.code, 0);
     const registration = JSON.parse(
       await readFile(
-        join(
-          directory,
-          "browser/NativeMessagingHosts/com.vira.helper.json",
-        ),
+        join(directory, "browser/NativeMessagingHosts/com.vira.helper.json"),
         "utf8",
       ),
     );

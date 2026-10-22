@@ -1,16 +1,17 @@
+import { t } from "./i18n";
 const mac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 export function shortcutLabels(): [string, string][] {
   const mod = mac() ? "⌘" : "Ctrl+";
   const alt = mac() ? "⌥" : "Alt+";
   return [
-    ["Translate", `${mod}⇧L`],
-    ["Rewrite", `${mod}⇧K`],
-    ["Open assistant", `${mod}⇧Y`],
-    ["Next / previous correction", `${alt}↓ / ${alt}↑`],
-    ["Accept correction", `${alt}Enter`],
-    ["Dismiss correction", `${alt}Backspace`],
-    ["Undo Vira edit", `${alt}Z`],
-    ["Close", "Esc"],
+    [t("shortcut.translate"), `${mod}⇧L`],
+    [t("shortcut.rewrite"), `${mod}⇧K`],
+    [t("shortcut.assistant"), `${mod}⇧Y`],
+    [t("shortcut.navigate"), `${alt}↓ / ${alt}↑`],
+    [t("shortcut.accept"), `${alt}Enter`],
+    [t("shortcut.dismiss"), `${alt}Backspace`],
+    [t("shortcut.undo"), `${alt}Z`],
+    [t("shortcut.close"), "Esc"],
   ];
 }
 export function shortcutAction(event: KeyboardEvent) {

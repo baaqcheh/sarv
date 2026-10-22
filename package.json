@@ -26,7 +26,8 @@
     "test:onboarding": "node tests/onboarding.mjs",
     "test:zero-install": "node tests/zero-install.mjs",
     "package:store": "npm run build && node scripts/package-store.mjs",
-    "package:source": "node scripts/package-source.mjs"
+    "package:source": "node scripts/package-source.mjs",
+    "test:persian-ui": "node tests/persian-ui.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.24",

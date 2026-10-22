@@ -80,7 +80,9 @@ export function persianSpellingIssues(
       message: suggestions.length
         ? "این کلمه در واژه‌نامه نیست. شاید غلط املایی باشد."
         : "این کلمه در واژه‌نامه نیست. ممکن است نام خاص یا اصطلاح تخصصی باشد.",
-      shortMessage: suggestions.length ? "غلط املایی احتمالی" : "کلمهٔ ناشناخته",
+      shortMessage: suggestions.length
+        ? "غلط املایی احتمالی"
+        : "کلمهٔ ناشناخته",
       category: "correctness",
       kind: "spelling",
     });

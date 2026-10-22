@@ -5,6 +5,14 @@
   font-synthesis: none;
   font-size: 14px;
 }
+/* Persian interface: a Persian-first font stack, and no tight tracking,
+   which breaks joined Persian letters apart. */
+:root:lang(fa) {
+  font-family: Vazirmatn, "Segoe UI", Tahoma, "Geeza Pro", sans-serif;
+}
+:root:lang(fa) * {
+  letter-spacing: normal !important;
+}
 * {
   box-sizing: border-box;
 }
@@ -185,7 +193,7 @@ p {
   content: "";
   position: absolute;
   top: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   width: 13px;
   height: 13px;
   background: var(--bg);
@@ -199,6 +207,9 @@ p {
 .switch:checked:before {
   transform: translateX(13px);
 }
+[dir="rtl"] .switch:checked:before {
+  transform: translateX(-13px);
+}
 select {
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -206,12 +217,16 @@ select {
   background-position: right 12px center;
   background-size: 12px 12px;
   max-width: 190px;
-  padding: 8px 36px 8px 12px;
+  padding-block: 8px;
+  padding-inline: 12px 36px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background-color: var(--bg);
   color: var(--fg);
   font-size: 12px;
+}
+[dir="rtl"] select {
+  background-position: left 12px center;
 }
 .language-row {
   min-height: 58px;
@@ -235,7 +250,7 @@ select {
   flex-shrink: 0;
   width: 7px;
   height: 7px;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   border-radius: 50%;
   background: #db4960;
 }
@@ -249,7 +264,7 @@ select {
   background: #9263c9;
 }
 .category-section .setting-help {
-  padding-left: 15px;
+  padding-inline-start: 15px;
 }
 .scope-note {
   margin: 10px 0 0;
@@ -407,8 +422,8 @@ select {
 .local-note {
   position: sticky;
   top: 32px;
-  border-left: 2px solid var(--line);
-  padding-left: 23px;
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 23px;
 }
 .local-note .local-badge {
   font-size: 12px;
@@ -615,8 +630,7 @@ select {
 }
 @media (max-width: 430px) {
   .options-main {
-    padding-left: 22px;
-    padding-right: 22px;
+    padding-inline: 22px;
   }
   .options-section .setting-row {
     gap: 12px;
@@ -711,14 +725,14 @@ body {
   color: var(--fg);
 }
 .app-header .theme-toggle {
-  margin-left: auto;
+  margin-inline-start: auto;
   flex-shrink: 0;
 }
 .options-header > a:last-of-type {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .options-header .theme-toggle {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 button:active {
   transform: scale(0.98);
@@ -777,4 +791,11 @@ button:active {
   margin-top: 20px;
   padding: 16px 0 0;
   gap: 16px;
+}
+/* User words and website names keep their own direction inside either
+   interface language. */
+.word-list li span,
+.site-list li span,
+#current-site {
+  unicode-bidi: plaintext;
 }

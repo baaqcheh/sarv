@@ -93,5 +93,5 @@ for (const provider of process.argv.slice(2).length
 }
 assert.equal(toolCalls, 0, "Rewrite must never invoke model-selected tools");
 console.log(
-  "Live AI integration passed: corrections, concise rewrite, German formal rewrite, and untrusted-text isolation; zero tool calls.",
+  "Live AI integration passed: corrections, concise rewrite, formal rewrite, and untrusted-text isolation; zero tool calls.",
 );

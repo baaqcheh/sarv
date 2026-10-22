@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Vira settings</title>
+    <title data-i18n="pages.settingsTitle">Vira settings</title>
     <link rel="stylesheet" href="ui.css" />
   </head>
   <body class="popup-page">
@@ -13,31 +13,45 @@
         href="options.html"
         target="_blank"
         aria-label="Vira settings"
+        data-i18n-attr="aria-label:pages.settingsTitle"
         ><img
           class="brand-icon"
           src="brand/icon.png"
           alt=""
           width="30"
           height="30"
-        /><span>Vira</span></a
+        /><span data-i18n="pages.brand">Vira</span></a
       >
     </header>
     <main class="popup-main">
       <div class="section-heading">
-        <h1>Settings</h1>
-        <a href="options.html" target="_blank">All settings</a>
+        <h1 data-i18n="popup.heading">Settings</h1>
+        <a href="options.html" target="_blank" data-i18n="popup.allSettings"
+          >All settings</a
+        >
       </div>
-      <section class="setting-section" aria-label="Checking">
+      <section
+        class="setting-section"
+        aria-label="Checking"
+        data-i18n-attr="aria-label:popup.checking"
+      >
         <label class="setting-row"
           ><span class="setting-copy"
-            ><span class="setting-title">Check my writing</span
-            ><span class="setting-help">Suggestions as you type</span></span
+            ><span class="setting-title" data-i18n="pages.checkWriting"
+              >Check my writing</span
+            ><span class="setting-help" data-i18n="popup.checkHelp"
+              >Suggestions as you type</span
+            ></span
           ><input id="enabled" class="switch" type="checkbox" role="switch"
         /></label>
         <label class="setting-row site-setting"
           ><span class="setting-copy"
-            ><span class="setting-title">Allow on this website</span
-            ><span id="current-site" class="setting-help"
+            ><span class="setting-title" data-i18n="popup.allowSite"
+              >Allow on this website</span
+            ><span
+              id="current-site"
+              class="setting-help"
+              data-i18n="popup.findingTab"
               >Finding your current tab…</span
             ></span
           ><input
@@ -51,13 +65,17 @@
         class="setting-section category-section"
         aria-labelledby="suggestion-heading"
       >
-        <h2 id="suggestion-heading">Writing suggestions</h2>
+        <h2 id="suggestion-heading" data-i18n="pages.writingSuggestions">
+          Writing suggestions
+        </h2>
         <label class="setting-row"
           ><span class="setting-copy"
             ><span class="setting-title"
               ><i class="category-dot correctness" aria-hidden="true"></i
-              >Correctness</span
-            ><span class="setting-help">Spelling and grammar</span></span
+              ><span data-i18n="category.correctness">Correctness</span></span
+            ><span class="setting-help" data-i18n="popup.help.correctness"
+              >Spelling and grammar</span
+            ></span
           ><input
             class="switch category-toggle"
             data-category="correctness"
@@ -68,8 +86,10 @@
           ><span class="setting-copy"
             ><span class="setting-title"
               ><i class="category-dot clarity" aria-hidden="true"></i
-              >Clarity</span
-            ><span class="setting-help">Concise, readable sentences</span></span
+              ><span data-i18n="category.clarity">Clarity</span></span
+            ><span class="setting-help" data-i18n="popup.help.clarity"
+              >Concise, readable sentences</span
+            ></span
           ><input
             class="switch category-toggle"
             data-category="clarity"
@@ -80,8 +100,10 @@
           ><span class="setting-copy"
             ><span class="setting-title"
               ><i class="category-dot engagement" aria-hidden="true"></i
-              >Engagement</span
-            ><span class="setting-help">More specific word choices</span></span
+              ><span data-i18n="category.engagement">Engagement</span></span
+            ><span class="setting-help" data-i18n="popup.help.engagement"
+              >More specific word choices</span
+            ></span
           ><input
             class="switch category-toggle"
             data-category="engagement"
@@ -92,8 +114,8 @@
           ><span class="setting-copy"
             ><span class="setting-title"
               ><i class="category-dot delivery" aria-hidden="true"></i
-              >Delivery</span
-            ><span class="setting-help"
+              ><span data-i18n="category.delivery">Delivery</span></span
+            ><span class="setting-help" data-i18n="popup.help.delivery"
               >Thoughtful tone and phrasing</span
             ></span
           ><input
@@ -111,17 +133,32 @@
       ></p>
     </main>
     <footer class="popup-footer">
-      <a href="options.html#dictionary" target="_blank">Personal dictionary</a
-      ><a id="writing-room" href="demo.html" target="_blank">Writing room</a>
+      <a
+        href="options.html#dictionary"
+        target="_blank"
+        data-i18n="pages.dictionary"
+        >Personal dictionary</a
+      ><a
+        id="writing-room"
+        href="demo.html"
+        target="_blank"
+        data-i18n="popup.writingRoom"
+        >Writing room</a
+      >
     </footer>
-    <footer class="community-footer" aria-label="Community">
+    <footer
+      class="community-footer"
+      aria-label="Community"
+      data-i18n-attr="aria-label:pages.community"
+    >
       <a
         href="https://github.com/zilvestro/grammai"
         target="_blank"
         rel="noopener noreferrer"
-        >Free &amp; open source · based on Vira ↗</a
+        data-i18n="pages.openSource"
+        >Free &amp; open source · based on grammai ↗</a
       >
-      </footer>
+    </footer>
     <script src="popup.js" defer></script>
   </body>
 </html>

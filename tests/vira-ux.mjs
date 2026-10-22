@@ -179,7 +179,8 @@ try {
   );
 
   await editor.fill("We was happy with the the report.");
-  await expect(q.locator(".underline").first()).toBeVisible();
+  // Wait for this draft's own suggestions, not underlines left from the last one.
+  await expect(q.getByRole("button", { name: /: We was$/ })).toBeVisible();
   await page.keyboard.press("Alt+ArrowDown");
   await expect(q.locator(".panel.compact")).toBeVisible();
   const first = await q.locator(".card").getAttribute("data-issue-id");
@@ -291,7 +292,10 @@ try {
   );
   const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
   assert.equal(manifest.name, "Vira");
-  assert.equal(manifest.version, "0.6.1");
+  assert.equal(
+    manifest.version,
+    JSON.parse(await readFile("package.json", "utf8")).version,
+  );
   assert.equal(manifest.icons["128"], "icons/128.png");
   assert(
     await options

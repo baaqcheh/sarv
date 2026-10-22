@@ -15,4 +15,3 @@ Browser-local extension storage holds appearance, language preferences, enabled 
 A rewrite, translation or AI context request passes the selected passage, or the active field without a selection, and its instruction to the local helper. The chosen official CLI communicates with its provider using the user's account. Provider terms, privacy controls and usage limits apply.
 
 The extension does not copy provider passwords, API keys or login tokens. A detected CLI only confirms local availability; a successful action verifies sign-in and model access.
-

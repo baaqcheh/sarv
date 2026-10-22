@@ -36,7 +36,11 @@ test("Persian remains usable after concurrent cold starts, including after a fai
   // Arabic letters are reported once, by Vira's rule, not as a misspelling.
   const arabic = await persian.check("اين كتاب خيلي خوب است");
   assert.deepEqual(
-    arabic.map((issue) => [issue.ruleId, issue.original, issue.replacements[0]]),
+    arabic.map((issue) => [
+      issue.ruleId,
+      issue.original,
+      issue.replacements[0],
+    ]),
     [
       ["fa-arabic-letters", "اين", "این"],
       ["fa-arabic-letters", "كتاب", "کتاب"],

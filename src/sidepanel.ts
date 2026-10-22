@@ -11,6 +11,7 @@ import {
 import type { Category, Issue } from "./engine";
 import type { RewriteStyle } from "./shared";
 import { rewritePane, translationPane, rewriteStyles } from "./rewrite-ui";
+import { t } from "./i18n";
 const rewriteStyle = el("style");
 rewriteStyle.textContent = rewriteStyles;
 document.head.append(rewriteStyle);
@@ -54,7 +55,7 @@ async function act(type: string, issue: Issue) {
     tabId: currentTab,
   });
   if (!result?.ok) {
-    feedback = result?.error || "Select the text field to refresh suggestions.";
+    feedback = result?.error || t("sidepanel.refresh");
     render();
   }
 }
@@ -73,7 +74,7 @@ async function rewriteAction(
     version: state.version,
   });
   if (!result?.ok) {
-    feedback = result?.error || "Select the text field to refresh suggestions.";
+    feedback = result?.error || t("sidepanel.refresh");
     render();
   }
 }
@@ -94,20 +95,12 @@ function render() {
   main.replaceChildren();
   const tabs = el("div", "rewrite-tabs");
   tabs.setAttribute("role", "tablist");
-  tabs.setAttribute("aria-label", "Writing tools");
+  tabs.setAttribute("aria-label", t("sidepanel.tools"));
   for (const option of ["suggestions", "rewrite", "translate"] as const) {
-    const tab = button(
-      option === "suggestions"
-        ? "Suggestions"
-        : option === "rewrite"
-          ? "Rewrite"
-          : "Translate",
-      "rewrite-tab",
-      () => {
-        mode = option;
-        render();
-      },
-    );
+    const tab = button(t(`sidepanel.tab.${option}`), "rewrite-tab", () => {
+      mode = option;
+      render();
+    });
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-selected", String(mode === option));
     tabs.append(tab);
@@ -145,7 +138,7 @@ function render() {
   if (!state || !state.enabled) {
     const empty = el("div", "empty");
     empty.append(
-      el("h1", "", state ? "Checking is paused" : "Select a text field"),
+      el("h1", "", state ? t("sidepanel.paused") : t("sidepanel.selectField")),
     );
     main.append(empty);
     return;
@@ -164,7 +157,7 @@ function render() {
         : state.issues.filter((i) => i.category === f).length;
     if (!count) continue;
     const b = button(
-      `${categoryLabel(f)} ${count}`,
+      t("sidepanel.chip", { label: categoryLabel(f), count }),
       "chip",
       () => {
         filter = f;
@@ -180,15 +173,13 @@ function render() {
   );
   const heading = el("div", "heading");
   heading.append(
-    el("strong", "", "Review suggestions"),
-    el("span", "count", `${issues.length} suggestions`),
+    el("strong", "", t("sidepanel.review")),
+    el("span", "count", t("sidepanel.count", { count: issues.length })),
   );
   main.append(heading);
   if (feedback) main.append(el("p", "status", feedback));
   if (state.limited)
-    main.append(
-      el("p", "notice", "Checking the first 20,000 characters of this field."),
-    );
+    main.append(el("p", "notice", t("sidepanel.limited", { count: 20000 })));
   if (!issues.length) {
     const empty = el("div", "empty");
     empty.append(
@@ -196,10 +187,10 @@ function render() {
         "h1",
         "",
         state.checking
-          ? "Checking…"
+          ? t("sidepanel.checking")
           : state.checkError
-            ? "Check unavailable"
-            : "No suggestions",
+            ? t("sidepanel.unavailable")
+            : t("sidepanel.none"),
       ),
     );
     if (state.checkError) empty.append(el("p", "", state.checkError));
@@ -213,45 +204,54 @@ function render() {
     if (issue.replacements.length)
       diff.append(
         el("span", "arrow", "→"),
-        el("span", "new", issue.replacements[0] || "Remove"),
+        el("span", "new", issue.replacements[0] || t("sidepanel.remove")),
       );
     card.append(diff);
     const actions = el("div", "actions");
     if (issue.replacements.length)
       actions.append(
-        button("Accept", "accept", () => {
+        button(t("sidepanel.accept"), "accept", () => {
           void act("APPLY", issue);
         }),
       );
     actions.append(
-      button("Dismiss", "text-button", () => {
+      button(t("sidepanel.dismiss"), "text-button", () => {
         void act("DISMISS", issue);
       }),
-      button("Show in text", "text-button", () => {
+      button(t("sidepanel.showInText"), "text-button", () => {
         void act("FOCUS_ISSUE", issue);
       }),
     );
     card.append(actions);
     if (issue.kind === "spelling")
       card.append(
-        button("＋ Add to dictionary", "text-button dictionary", async () => {
-          const settings = await getSettings();
-          await updateSettings({
-            dictionary: [...new Set([...settings.dictionary, issue.original])],
-          });
-          feedback = "Added to your dictionary.";
-        }),
+        button(
+          t("sidepanel.addToDictionary"),
+          "text-button dictionary",
+          async () => {
+            const settings = await getSettings();
+            await updateSettings({
+              dictionary: [
+                ...new Set([...settings.dictionary, issue.original]),
+              ],
+            });
+            feedback = t("sidepanel.addedToDictionary");
+          },
+        ),
       );
     if (issue.message) {
       const why = el("details", "explanation");
-      why.append(el("summary", "", "Why?"), el("p", "", issue.message));
+      why.append(
+        el("summary", "", t("sidepanel.why")),
+        el("p", "", issue.message),
+      );
       card.append(why);
     }
     main.append(card);
   }
   main.append(
     button(
-      "Check context",
+      t("sidepanel.checkContext"),
       "text-button context-action",
       () => void rewriteAction("REWRITE_START", "fix"),
     ),
@@ -292,4 +292,3 @@ chrome.storage.onChanged.addListener(async (changes) => {
 void load();
 
 void initializePageTheme({ toggle: false });
-

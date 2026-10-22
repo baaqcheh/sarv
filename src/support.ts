@@ -1,6 +1,10 @@
 import { el } from "./shared";
+import { t } from "./i18n";
 
-export function setupLink(topic: "ai" | "checking" = "ai", label = "AI setup") {
+export function setupLink(
+  topic: "ai" | "checking" = "ai",
+  label = t("rewrite.aiSetup"),
+) {
   const link = el("a", "setup-link", label);
   link.href = chrome.runtime.getURL(`help.html#${topic}`);
   link.target = "_blank";

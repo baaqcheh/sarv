@@ -9,6 +9,20 @@ import { createBinaryModuleFromUrl } from "harper.js";
 import { createLiveChecker } from "./live-engine";
 import { detectLanguage, type WritingLanguage } from "./language";
 import { checkLocal } from "./lt-client";
+import { setUiLanguage, t } from "./i18n";
+// Messages produced here follow the interface language chosen in settings.
+// The worker may start for any message, so every reply waits for it.
+let languageReady = syncLanguage();
+function syncLanguage() {
+  return getSettings()
+    .then((settings) => {
+      setUiLanguage(settings.uiLanguage);
+    })
+    .catch(() => {});
+}
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.settings) languageReady = syncLanguage();
+});
 const checker = createLiveChecker(
   createBinaryModuleFromUrl(
     chrome.runtime.getURL("harper_wasm_slim_bg.wasm"),
@@ -26,32 +40,36 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   const tabId = sender.tab?.id;
   if (message.type === "CHECK_TEXT") {
     if (typeof message.text !== "string" || message.text.length > 20000) {
-      respond({ ok: false, error: "Draft exceeds the live check limit." });
-      return;
+      languageReady.then(() =>
+        respond({ ok: false, error: t("error.draftTooLong") }),
+      );
+      return true;
     }
-    getSettings()
+    languageReady
+      .then(getSettings)
       .then(async (settings) => {
         if (!settings.enabled) return { ok: true, issues: [] };
         const language = detectLanguage(message.text, settings.languageMode);
         if (!message.text.trim()) return { ok: true, issues: [], language };
         if (language !== "en") {
           const response = await checkLocal(language, message.text, settings);
-          return { ...response, language };
+          // The offscreen checker reports failures in English; translate here.
+          return response?.ok === false
+            ? { ...response, error: t("error.localCheckStart"), language }
+            : { ...response, language };
         }
         const issues = await checker.check(message.text, settings);
         return { ok: true, issues, language };
       })
       .then(respond)
       .catch(() =>
-        respond({
-          ok: false,
-          error:
-            "Local grammar check unavailable. Reload Vira and try again.",
-        }),
+        respond({ ok: false, error: t("error.checkUnavailableReload") }),
       );
     return true;
   } else if (message.type === "AI_STATUS") {
-    nativeRequest({ operation: "status" }).then(respond);
+    languageReady
+      .then(() => nativeRequest({ operation: "status" }))
+      .then(respond);
     return true;
   } else if (message.type === "AI_REWRITE") {
     if (
@@ -61,13 +79,16 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       message.text.length > 12000 ||
       typeof message.requestId !== "string"
     ) {
-      respond({
-        ok: false,
-        error: "Select between 1 and 12,000 characters to rewrite.",
-      });
-      return;
+      languageReady.then(() =>
+        respond({
+          ok: false,
+          error: t("error.selectLength", { min: 1, max: 12000 }),
+        }),
+      );
+      return true;
     }
-    getSettings()
+    languageReady
+      .then(getSettings)
       .then((settings) => {
         const custom = settings.customPrompts.find(
           (p) => p.id === message.customPromptId,
@@ -75,7 +96,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         if (message.style === "custom" && !custom)
           return {
             ok: false,
-            error: "This saved prompt no longer exists. Choose another prompt.",
+            error: t("error.promptMissing"),
           };
         return nativeRequest(
           {
@@ -89,7 +110,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
             model: isTranslation(message.style) ? "" : settings.aiModel,
             ...(isTranslation(message.style)
               ? {
-                  targetLanguage: translationTarget(message.style, message.text),
+                  targetLanguage: translationTarget(
+                    message.style,
+                    message.text,
+                  ),
                 }
               : {}),
           },
@@ -98,9 +122,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         );
       })
       .then(respond)
-      .catch(() =>
-        respond({ ok: false, error: "Could not start the local AI request." }),
-      );
+      .catch(() => respond({ ok: false, error: t("error.aiStartFailed") }));
     return true;
   } else if (message.type === "AI_CANCEL") {
     cancelNative(message.requestId, tabId);
@@ -143,21 +165,18 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       state.editorId !== message.editorId ||
       state.version !== message.version
     ) {
-      respond({
-        ok: false,
-        error:
-          "The draft changed. Select the text field to refresh suggestions.",
-      });
-      return;
+      languageReady.then(() =>
+        respond({ ok: false, error: t("error.draftChangedSelectField") }),
+      );
+      return true;
     }
     chrome.tabs
       .sendMessage(message.tabId, message, { frameId: state.frameId ?? 0 })
       .then(respond)
       .catch(() =>
-        respond({
-          ok: false,
-          error: "Select a text field on this page first.",
-        }),
+        languageReady.then(() =>
+          respond({ ok: false, error: t("error.selectField") }),
+        ),
       );
     return true;
   } else if (message.type === "OPEN_HELP") {
