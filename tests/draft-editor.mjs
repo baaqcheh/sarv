@@ -23,7 +23,7 @@ const bundle = await build({
 });
 const css = await readFile("node_modules/draft-js/dist/Draft.css", "utf8");
 const extension = await realpath(
-  path.resolve(process.env.QUILL_EXTENSION_PATH || "dist"),
+  path.resolve(process.env.VIRA_EXTENSION_PATH || "dist"),
 );
 const profile = await mkdtemp(path.join(tmpdir(), "quill-real-draft-"));
 const bridge = path.join(profile, "bridge");
@@ -48,7 +48,7 @@ const config = JSON.parse(
 config.providers.claude = provider;
 await writeFile(path.join(bridge, "config.json"), JSON.stringify(config));
 const server = await startServer(0);
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -84,14 +84,14 @@ try {
     }),
   );
   await page.goto(
-    `http://127.0.0.1:${server.address().port}/draft-fixture${process.env.QUILL_DRAFT_BASELINE ? "#legacy" : ""}`,
+    `http://127.0.0.1:${server.address().port}/draft-fixture${process.env.VIRA_DRAFT_BASELINE ? "#legacy" : ""}`,
   );
   if (browser === "helium") await page.waitForTimeout(2000);
   const editor = page.getByRole("textbox", {
     name: "Draft editor",
     exact: true,
   });
-  const q = page.locator("quill-assistant");
+  const q = page.locator("vira-assistant");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+A");
   await expect(q.locator(".selection-actions")).toBeVisible();
@@ -115,7 +115,7 @@ try {
   );
   pass("translation updates the actual controlled Draft.js model");
 
-  if (!process.env.QUILL_DRAFT_BASELINE) {
+  if (!process.env.VIRA_DRAFT_BASELINE) {
     // Undo must be a controlled editor transaction as well.
     await page.keyboard.press("Alt+KeyZ");
     await expect(page.locator("#model")).toHaveText(
@@ -303,7 +303,7 @@ try {
   assert.deepEqual(errors, []);
   await mkdir("artifacts", { recursive: true });
   await writeFile(
-    `artifacts/real-draft-${browser}${process.env.QUILL_DRAFT_BASELINE ? "-legacy" : ""}.json`,
+    `artifacts/real-draft-${browser}${process.env.VIRA_DRAFT_BASELINE ? "-legacy" : ""}.json`,
     JSON.stringify(
       { browser, checks, errors, date: new Date().toISOString() },
       null,

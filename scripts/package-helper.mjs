@@ -24,10 +24,10 @@ export async function packageHelper() {
     await readFile(path.join(root, "public/SOURCE.txt")),
   );
   files["README.txt"] = strToU8(
-    `grammai optional AI helper\n\nRequires macOS and Node.js 22 or newer.\nOpen grammai's AI setup guide in your extension for the installation command.\nThe command passes that extension's ID explicitly; do not use the path-derived development ID.\n\nThis helper is only for optional AI actions through an installed, signed-in Claude Code or Codex CLI. The provider's account limits apply.\nEnglish and German spelling and grammar run inside the extension without this helper or any additional software.\nThis package contains no account credentials, API keys, or language model.\n\nFeedback: grammai@zaapp.io\n`,
+    `Vira optional AI helper\n\nRequires macOS and Node.js 22 or newer.\nOpen Vira's AI setup guide in your extension for the installation command.\nThe command passes that extension's ID explicitly; do not use the path-derived development ID.\n\nThis helper is only for optional AI actions through an installed, signed-in Claude Code or Codex CLI. The provider's account limits apply.\nEnglish and German spelling and grammar run inside the extension without this helper or any additional software.\nThis package contains no account credentials, API keys, or language model.\n\nFeedback: Vira@zaapp.io\n`,
   );
   await writeFile(
-    path.join(root, "dist/grammai-helper.zip"),
+    path.join(root, "dist/vira-helper.zip"),
     zipSync(files, { level: 9 }),
   );
 }

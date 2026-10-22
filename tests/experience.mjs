@@ -38,7 +38,7 @@ const config = JSON.parse(
 config.providers.claude = fake;
 await writeFile(path.join(bridge, "config.json"), JSON.stringify(config));
 const server = await startServer(0);
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -89,7 +89,7 @@ try {
     name: "Writing editor",
     exact: true,
   });
-  const q = page.locator("quill-assistant");
+  const q = page.locator("vira-assistant");
   await draft.fill("Opening. This passage needs a new voice. Closing.");
   await expect(q).toBeAttached();
   await draft.evaluate((node) => {

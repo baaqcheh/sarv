@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { startServer } from "../scripts/serve.mjs";
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const profile = await mkdtemp(path.join(tmpdir(), "quill-live-"));
 const extension = path.resolve("dist");
 const server = await startServer(0);
@@ -101,7 +101,7 @@ try {
   pass(
     "all reported spelling/context mistakes appear together through real extension messages",
   );
-  const quill = page.locator("quill-assistant");
+  const quill = page.locator("vira-assistant");
   await quill
     .getByRole("button", {
       name: "Possible spelling mistake: neseccary",

@@ -29,7 +29,7 @@ const tracked = unzipSync(
   }),
 );
 const fixedTime = new Date("2020-01-01T00:00:00Z");
-const prefix = `grammai-${version}/`;
+const prefix = `Vira-${version}/`;
 const files = {};
 for (const [name, bytes] of Object.entries(tracked)) {
   if (/^(?:artifacts|research|node_modules|dist|\.claude|awake)\//.test(name))

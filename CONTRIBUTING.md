@@ -1,4 +1,4 @@
-# Contributing to grammai
+# Contributing to Vira
 
 Thanks for helping make writing assistance easier to use.
 
@@ -15,13 +15,13 @@ Use Node.js 22 or newer, then load `dist` through your browser's extension manag
 
 ## Report a bug
 
-Use the [issue tracker](https://github.com/zilvestro/grammai/issues), or email grammai@zaapp.io. Include the browser/version, website/editor, expected behavior and a small reproducible sample. Anonymize text and screenshots. Never include passwords, API keys, provider tokens or private drafts.
+Open an issue in this repository. Include the browser/version, website/editor, expected behavior and a small reproducible sample. Anonymize text and screenshots. Never include passwords, API keys, provider tokens or private drafts.
 
 For editing bugs, tell us whether typing, Backspace, selecting/deleting all text, and undo still work after the action. For grammar bugs, include a correct counterexample so a narrow fix does not introduce a new false positive.
 
 ## Send a change
 
-Fork [zilvestro/grammai](https://github.com/zilvestro/grammai), create a branch, commit your change and open a pull request against `main`. For larger features, discuss the scope in an issue first.
+Fork this repository, create a branch, commit your change and open a pull request against `main`. For larger features, discuss the scope in an issue first.
 
 Keep changes focused. Explain the user-visible problem, the resulting behavior and how you checked it. Run type checking and relevant checks for the changed path. Add a regression test for behavioral bugs; visual spacing and copy changes usually need a visual check rather than a test that repeats the implementation.
 
@@ -31,4 +31,4 @@ Run Prettier on changed supported files. Avoid generated output, browser profile
 
 ## License
 
-Contributions to the original grammai code are made under GPL-3.0-only. Preserve upstream notices and licenses when modifying or redistributing third-party components. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+Vira is a fork of [grammai](https://github.com/zilvestro/grammai). Contributions are made under GPL-3.0-only. Preserve upstream notices and licenses when modifying or redistributing third-party components. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

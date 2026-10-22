@@ -1,8 +1,7 @@
-grammai 0.6.6 — Free & open source
-Original grammai code: GPL-3.0-only. See licenses/grammai-GPL-3.0.txt.
-Source and build instructions: https://github.com/zilvestro/grammai
+Vira 0.1.0 — Free & open source English and Persian writing assistant
+Vira is a fork of grammai (https://github.com/zilvestro/grammai).
+Original grammai code and Vira's changes: GPL-3.0-only. See licenses/vira-GPL-3.0.txt.
 Bundled engines and dictionaries retain their upstream licenses; see licenses/.
-Pinned LingoTweaker engine/data source commit:
+Pinned LingoTweaker engine source commit:
 https://github.com/fiduswriter/LingoTweaker/tree/819dc354224c9087ff486708adfd413ecb45f466
-Corresponding upstream source archive is supplied with the grammai source release.
-The static sponsor logo belongs to Affonso (https://affonso.io) and is included for sponsor attribution.
+Corresponding upstream source archive is supplied with the Vira source release.

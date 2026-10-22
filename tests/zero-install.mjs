@@ -10,8 +10,8 @@ import { openAssistant } from "./ui-helpers.mjs";
 // No helper installation, no Java/LanguageTool, no user account or AI calls.
 const profile = await mkdtemp(path.join(tmpdir(), "vira-zero-install-"));
 const server = await startServer(0);
-const extension = path.resolve(process.env.GRAMMAI_EXTENSION_PATH || "dist");
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
+const extension = path.resolve(process.env.VIRA_EXTENSION_PATH || "dist");
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -69,7 +69,7 @@ try {
     name: "Writing editor",
     exact: true,
   });
-  const q = page.locator("quill-assistant");
+  const q = page.locator("vira-assistant");
   await editor.fill("We need neseccary changes.");
   await expect(q.locator(".underline").first()).toBeVisible();
   pass("English checking works immediately in a fresh extension profile");

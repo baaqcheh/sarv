@@ -20,7 +20,7 @@ execFileSync(
   { stdio: "pipe" },
 );
 const server = await startServer(0);
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const ext = path.resolve("dist");
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
@@ -67,7 +67,7 @@ try {
     name: "Writing editor",
     exact: true,
   });
-  const q = page.locator("quill-assistant");
+  const q = page.locator("vira-assistant");
   await draft.click();
   await expect
     .poll(async () => {

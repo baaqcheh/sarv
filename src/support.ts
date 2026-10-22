@@ -1,6 +1,6 @@
 import { el } from "./shared";
 
-export function setupLink(topic: "ai" | "german" = "ai", label = "AI setup") {
+export function setupLink(topic: "ai" | "checking" = "ai", label = "AI setup") {
   const link = el("a", "setup-link", label);
   link.href = chrome.runtime.getURL(`help.html#${topic}`);
   link.target = "_blank";

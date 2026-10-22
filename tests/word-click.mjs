@@ -7,7 +7,7 @@ import path from "node:path";
 import { startServer } from "../scripts/serve.mjs";
 const profile = await mkdtemp(path.join(tmpdir(), "quill-word-"));
 const server = await startServer(0);
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const extension = path.resolve("dist");
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
@@ -35,7 +35,7 @@ try {
     name: "Writing editor",
     exact: true,
   });
-  const q = page.locator("quill-assistant");
+  const q = page.locator("vira-assistant");
   await draft.fill("Is this really neseccary?");
   await draft.click();
   await q
@@ -50,7 +50,7 @@ try {
         const root = rich
           ? document.querySelector("#social")
           : document
-              .querySelector("quill-assistant")
+              .querySelector("vira-assistant")
               .shadowRoot.querySelector(".text-mirror");
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         let node;

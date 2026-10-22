@@ -125,7 +125,7 @@ function observe<T extends MutationObserver | ResizeObserver>(observer: T): T {
 function notify(message: unknown) {
   void context.call(() => chrome.runtime.sendMessage(message)).catch(() => {});
 }
-const host = document.createElement("quill-assistant");
+const host = document.createElement("vira-assistant");
 const shadow = host.attachShadow({ mode: "open" });
 const style = el("style");
 style.textContent = themeStyles + styles + rewriteStyles;
@@ -152,7 +152,7 @@ function isField(e: unknown): e is Editor {
   if (
     !(e instanceof HTMLElement) ||
     e.closest(
-      'quill-assistant,[data-quill="false"],pre,code,[role="spinbutton"]',
+      'vira-assistant,[data-vira="false"],pre,code,[role="spinbutton"]',
     ) ||
     ["numeric", "decimal", "tel"].includes(e.getAttribute("inputmode") || "") ||
     e.getAttribute("aria-disabled") === "true" ||
@@ -557,13 +557,13 @@ function renderSurface() {
   ui.append(announce);
   if (!panelOpen) return;
   const panel = el("section", "panel");
-  panel.setAttribute("aria-label", "grammai writing assistant");
+  panel.setAttribute("aria-label", "Vira writing assistant");
   const head = el("div", "head");
   const logo = el("img", "brand-icon");
   logo.src = chrome.runtime.getURL("brand/icon.png");
   logo.alt = "";
   logo.width = logo.height = 26;
-  head.append(logo, el("span", "title", "grammai"));
+  head.append(logo, el("span", "title", "Vira"));
   const tools = el("div", "head-actions");
   tools.append(
     undoButton(!!undoState && read(session.editor) === undoState.after, () => {

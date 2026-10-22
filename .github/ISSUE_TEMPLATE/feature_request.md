@@ -1,6 +1,6 @@
 ---
 name: Feature idea
-about: Suggest an improvement to grammai
+about: Suggest an improvement to Vira
 title: ''
 labels: enhancement
 ---

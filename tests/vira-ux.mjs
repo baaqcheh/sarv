@@ -10,7 +10,7 @@ import { startServer } from "../scripts/serve.mjs";
 
 // Exercise real extension/native transport with a deterministic editing provider.
 // Provider quality is covered separately by test:rewrite and test:languages.
-const profile = await mkdtemp(path.join(tmpdir(), "grammai-ux-"));
+const profile = await mkdtemp(path.join(tmpdir(), "vira-ux-"));
 const bridge = path.join(profile, "bridge");
 execFileSync(process.execPath, [
   "scripts/install-native.mjs",
@@ -38,7 +38,7 @@ const config = JSON.parse(
 config.providers.claude = fake;
 await writeFile(path.join(bridge, "config.json"), JSON.stringify(config));
 const server = await startServer(0);
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -74,7 +74,7 @@ try {
     name: "Writing editor",
     exact: true,
   });
-  const q = page.locator("quill-assistant");
+  const q = page.locator("vira-assistant");
   await editor.fill("");
   await editor.hover();
   await expect(q.locator(".field-tools,.field-launcher")).toHaveCount(0);
@@ -115,7 +115,7 @@ try {
   }
   await page.locator("#numeric-fixtures").evaluate((n) => n.remove());
   pass(
-    "number inputs, numeric/decimal modes, numeric patterns and custom spinbuttons never activate grammai",
+    "number inputs, numeric/decimal modes, numeric patterns and custom spinbuttons never activate Vira",
   );
 
   await editor.fill("   ");
@@ -237,7 +237,7 @@ try {
   async function capture(name) {
     await q
       .locator(".panel")
-      .screenshot({ path: `artifacts/grammai-${name}.png` });
+      .screenshot({ path: `artifacts/vira-${name}.png` });
     const html = await q.evaluate((n) => n.shadowRoot.innerHTML);
     captures.push({ name, html, theme: await q.getAttribute("data-theme") });
   }
@@ -290,7 +290,7 @@ try {
       .evaluate((n) => n.complete && n.naturalWidth > 0),
   );
   const manifest = await worker.evaluate(() => chrome.runtime.getManifest());
-  assert.equal(manifest.name, "grammai");
+  assert.equal(manifest.name, "Vira");
   assert.equal(manifest.version, "0.6.1");
   assert.equal(manifest.icons["128"], "icons/128.png");
   assert(
@@ -303,7 +303,7 @@ try {
     8,
   );
   pass(
-    "the provided logo loads in web-page shadow DOM and extension pages; branding and shortcut help match grammai",
+    "the provided logo loads in web-page shadow DOM and extension pages; branding and shortcut help match Vira",
   );
 
   await page.setViewportSize({ width: 390, height: 780 });
@@ -318,21 +318,21 @@ try {
 
   // Static snapshots use the exact DOM/CSS from the real MV3 run, not a second UI implementation.
   const logo = await readFile("public/brand/icon.png");
-  await writeFile("artifacts/grammai-icon.png", logo);
+  await writeFile("artifacts/vira-icon.png", logo);
   const card = captures
     .map(
       ({ name, html, theme }) =>
-        `<article><h2>${name}</h2><grammai-preview data-theme="${theme}"><template shadowrootmode="open">${html.replaceAll(/chrome-extension:\/\/[^" ]+\/brand\/icon.png/g, "grammai-icon.png")}<style>:host{position:relative!important;display:block!important;inset:auto!important;z-index:auto!important;pointer-events:auto!important}.panel{position:relative!important;left:0!important;top:0!important;max-height:none!important}.underline,.selection-actions,.text-mirror{display:none!important}</style></template></grammai-preview></article>`,
+        `<article><h2>${name}</h2><vira-preview data-theme="${theme}"><template shadowrootmode="open">${html.replaceAll(/chrome-extension:\/\/[^" ]+\/brand\/icon.png/g, "vira-icon.png")}<style>:host{position:relative!important;display:block!important;inset:auto!important;z-index:auto!important;pointer-events:auto!important}.panel{position:relative!important;left:0!important;top:0!important;max-height:none!important}.underline,.selection-actions,.text-mirror{display:none!important}</style></template></vira-preview></article>`,
     )
     .join("");
   await writeFile(
-    "artifacts/grammai-preview.html",
-    `<!doctype html><meta charset="utf-8"><title>grammai · UX review</title><style>body{margin:0;background:#eee;font:14px system-ui;padding:32px}main{display:grid;grid-template-columns:repeat(3,348px);align-items:start;gap:28px;max-width:1100px;margin:auto}h1{max-width:1100px;margin:0 auto 24px}h2{font-size:12px;color:#666;font-weight:500}article{min-width:0}@media(max-width:1100px){main{grid-template-columns:repeat(2,348px)}}</style><h1>grammai</h1><main>${card}</main>`,
+    "artifacts/vira-preview.html",
+    `<!doctype html><meta charset="utf-8"><title>Vira · UX review</title><style>body{margin:0;background:#eee;font:14px system-ui;padding:32px}main{display:grid;grid-template-columns:repeat(3,348px);align-items:start;gap:28px;max-width:1100px;margin:auto}h1{max-width:1100px;margin:0 auto 24px}h2{font-size:12px;color:#666;font-weight:500}article{min-width:0}@media(max-width:1100px){main{grid-template-columns:repeat(2,348px)}}</style><h1>Vira</h1><main>${card}</main>`,
   );
   assert.deepEqual(errors, []);
   pass("new UX flows have no uncaught errors");
   await writeFile(
-    `artifacts/grammai-ux-${browser}.json`,
+    `artifacts/vira-ux-${browser}.json`,
     JSON.stringify(
       { browser, checks, errors, date: new Date().toISOString() },
       null,

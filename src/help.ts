@@ -4,13 +4,13 @@ import { initializePageTheme } from "./theme";
 const manifest = chrome.runtime.getManifest();
 const id = chrome.runtime.id;
 if (!/^[a-p]{32}$/.test(id)) throw new Error("Invalid extension ID.");
-const bundleName = `grammai-helper-${manifest.version}.zip`;
+const bundleName = `vira-helper-${manifest.version}.zip`;
 document.querySelector<HTMLAnchorElement>("#download-helper")!.download =
   bundleName;
-const helperPath = '"$HOME/Downloads/grammai-helper"';
+const helperPath = '"$HOME/Downloads/vira-helper"';
 const unpack = `unzip -o "$HOME/Downloads/${bundleName}" -d ${helperPath}`;
 document.querySelector("#helper-command")!.textContent =
-  `${unpack} &&\nnode "$HOME/Downloads/grammai-helper/scripts/install-native.mjs" --extension-id ${id}`;
+  `${unpack} &&\nnode "$HOME/Downloads/vira-helper/scripts/install-native.mjs" --extension-id ${id}`;
 const aiSetup = document.querySelector<HTMLDetailsElement>("#ai")!;
 let setupReady = false;
 function showRequestedHelp() {
@@ -63,7 +63,7 @@ const mac = /Mac/.test(navigator.platform);
 if (!mac) {
   const note = document.querySelector("#platform-note")!;
   note.textContent =
-    "The optional AI helper currently supports macOS. English, German and Romanian spelling and grammar work here directly in the extension.";
+    "The optional AI helper currently supports macOS. English and Persian spelling and grammar work here directly in the extension.";
   note.classList.add("unsupported");
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     ".copy-command",

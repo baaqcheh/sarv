@@ -10,7 +10,7 @@ const pending = new Map<
 >();
 const failure = {
   ok: false,
-  error: "Local checking could not start. Reload grammai and try again.",
+  error: "Local checking could not start. Reload Vira and try again.",
 };
 function stop() {
   clearTimeout(idle);

@@ -9,9 +9,9 @@ import { unzipSync, strFromU8 } from "fflate";
 import { startServer } from "../scripts/serve.mjs";
 import { openAssistant } from "./ui-helpers.mjs";
 
-const profile = await mkdtemp(path.join(tmpdir(), "grammai-onboarding-"));
+const profile = await mkdtemp(path.join(tmpdir(), "vira-onboarding-"));
 const server = await startServer(0);
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -78,7 +78,7 @@ try {
     name: "Writing editor",
     exact: true,
   });
-  const q = page.locator("quill-assistant");
+  const q = page.locator("vira-assistant");
   await editor.fill("This is definately DRAFT_SENTINEL_987.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await openAssistant(page, editor, q);
@@ -160,7 +160,7 @@ try {
   );
   assert.equal(preference, "codex");
   await help
-    .getByRole("button", { name: "Copy grammai helper installation command" })
+    .getByRole("button", { name: "Copy Vira helper installation command" })
     .click();
   assert(
     (await help.evaluate(() => navigator.clipboard.readText())).includes(
@@ -189,7 +189,7 @@ try {
     .getByRole("link", { name: "Download helper", exact: true })
     .click();
   const download = await downloadPromise;
-  assert.equal(download.suggestedFilename(), `grammai-helper-${version}.zip`);
+  assert.equal(download.suggestedFilename(), `vira-helper-${version}.zip`);
   const zipPath = path.join(profile, "helper.zip");
   await download.saveAs(zipPath);
   const files = unzipSync(new Uint8Array(await readFile(zipPath)));
@@ -231,7 +231,7 @@ try {
   );
   const host = JSON.parse(
     await readFile(
-      path.join(profile, "NativeMessagingHosts/com.quill.assistant.json"),
+      path.join(profile, "NativeMessagingHosts/com.vira.helper.json"),
       "utf8",
     ),
   );
@@ -240,7 +240,7 @@ try {
   const providerFixture = path.join(install, "fixture-cli");
   await writeFile(
     providerFixture,
-    `#!${process.execPath}\nconsole.log("grammai-helper-fixture 1.0");\n`,
+    `#!${process.execPath}\nconsole.log("vira-helper-fixture 1.0");\n`,
     { mode: 0o700 },
   );
   const configFile = path.join(install, "config.json");
@@ -263,7 +263,7 @@ try {
   );
   assert(
     connectedStatus.providers.every(
-      (provider) => provider.version === "grammai-helper-fixture 1.0",
+      (provider) => provider.version === "vira-helper-fixture 1.0",
     ),
     JSON.stringify(connectedStatus),
   );
@@ -358,14 +358,14 @@ try {
   await help.evaluate(() => window.scrollTo(0, 0));
   await mkdir("artifacts", { recursive: true });
   await help.screenshot({
-    path: "artifacts/grammai-help-light.png",
+    path: "artifacts/vira-help-light.png",
     fullPage: true,
   });
   const themeButton = help.getByRole("button", { name: "Switch to dark mode" });
   await themeButton.click();
   await expect(help.locator("html")).toHaveAttribute("data-theme", "dark");
   await help.screenshot({
-    path: "artifacts/grammai-help-dark.png",
+    path: "artifacts/vira-help-dark.png",
     fullPage: true,
   });
   await help.setViewportSize({ width: 390, height: 844 });
@@ -375,7 +375,7 @@ try {
     )
     .toBe(true);
   await help.screenshot({
-    path: "artifacts/grammai-help-mobile.png",
+    path: "artifacts/vira-help-mobile.png",
     fullPage: true,
   });
   await help.setViewportSize({ width: 1280, height: 950 });
@@ -393,10 +393,10 @@ try {
     );
   html = html
     .replace(/<script[^>]*src="help.js"[^>]*><\/script>/g, "")
-    .replace('src="brand/icon.png"', 'src="grammai-icon.png"');
-  await writeFile("artifacts/grammai-help-preview.html", html);
+    .replace('src="brand/icon.png"', 'src="vira-icon.png"');
+  await writeFile("artifacts/vira-help-preview.html", html);
   await writeFile(
-    "artifacts/grammai-icon.png",
+    "artifacts/vira-icon.png",
     await readFile("public/brand/icon.png"),
   );
   assert.deepEqual(errors, []);

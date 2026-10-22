@@ -170,7 +170,7 @@ aiTest.addEventListener("click", async () => {
     if (!response?.ok)
       throw new Error(
         response?.error ||
-          "Could not reach the local bridge. Install the grammai native bridge, then try again.",
+          "Could not reach the local bridge. Install the Vira native bridge, then try again.",
       );
     if (!Array.isArray(response.providers))
       throw new Error(

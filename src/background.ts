@@ -46,7 +46,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         respond({
           ok: false,
           error:
-            "Local grammar check unavailable. Reload grammai and try again.",
+            "Local grammar check unavailable. Reload Vira and try again.",
         }),
       );
     return true;
@@ -161,7 +161,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       );
     return true;
   } else if (message.type === "OPEN_HELP") {
-    const topic = message.topic === "german" ? "german" : "ai";
+    const topic = message.topic === "checking" ? "checking" : "ai";
     chrome.tabs
       .create({ url: chrome.runtime.getURL(`help.html#${topic}`) })
       .then(() => respond({ ok: true }))

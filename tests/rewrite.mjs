@@ -22,7 +22,7 @@ execFileSync(
 const server = await startServer(0);
 const base = `http://127.0.0.1:${server.address().port}/`;
 const context = await chromium.launchPersistentContext(profile, {
-  ...(process.env.QUILL_BROWSER === "helium"
+  ...(process.env.VIRA_BROWSER === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
     : { channel: "chromium" }),
   headless: true,
@@ -52,7 +52,7 @@ try {
     name: "Writing editor",
     exact: true,
   });
-  const quill = page.locator("quill-assistant");
+  const quill = page.locator("vira-assistant");
   await draft.fill("Is this really nessecary?");
   await draft.click();
   await quill
@@ -295,14 +295,14 @@ try {
   assert.deepEqual(errors, []);
   pass("rewrite UI and native transport have no uncaught browser errors");
   await writeFile(
-    `artifacts/rewrite-${process.env.QUILL_BROWSER ?? "chromium"}-test-result.json`,
+    `artifacts/rewrite-${process.env.VIRA_BROWSER ?? "chromium"}-test-result.json`,
     JSON.stringify(
       {
         checks,
         errors,
         date: new Date().toISOString(),
         realProviders: ["claude", "codex"],
-        browser: process.env.QUILL_BROWSER ?? "chromium",
+        browser: process.env.VIRA_BROWSER ?? "chromium",
       },
       null,
       2,

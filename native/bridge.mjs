@@ -370,7 +370,7 @@ export function createBridge(
         );
       busy = true;
       locked = true;
-      workspace = await mkdtemp(join(tmpdir(), "quill-ai-"));
+      workspace = await mkdtemp(join(tmpdir(), "vira-ai-"));
       const providers = [];
       for (const id of ["claude", "codex"]) {
         const path = config.providers?.[id];

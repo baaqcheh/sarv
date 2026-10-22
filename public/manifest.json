@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "minimum_chrome_version": "120",
-  "name": "grammai",
-  "version": "0.6.6",
+  "name": "Vira",
+  "version": "0.1.0",
   "description": "Free grammar checking. Bring your own Claude Code or Codex for AI rewrites, translation and context checks.",
   "permissions": [
     "storage",
@@ -15,7 +15,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "grammai settings",
+    "default_title": "Vira settings",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/16.png",
@@ -46,21 +46,21 @@
         "default": "Ctrl+Shift+Y",
         "mac": "Command+Shift+Y"
       },
-      "description": "Open or close grammai for the focused text field"
+      "description": "Open or close Vira for the focused text field"
     },
     "translate-selection": {
       "suggested_key": {
         "default": "Ctrl+Shift+L",
         "mac": "Command+Shift+L"
       },
-      "description": "Translate selected text with grammai"
+      "description": "Translate selected text with Vira"
     },
     "rewrite-selection": {
       "suggested_key": {
         "default": "Ctrl+Shift+K",
         "mac": "Command+Shift+K"
       },
-      "description": "Rewrite selected text with grammai"
+      "description": "Rewrite selected text with Vira"
     }
   },
   "content_security_policy": {

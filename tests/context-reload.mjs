@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { startServer } from "../scripts/serve.mjs";
-const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
-const extension = path.resolve(process.env.QUILL_EXTENSION_PATH || "dist");
+const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
+const extension = path.resolve(process.env.VIRA_EXTENSION_PATH || "dist");
 const profile = await mkdtemp(path.join(tmpdir(), "quill-reload-"));
 const server = await startServer(0);
 const context = await chromium.launchPersistentContext(profile, {
@@ -45,7 +45,7 @@ try {
   });
   await editor.fill("Is this really neseccary?");
   await editor.click();
-  const quill = page.locator("quill-assistant");
+  const quill = page.locator("vira-assistant");
   await quill
     .getByRole("button", {
       name: "Possible spelling mistake: neseccary",
@@ -62,14 +62,14 @@ try {
     .check();
   await manager
     .locator("extensions-item")
-    .filter({ hasText: "grammai" })
+    .filter({ hasText: "Vira" })
     .getByRole("button", { name: /^(?:Reload|Neu laden)$/ })
     .click();
   await page.bringToFront();
   pass("extension is reloaded while the existing draft tab stays open");
   await page.evaluate(() => {
     const oldButton = document
-      .querySelector("quill-assistant")
+      .querySelector("vira-assistant")
       ?.shadowRoot?.querySelector(".field-launcher");
     oldButton?.click();
     window.dispatchEvent(new Event("resize"));

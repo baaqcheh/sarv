@@ -63,7 +63,7 @@ async function initialize(): Promise<void> {
     for (const toggle of categoryToggles) toggle.disabled = false;
     render();
   } catch {
-    showStatus("Could not load preferences. Reopen grammai to retry.", true);
+    showStatus("Could not load preferences. Reopen Vira to retry.", true);
   }
 }
 

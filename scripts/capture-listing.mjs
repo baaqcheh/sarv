@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { expect } from "playwright/test";
 import { openAssistant } from "../tests/ui-helpers.mjs";
 
-const profile = await mkdtemp(path.join(tmpdir(), "grammai-listing-"));
+const profile = await mkdtemp(path.join(tmpdir(), "vira-listing-"));
 const screenshotDir = path.resolve("docs/screenshots");
 await mkdir(screenshotDir, { recursive: true });
 execFileSync(
@@ -87,7 +87,7 @@ try {
     name: "Writing editor",
     exact: true,
   });
-  const q = page.locator("quill-assistant");
+  const q = page.locator("vira-assistant");
   const title = async (headline, description) =>
     page.evaluate(
       ({ headline, description }) => {
@@ -196,7 +196,7 @@ try {
   await page.evaluate(() => document.body.classList.add("dark"));
   await title(
     "Your AI. Your writing style.",
-    "Keep your own prompts a click away. Light or dark, grammai stays out of your way.",
+    "Keep your own prompts a click away. Light or dark, Vira stays out of your way.",
   );
   await draft.fill(
     "Thanks for taking a look at the project. I would love to hear your thoughts on the next steps.",

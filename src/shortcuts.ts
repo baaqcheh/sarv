@@ -9,7 +9,7 @@ export function shortcutLabels(): [string, string][] {
     ["Next / previous correction", `${alt}↓ / ${alt}↑`],
     ["Accept correction", `${alt}Enter`],
     ["Dismiss correction", `${alt}Backspace`],
-    ["Undo grammai edit", `${alt}Z`],
+    ["Undo Vira edit", `${alt}Z`],
     ["Close", "Esc"],
   ];
 }

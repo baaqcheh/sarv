@@ -753,7 +753,7 @@ button:active {
   object-fit: contain;
 }
 
-/* Quiet, local-only attribution. No sponsor image requests leave the extension. */
+/* Quiet, local-only attribution. */
 .community-footer {
   display: flex;
   align-items: center;
@@ -772,22 +772,6 @@ button:active {
 .community-footer a:hover {
   color: var(--fg);
   text-decoration: underline;
-}
-.community-footer .sponsor-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.sponsor-link img {
-  display: block;
-  filter: grayscale(1);
-}
-.sponsor-link strong {
-  font-weight: 650;
-  color: var(--fg);
-}
-[data-theme="dark"] .sponsor-link img {
-  filter: grayscale(1) brightness(0) invert(1);
 }
 .local-note .community-footer {
   margin-top: 20px;

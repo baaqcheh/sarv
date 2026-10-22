@@ -1,0 +1,30 @@
+Vira — bundled grammar engines
+
+English: Harper 2.13.0 (Apache-2.0), Hunspell/SCOWL dictionaries and nspell.
+Notices and license texts are included alongside this file.
+
+Persian: LingoTweaker 0.2.8 (LGPL-2.1-or-later), an independent Rust/WebAssembly
+port of LanguageTool and its rule data. LingoTweaker is not affiliated with or
+endorsed by LanguageTool. The packaged engine and the Persian data are unmodified.
+Persian spelling uses the Lilak Persian Hunspell dictionary (dictionary-fa 2.0.0,
+Apache-2.0) through nspell; see dictionary-fa.txt.
+
+Source for the engine, build instructions and data provenance:
+https://github.com/fiduswriter/LingoTweaker/tree/819dc354224c9087ff486708adfd413ecb45f466
+Source archive:
+https://github.com/fiduswriter/LingoTweaker/archive/819dc354224c9087ff486708adfd413ecb45f466.tar.gz
+
+The WebAssembly binary is a separate, replaceable file: lt.wasm.
+Its JS binding is bundled unmodified into grammar-worker.js from the
+lingotweaker-wasm npm package. The adapter does not change the engine source.
+The Persian rule data stays a separate gzip-compressed pack: persian.pack.gz.
+Its editable XML rules and per-file provenance are inside that pack. The
+container format and tools for extraction/rebuilding are in
+crates/lt-data/src/pack.rs in the source archive above.
+
+Persian rules: LanguageTool contributors, LGPL-2.1-or-later.
+Other rule resources retain their upstream licenses.
+
+See lingotweaker-THIRD_PARTY_NOTICES.md for full attributions and provenance,
+lingotweaker-LGPL-2.1.txt for the engine license, and persian-data/ for the
+data pack's manifest.

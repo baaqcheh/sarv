@@ -54,7 +54,7 @@ const extensionId =
 if (!/^[a-p]{32}$/.test(extensionId)) throw new Error("Invalid extension ID.");
 const installDirectory = resolve(
   options["install-dir"] ||
-    join(homedir(), "Library/Application Support/Quill/native"),
+    join(homedir(), "Library/Application Support/Vira/native"),
 );
 await mkdir(installDirectory, { recursive: true, mode: 0o700 });
 await chmod(installDirectory, 0o700);
@@ -94,7 +94,7 @@ await writeFile(
   { mode: 0o600 },
 );
 const shellQuote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
-const wrapper = join(installDirectory, "quill-host");
+const wrapper = join(installDirectory, "vira-host");
 await writeFile(
   wrapper,
   `#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(join(installDirectory, "host.mjs"))} ${shellQuote(configFile)} "$@"\n`,
@@ -112,8 +112,8 @@ for (const browserRoot of browserRoots) {
   const directory = join(browserRoot, "NativeMessagingHosts");
   await mkdir(directory, { recursive: true });
   const hostManifest = {
-    name: "com.quill.assistant",
-    description: "grammai local Claude/Codex rewrite bridge",
+    name: "com.vira.helper",
+    description: "Vira local Claude/Codex rewrite bridge",
     path: wrapper,
     type: "stdio",
     allowed_origins: [`chrome-extension://${extensionId}/`],
@@ -123,7 +123,7 @@ for (const browserRoot of browserRoots) {
     const previous = JSON.parse(await readFile(destination, "utf8"));
     if (
       previous.name !== hostManifest.name ||
-      !/^(Quill|grammai) /.test(String(previous.description))
+      !/^(Vira) /.test(String(previous.description))
     )
       throw new Error(
         `Refusing to overwrite an unrelated native host: ${destination}`,
@@ -147,5 +147,5 @@ console.log(
   }`,
 );
 console.log(
-  "Reload grammai in chrome://extensions after installing. Text is sent to the selected AI provider only when you request a rewrite or translation.",
+  "Reload Vira in chrome://extensions after installing. Text is sent to the selected AI provider only when you request a rewrite or translation.",
 );

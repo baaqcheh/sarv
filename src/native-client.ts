@@ -1,4 +1,4 @@
-const HOST = "com.quill.assistant";
+const HOST = "com.vira.helper";
 const requests = new Map<
   string,
   { port: chrome.runtime.Port; tabId?: number }
@@ -23,7 +23,7 @@ export async function nativeRequest(
       resolve({
         ok: false,
         error:
-          "grammai’s local helper is not installed. Open the setup guide to connect your AI.",
+          "Vira’s local helper is not installed. Open the setup guide to connect your AI.",
       });
       return;
     }
@@ -66,7 +66,7 @@ export async function nativeRequest(
       finish({
         ok: false,
         error: /not found|forbidden|not registered/i.test(reason)
-          ? "grammai’s local helper is not connected. Open the setup guide and run the helper installation command."
+          ? "Vira’s local helper is not connected. Open the setup guide and run the helper installation command."
           : reason
             ? "The local AI bridge disconnected. Check the connection in Settings."
             : "The rewrite was cancelled.",

@@ -1,6 +1,6 @@
 {
-  "name": "grammai",
-  "version": "0.6.6",
+  "name": "vira",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -57,12 +57,5 @@
     }
   },
   "license": "GPL-3.0-only",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/zilvestro/grammai.git"
-  },
-  "homepage": "https://github.com/zilvestro/grammai",
-  "bugs": {
-    "url": "https://github.com/zilvestro/grammai/issues"
-  }
+  "description": "English and Persian writing assistant for Chrome. A fork of grammai."
 }

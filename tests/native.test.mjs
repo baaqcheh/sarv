@@ -286,7 +286,7 @@ test("process timeout and cancellation kill the process group promptly", async (
 });
 
 test("host enforces origin and exchanges a real framed status message", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "quill-host-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "vira-host-test-"));
   const configFile = join(directory, "config.json");
   const extensionId = "a".repeat(32);
   await writeFile(
@@ -330,7 +330,7 @@ test("host enforces origin and exchanges a real framed status message", async ()
 });
 
 test("installer creates scoped browser registration preserving unpacked path identity", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "quill-install-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "vira-install-test-"));
   try {
     const output = await runProcess(
       process.execPath,
@@ -348,12 +348,12 @@ test("installer creates scoped browser registration preserving unpacked path ide
       await readFile(
         join(
           directory,
-          "browser/NativeMessagingHosts/com.quill.assistant.json",
+          "browser/NativeMessagingHosts/com.vira.helper.json",
         ),
         "utf8",
       ),
     );
-    assert.equal(registration.name, "com.quill.assistant");
+    assert.equal(registration.name, "com.vira.helper");
     assert.equal(registration.allowed_origins.length, 1);
     assert.match(
       registration.allowed_origins[0],
