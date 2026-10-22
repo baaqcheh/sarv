@@ -1,5 +1,6 @@
 import type { Category, Issue } from "./engine";
 import type { LanguageMode, WritingLanguage } from "./language";
+import type { UiLanguagePreference } from "./i18n";
 export interface CustomPrompt {
   id: string;
   name: string;
@@ -13,6 +14,8 @@ export interface Settings {
   dictionary: string[];
   dialect: "en-US" | "en-GB";
   languageMode: LanguageMode;
+  /** Language of Vira's own interface; auto follows the browser. */
+  uiLanguage: UiLanguagePreference;
   categories: Record<Category, boolean>;
   aiProvider: "auto" | "claude" | "codex";
   aiModel: string;
@@ -27,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dictionary: [],
   dialect: "en-US",
   languageMode: "auto",
+  uiLanguage: "auto",
   categories: {
     correctness: true,
     clarity: true,

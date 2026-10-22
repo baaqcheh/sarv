@@ -1,4 +1,5 @@
 import { getSettings, updateSettings, type Settings } from "./shared";
+import { localizeDocument, setUiLanguage } from "./i18n";
 
 export const themeStyles = `
 :root,:host{color-scheme:light;--bg:#fff;--fg:#171717;--muted:#737373;--line:#e7e7e7;--subtle:#f6f6f6;--hover:#ededed;--accent:#171717;--on-accent:#fff;--shadow:0 8px 32px #00000012,0 1px 4px #00000008;--green:var(--accent);--green-dark:#333;--focus:#858585}
@@ -26,7 +27,10 @@ export async function initializePageTheme({ toggle = true } = {}) {
   const style = document.createElement("style");
   style.textContent = themeStyles;
   document.head.append(style);
+  localizeDocument();
   let settings = await getSettings();
+  // Pages build their text once, so a language change reloads the page.
+  if (setUiLanguage(settings.uiLanguage)) location.reload();
   const render = () => {
     document.documentElement.dataset.theme = resolvedTheme(settings.theme);
     if (!toggle) return;
@@ -53,6 +57,7 @@ export async function initializePageTheme({ toggle = true } = {}) {
   chrome.storage.onChanged.addListener(async (changes) => {
     if (changes.settings) {
       settings = await getSettings();
+      if (setUiLanguage(settings.uiLanguage)) location.reload();
       render();
     }
   });

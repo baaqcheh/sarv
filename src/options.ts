@@ -7,6 +7,7 @@ import { getSettings, updateSettings, type Settings } from "./shared";
 type Category = keyof Settings["categories"];
 const enabled = document.querySelector<HTMLInputElement>("#enabled")!;
 const dialect = document.querySelector<HTMLSelectElement>("#dialect")!;
+const uiLanguage = document.querySelector<HTMLSelectElement>("#ui-language")!;
 const languageMode =
   document.querySelector<HTMLSelectElement>("#language-mode")!;
 const aiProvider = document.querySelector<HTMLSelectElement>("#ai-provider")!;
@@ -57,6 +58,7 @@ function render(): void {
   enabled.checked = settings.enabled;
   dialect.value = settings.dialect;
   languageMode.value = settings.languageMode;
+  uiLanguage.value = settings.uiLanguage;
   aiProvider.value = settings.aiProvider;
   // Keep an unfinished model edit when another preference changes.
   if (document.activeElement !== aiModel) aiModel.value = settings.aiModel;
@@ -123,6 +125,9 @@ function render(): void {
 enabled.addEventListener("change", () => save({ enabled: enabled.checked }));
 dialect.addEventListener("change", () =>
   save({ dialect: dialect.value as Settings["dialect"] }),
+);
+uiLanguage.addEventListener("change", () =>
+  save({ uiLanguage: uiLanguage.value as Settings["uiLanguage"] }),
 );
 languageMode.addEventListener("change", () =>
   save({ languageMode: languageMode.value as Settings["languageMode"] }),

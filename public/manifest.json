@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "minimum_chrome_version": "120",
-  "name": "Vira",
+  "name": "__MSG_name__",
   "version": "0.1.0",
-  "description": "Free grammar checking. Bring your own Claude Code or Codex for AI rewrites, translation and context checks.",
+  "default_locale": "en",
+  "description": "__MSG_description__",
   "permissions": [
     "storage",
     "activeTab",
@@ -15,7 +16,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Vira settings",
+    "default_title": "__MSG_actionTitle__",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/16.png",
@@ -33,8 +34,14 @@
   },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*", "file:///*"],
-      "js": ["content.js"],
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle",
       "all_frames": true,
       "match_about_blank": true
@@ -46,21 +53,21 @@
         "default": "Ctrl+Shift+Y",
         "mac": "Command+Shift+Y"
       },
-      "description": "Open or close Vira for the focused text field"
+      "description": "__MSG_commandAssistant__"
     },
     "translate-selection": {
       "suggested_key": {
         "default": "Ctrl+Shift+L",
         "mac": "Command+Shift+L"
       },
-      "description": "Translate selected text with Vira"
+      "description": "__MSG_commandTranslate__"
     },
     "rewrite-selection": {
       "suggested_key": {
         "default": "Ctrl+Shift+K",
         "mac": "Command+Shift+K"
       },
-      "description": "Rewrite selected text with Vira"
+      "description": "__MSG_commandRewrite__"
     }
   },
   "content_security_policy": {
@@ -68,8 +75,14 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["brand/icon.png"],
-      "matches": ["http://*/*", "https://*/*", "file:///*"]
+      "resources": [
+        "brand/icon.png"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ]
     }
   ]
 }

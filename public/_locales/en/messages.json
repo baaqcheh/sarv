@@ -1,0 +1,12 @@
+{
+  "name": { "message": "Vira" },
+  "description": {
+    "message": "Free English and Persian grammar checks on your device. Bring your own Claude Code or Codex for rewrites and translation."
+  },
+  "actionTitle": { "message": "Vira settings" },
+  "commandAssistant": {
+    "message": "Open or close Vira for the focused text field"
+  },
+  "commandTranslate": { "message": "Translate selected text with Vira" },
+  "commandRewrite": { "message": "Rewrite selected text with Vira" }
+}

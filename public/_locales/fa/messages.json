@@ -1,0 +1,10 @@
+{
+  "name": { "message": "ویرا" },
+  "description": {
+    "message": "بررسی رایگان دستور زبان و املای فارسی و انگلیسی روی دستگاه شما. بازنویسی و ترجمه با Claude Code یا Codex خودتان."
+  },
+  "actionTitle": { "message": "تنظیمات ویرا" },
+  "commandAssistant": { "message": "باز یا بستن ویرا برای کادر متنی فعال" },
+  "commandTranslate": { "message": "ترجمهٔ متن انتخاب‌شده با ویرا" },
+  "commandRewrite": { "message": "بازنویسی متن انتخاب‌شده با ویرا" }
+}
