@@ -164,6 +164,29 @@ export const assistant = defineMessages(
       "The local AI bridge disconnected. Check the connection in Settings.",
     "error.rewriteCancelled": "The rewrite was cancelled.",
     "error.bridgeUnreachable": "Could not contact the local AI bridge.",
+    "provider.error.MISSING_KEY":
+      "Add your {provider} API key in Vira's settings.",
+    "provider.error.MISSING_MODEL":
+      "Choose a {provider} model in Vira's settings.",
+    "provider.error.MISSING_URL": "Enter the API address in Vira's settings.",
+    "provider.error.INVALID_KEY":
+      "{provider} did not accept the API key. Check it in Vira's settings.",
+    "provider.error.RATE_LIMITED":
+      "{provider} rate limit reached. Wait a moment, or check your plan's limits.",
+    "provider.error.MODEL_NOT_FOUND":
+      "{provider} could not find this model. Choose another in Vira's settings.",
+    "provider.error.UNREACHABLE":
+      "Could not reach {provider}. Check your connection and the API address.",
+    "provider.error.UNREACHABLE_OLLAMA":
+      "Could not reach Ollama. Make sure it is running, and allow extensions with OLLAMA_ORIGINS=chrome-extension://*.",
+    "provider.error.ORIGIN_BLOCKED":
+      "Ollama blocked the request from Vira. Start Ollama with OLLAMA_ORIGINS=chrome-extension://* and try again.",
+    "provider.error.REFUSED": "{provider} declined this request.",
+    "provider.error.EMPTY": "{provider} returned no text. Try again.",
+    "provider.error.CANCELLED": "The rewrite was cancelled.",
+    "provider.error.TIMEOUT": "{provider} took too long to answer. Try again.",
+    "provider.error.FAILED": "The {provider} request failed.",
+    "provider.error.detail": "{message} ({detail})",
   },
   {
     "category.correctness": "درستی",
@@ -321,5 +344,29 @@ export const assistant = defineMessages(
       "اتصال پل هوش مصنوعی محلی قطع شد. اتصال را در تنظیمات بررسی کنید.",
     "error.rewriteCancelled": "بازنویسی لغو شد.",
     "error.bridgeUnreachable": "ارتباط با پل هوش مصنوعی محلی برقرار نشد.",
+    "provider.error.MISSING_KEY":
+      "کلید API {provider} را در تنظیمات ویرا وارد کنید.",
+    "provider.error.MISSING_MODEL":
+      "یک مدل {provider} را در تنظیمات ویرا انتخاب کنید.",
+    "provider.error.MISSING_URL": "نشانی API را در تنظیمات ویرا وارد کنید.",
+    "provider.error.INVALID_KEY":
+      "{provider} کلید API را نپذیرفت. آن را در تنظیمات ویرا بررسی کنید.",
+    "provider.error.RATE_LIMITED":
+      "به سقف درخواست‌های {provider} رسیده‌اید. کمی صبر کنید یا محدودیت‌های طرح خود را بررسی کنید.",
+    "provider.error.MODEL_NOT_FOUND":
+      "{provider} این مدل را پیدا نکرد. مدل دیگری را در تنظیمات ویرا انتخاب کنید.",
+    "provider.error.UNREACHABLE":
+      "ارتباط با {provider} برقرار نشد. اتصال اینترنت و نشانی API را بررسی کنید.",
+    "provider.error.UNREACHABLE_OLLAMA":
+      "ارتباط با Ollama برقرار نشد. مطمئن شوید در حال اجراست و با OLLAMA_ORIGINS=chrome-extension://* به افزونه‌ها اجازه دهید.",
+    "provider.error.ORIGIN_BLOCKED":
+      "Ollama درخواست ویرا را مسدود کرد. Ollama را با OLLAMA_ORIGINS=chrome-extension://* اجرا کنید و دوباره تلاش کنید.",
+    "provider.error.REFUSED": "{provider} این درخواست را رد کرد.",
+    "provider.error.EMPTY": "{provider} متنی برنگرداند. دوباره تلاش کنید.",
+    "provider.error.CANCELLED": "بازنویسی لغو شد.",
+    "provider.error.TIMEOUT":
+      "پاسخ {provider} بیش از حد طول کشید. دوباره تلاش کنید.",
+    "provider.error.FAILED": "درخواست {provider} ناموفق بود.",
+    "provider.error.detail": "{message} ({detail})",
   },
 );

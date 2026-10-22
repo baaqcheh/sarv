@@ -12,15 +12,19 @@ The extension uses the current website's hostname for per-site controls. It does
 
 ## Optional AI actions use your chosen provider
 
-When you explicitly request a rewrite, translation or AI context check, Vira passes the selected text, or the active field's text when there is no selection, and the requested instruction to an optional local helper. That helper runs your installed, signed-in Claude Code or Codex CLI, which sends the request to Anthropic or OpenAI using your own account. Requested AI output returns through the helper to the extension.
+When you explicitly request a rewrite, translation or AI context check, Vira sends the selected text, or the active field's text when there is no selection, and the requested instruction to the AI provider you chose in settings. Nothing is sent to an AI provider until you choose one and request an action.
+
+**With your own API key** (OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter, Groq, Mistral, Ollama or another OpenAI-compatible service), the extension sends the request directly from your browser to that provider's address, authenticated with your key. Vira stores the key only in this browser's local extension storage, separate from other settings and not readable by websites; it is not synced and is sent only to the provider you chose. Chrome asks for your permission before Vira first contacts a provider's address. With Ollama, requests stay on your own computer.
+
+**With the local helper**, Vira passes the request to an optional helper that runs your installed, signed-in Claude Code or Codex CLI, which sends it to Anthropic or OpenAI using your own account. Requested AI output returns through the helper to the extension.
 
 Text you choose to process with AI may contain personal information or private communications. Only request these actions for text you want to share with that provider. The provider's terms, privacy policy, account settings and usage limits apply. Vira does not operate an AI proxy or receive these AI requests on its own servers. The local AI helper installer currently supports macOS.
 
-Sign-in takes place through the provider's official software. The extension does not request, copy or store your provider password, API key or login tokens. Provider software manages its own account credentials and data separately.
+With the helper, sign-in takes place through the provider's official software; the extension does not request, copy or store that software's password or login tokens. Some free AI models are offered by providers that may log or train on requests: check your provider's policy before sending private text.
 
 ## What is stored locally
 
-Vira stores extension preferences, appearance, language settings, personal dictionary words, saved rewrite prompts and paused website hostnames in the browser's local extension storage. These settings are not synced to a Vira account or server. Custom prompts and dictionary entries contain whatever you choose to save.
+Vira stores extension preferences, appearance, language settings, API keys you enter, personal dictionary words, saved rewrite prompts and paused website hostnames in the browser's local extension storage. These settings are not synced to a Vira account or server. Custom prompts and dictionary entries contain whatever you choose to save.
 
 Active checks, suggestion fragments, requested AI previews and undo information are kept temporarily in memory while the extension is being used. Vira does not save a document history or a database of your drafts. The AI helper uses temporary working directories and requests ephemeral CLI sessions; provider-side handling is governed by the provider.
 

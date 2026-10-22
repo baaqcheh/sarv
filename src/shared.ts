@@ -1,6 +1,7 @@
 import type { Category, Issue } from "./engine";
 import type { LanguageMode, WritingLanguage } from "./language";
 import { t, type UiLanguagePreference } from "./i18n";
+import type { ApiProviderId } from "./ai-providers";
 export interface CustomPrompt {
   id: string;
   name: string;
@@ -19,8 +20,14 @@ export interface Settings {
   /** Language of Vira's own interface; auto follows the browser. */
   uiLanguage: UiLanguagePreference;
   categories: Record<Category, boolean>;
-  aiProvider: "auto" | "claude" | "codex";
+  /** CLIs through the local helper, or an API with the user's own key. */
+  aiProvider: "auto" | "claude" | "codex" | ApiProviderId;
+  /** Model for the helper's CLIs. */
   aiModel: string;
+  /** Model per API provider. */
+  aiModels: Partial<Record<ApiProviderId, string>>;
+  /** Address per API provider, when it differs from the preset. */
+  aiBaseUrls: Partial<Record<ApiProviderId, string>>;
 }
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -28,6 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
   aiProvider: "auto",
   aiModel: "",
+  aiModels: {},
+  aiBaseUrls: {},
   disabledSites: [],
   dictionary: [],
   dialect: "en-US",

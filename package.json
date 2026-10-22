@@ -27,7 +27,8 @@
     "test:zero-install": "node tests/zero-install.mjs",
     "package:store": "npm run build && node scripts/package-store.mjs",
     "package:source": "node scripts/package-source.mjs",
-    "test:persian-ui": "node tests/persian-ui.mjs"
+    "test:persian-ui": "node tests/persian-ui.mjs",
+    "test:byok": "node tests/byok.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.24",
@@ -44,6 +45,7 @@
     "typescript": "^5.9.0"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.1.0",
     "dictionary-en": "^4.0.0",
     "dictionary-en-gb": "^3.0.0",
     "dictionary-fa": "2.0.0",

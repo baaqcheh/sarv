@@ -22,6 +22,14 @@ export const help = defineMessages(
 
     "help.ai.summary": "Your AI",
     "help.ai.summaryNote": "Optional · Rewrite, translate & context",
+    "help.api.heading": "Easiest: use an API key",
+    "help.api.body":
+      "Choose OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter, Groq, Mistral, Ollama or any OpenAI-compatible service under Settings → Bring your own AI, paste your key and test the connection. No helper or terminal is needed, and it works on every desktop system.",
+    "help.api.ollamaBefore": "For Ollama, start it with",
+    "help.api.ollamaAfter": "so it accepts requests from browser extensions.",
+    "help.api.link": "Open AI settings",
+    "help.api.helperIntro":
+      "Or use Claude Code or Codex through the Vira helper (macOS):",
     "help.ai.intro":
       "Only AI features use the setup below. Your spelling and grammar checker is ready without it. Your provider’s access requirements and usage limits apply.",
     "help.ai.providerGroup": "AI provider",
@@ -130,6 +138,14 @@ export const help = defineMessages(
 
     "help.ai.summary": "هوش مصنوعی شما",
     "help.ai.summaryNote": "اختیاری · بازنویسی، ترجمه و بررسی بافت",
+    "help.api.heading": "ساده‌ترین راه: کلید API",
+    "help.api.body":
+      "در تنظیمات ← هوش مصنوعی خودتان، OpenAI، Anthropic، Google Gemini، DeepSeek، OpenRouter، Groq، Mistral، Ollama یا هر سرویس سازگار با OpenAI را انتخاب کنید، کلیدتان را وارد کنید و اتصال را آزمایش کنید. به برنامهٔ کمکی یا ترمینال نیازی نیست و روی همهٔ سیستم‌های رومیزی کار می‌کند.",
+    "help.api.ollamaBefore": "برای Ollama، آن را با",
+    "help.api.ollamaAfter": "اجرا کنید تا درخواست افزونه‌های مرورگر را بپذیرد.",
+    "help.api.link": "باز کردن تنظیمات هوش مصنوعی",
+    "help.api.helperIntro":
+      "یا از Claude Code یا Codex از طریق برنامهٔ کمکی ویرا (macOS) استفاده کنید:",
     "help.ai.intro":
       "تنها قابلیت‌های هوش مصنوعی به راه‌اندازی زیر نیاز دارند؛ غلط‌یاب املا و دستور زبان بدون آن هم آماده است. شرایط دسترسی و محدودیت‌های مصرف ارائه‌دهندهٔ شما اعمال می‌شود.",
     "help.ai.providerGroup": "ارائه‌دهندهٔ هوش مصنوعی",

@@ -4,6 +4,16 @@ import { promptManager } from "./prompt-manager";
 import { rewriteStyles } from "./rewrite-ui";
 import { getSettings, updateSettings, type Settings } from "./shared";
 import { t, type MessageKey } from "./i18n";
+import {
+  PROVIDERS,
+  isApiProvider,
+  listModels,
+  originPattern,
+  type ApiProviderId,
+  type ProviderConfig,
+} from "./ai-providers";
+import { getApiKeys, setApiKey } from "./api-keys";
+import { providerErrorMessage } from "./provider-errors";
 
 type Category = keyof Settings["categories"];
 const enabled = document.querySelector<HTMLInputElement>("#enabled")!;
@@ -16,6 +26,12 @@ const languageMode =
 const aiProvider = document.querySelector<HTMLSelectElement>("#ai-provider")!;
 const aiModel = document.querySelector<HTMLInputElement>("#ai-model")!;
 const aiTest = document.querySelector<HTMLButtonElement>("#ai-test")!;
+const aiKey = document.querySelector<HTMLInputElement>("#ai-key")!;
+const aiKeyLink = document.querySelector<HTMLAnchorElement>("#ai-key-link")!;
+const aiUrl = document.querySelector<HTMLInputElement>("#ai-url")!;
+const aiModelList =
+  document.querySelector<HTMLDataListElement>("#ai-model-list")!;
+let apiKeys: Partial<Record<ApiProviderId, string>> = {};
 const aiStatus = document.querySelector<HTMLElement>("#ai-status")!;
 const categoryToggles = [
   ...document.querySelectorAll<HTMLInputElement>(".category-toggle"),
@@ -55,6 +71,96 @@ function save(patch: Partial<Settings>, message = t("pages.saved")): void {
   });
 }
 
+/** Show the fields the selected AI provider needs. */
+function renderAi(): void {
+  const provider = settings.aiProvider;
+  const api = isApiProvider(provider);
+  const preset = api ? PROVIDERS[provider] : undefined;
+  for (const node of document.querySelectorAll<HTMLElement>(
+    ".ai-api-row, .ai-api-note",
+  ))
+    node.hidden = !api;
+  document.querySelector<HTMLElement>(".ai-url-row")!.hidden =
+    provider !== "ollama" && provider !== "custom";
+  document.querySelector<HTMLElement>(".ai-setup-note")!.hidden = api;
+  document.querySelector<HTMLElement>(
+    '[data-i18n="options.aiModel"]',
+  )!.textContent = t(
+    preset && !preset.defaultModel
+      ? "options.aiModelRequired"
+      : "options.aiModel",
+  );
+  document.querySelector<HTMLElement>(
+    '[data-i18n="options.aiModelHelp"]',
+  )!.textContent = t(api ? "options.aiModelApiHelp" : "options.aiModelHelp");
+  document.querySelector<HTMLElement>(
+    '[data-i18n="options.aiKeyHelp"]',
+  )!.textContent = t(
+    preset?.keyRequired === false
+      ? "options.aiKeyOptional"
+      : "options.aiKeyHelp",
+  );
+  aiKeyLink.hidden = !preset?.keyUrl;
+  if (preset?.keyUrl) aiKeyLink.href = preset.keyUrl;
+  aiModel.placeholder = !preset
+    ? t("options.aiModelPlaceholder")
+    : (preset.defaultModel ?? t("options.aiModelChoose"));
+  aiUrl.placeholder = preset?.baseUrl || "https://example.com/v1";
+  // Keep unfinished edits when another preference changes.
+  if (document.activeElement !== aiModel)
+    aiModel.value = api
+      ? (settings.aiModels[provider] ?? "")
+      : settings.aiModel;
+  if (api && document.activeElement !== aiKey)
+    aiKey.value = apiKeys[provider] ?? "";
+  if (api && document.activeElement !== aiUrl)
+    aiUrl.value = settings.aiBaseUrls[provider] ?? "";
+}
+
+function apiConfig(provider: ApiProviderId): ProviderConfig {
+  return {
+    provider,
+    apiKey: apiKeys[provider],
+    baseUrl: settings.aiBaseUrls[provider],
+    model: settings.aiModels[provider],
+  };
+}
+
+/** Test an API provider: ask for access to its address, then list models. */
+async function testApi(provider: ApiProviderId): Promise<void> {
+  const config = apiConfig(provider);
+  const origin = originPattern(config);
+  // Request access first, while the click still counts as a user gesture.
+  if (origin && !(await chrome.permissions.request({ origins: [origin] })))
+    throw new Error(
+      t("options.aiPermissionDenied", { provider: PROVIDERS[provider].label }),
+    );
+  let models: string[];
+  try {
+    models = await listModels(config);
+  } catch (error) {
+    throw new Error(providerErrorMessage(error, provider));
+  }
+  aiModelList.replaceChildren(
+    ...models.map((id) => Object.assign(new Option(), { value: id })),
+  );
+  const chosen =
+    settings.aiModels[provider] || PROVIDERS[provider].defaultModel;
+  aiStatus.textContent = [
+    models.length
+      ? t("options.aiApiConnected", {
+          provider: PROVIDERS[provider].label,
+          count: models.length,
+        })
+      : t("options.aiApiConnectedNoList", {
+          provider: PROVIDERS[provider].label,
+        }),
+    chosen ? "" : t("options.aiModelChoose"),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function render(): void {
   document.querySelector<HTMLSelectElement>("#appearance")!.value =
     settings.theme;
@@ -64,8 +170,7 @@ function render(): void {
   persianRegister.value = settings.persianRegister;
   uiLanguage.value = settings.uiLanguage;
   aiProvider.value = settings.aiProvider;
-  // Keep an unfinished model edit when another preference changes.
-  if (document.activeElement !== aiModel) aiModel.value = settings.aiModel;
+  renderAi();
   for (const toggle of categoryToggles)
     toggle.checked = settings.categories[toggle.dataset.category as Category];
   dictionaryList.replaceChildren();
@@ -142,18 +247,58 @@ languageMode.addEventListener("change", () =>
   save({ languageMode: languageMode.value as Settings["languageMode"] }),
 );
 aiProvider.addEventListener("change", () => {
-  save({ aiProvider: aiProvider.value as Settings["aiProvider"] });
-  aiStatus.textContent = t("options.aiProviderSaved");
+  const provider = aiProvider.value as Settings["aiProvider"];
+  save({ aiProvider: provider });
+  aiModelList.replaceChildren();
+  aiStatus.textContent = !isApiProvider(provider)
+    ? t("options.aiProviderSaved")
+    : PROVIDERS[provider].keyRequired && !apiKeys[provider]
+      ? t("options.aiApiNext")
+      : t("options.aiApiNextNoKey");
   aiStatus.classList.remove("error");
 });
 aiModel.addEventListener("change", () => {
   aiModel.value = aiModel.value.trim();
-  save({ aiModel: aiModel.value });
+  const provider = settings.aiProvider;
+  if (isApiProvider(provider))
+    save({ aiModels: { ...settings.aiModels, [provider]: aiModel.value } });
+  else save({ aiModel: aiModel.value });
+});
+aiUrl.addEventListener("change", () => {
+  aiUrl.value = aiUrl.value.trim();
+  const provider = settings.aiProvider;
+  if (isApiProvider(provider))
+    save({
+      aiBaseUrls: { ...settings.aiBaseUrls, [provider]: aiUrl.value },
+    });
+});
+aiKey.addEventListener("change", async () => {
+  const provider = settings.aiProvider;
+  if (!isApiProvider(provider)) return;
+  try {
+    await setApiKey(provider, aiKey.value);
+    apiKeys = await getApiKeys();
+    showStatus(t("options.aiKeySaved"));
+  } catch {
+    showStatus(t("options.saveError"), true);
+  }
 });
 aiTest.addEventListener("click", async () => {
   aiTest.disabled = true;
   aiStatus.classList.remove("error");
   aiStatus.textContent = t("options.aiChecking");
+  if (isApiProvider(settings.aiProvider)) {
+    try {
+      await testApi(settings.aiProvider);
+    } catch (error) {
+      aiStatus.textContent =
+        error instanceof Error ? error.message : t("options.aiCheckFailed");
+      aiStatus.classList.add("error");
+    } finally {
+      aiTest.disabled = false;
+    }
+    return;
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const response = (await Promise.race([
@@ -274,7 +419,7 @@ async function initialize(): Promise<void> {
     control.disabled = true;
   });
   try {
-    settings = await getSettings();
+    [settings, apiKeys] = await Promise.all([getSettings(), getApiKeys()]);
     render();
     controls.forEach((control) => {
       control.disabled = false;

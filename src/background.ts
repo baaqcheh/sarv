@@ -10,6 +10,58 @@ import { createLiveChecker } from "./live-engine";
 import { detectLanguage, type WritingLanguage } from "./language";
 import { checkLocal } from "./lt-client";
 import { setUiLanguage, t } from "./i18n";
+import {
+  PROVIDERS,
+  isApiProvider,
+  transform,
+  type ApiProviderId,
+} from "./ai-providers";
+import { getApiKeys } from "./api-keys";
+import { providerErrorMessage } from "./provider-errors";
+import type { TransformRequest } from "../native/prompts.mjs";
+
+/** In-flight API requests, cancellable from the tab that started them. */
+const apiRequests = new Map<
+  string,
+  { controller: AbortController; tabId?: number }
+>();
+async function apiRequest(
+  provider: ApiProviderId,
+  request: TransformRequest,
+  requestId: string,
+  tabId?: number,
+) {
+  const controller = new AbortController();
+  apiRequests.set(requestId, { controller, tabId });
+  try {
+    const [settings, keys] = await Promise.all([getSettings(), getApiKeys()]);
+    const model =
+      settings.aiModels[provider]?.trim() || PROVIDERS[provider].defaultModel;
+    const text = await transform(
+      {
+        provider,
+        apiKey: keys[provider],
+        baseUrl: settings.aiBaseUrls[provider],
+        model,
+      },
+      request,
+      controller.signal,
+    );
+    return {
+      ok: true,
+      text,
+      provider: PROVIDERS[provider].label,
+      model,
+      ...(request.targetLanguage
+        ? { targetLanguage: request.targetLanguage }
+        : {}),
+    };
+  } catch (error) {
+    return { ok: false, error: providerErrorMessage(error, provider) };
+  } finally {
+    apiRequests.delete(requestId);
+  }
+}
 // Messages produced here follow the interface language chosen in settings.
 // The worker may start for any message, so every reply waits for it.
 let languageReady = syncLanguage();
@@ -98,25 +150,32 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
             ok: false,
             error: t("error.promptMissing"),
           };
+        const request: TransformRequest = {
+          operation: isTranslation(message.style) ? "translate" : "rewrite",
+          text: message.text,
+          style: message.style,
+          ...(message.style === "custom"
+            ? { instruction: custom!.instruction }
+            : {}),
+          register: settings.persianRegister,
+          ...(isTranslation(message.style)
+            ? {
+                targetLanguage: translationTarget(message.style, message.text),
+              }
+            : {}),
+        };
+        if (isApiProvider(settings.aiProvider))
+          return apiRequest(
+            settings.aiProvider,
+            request,
+            message.requestId,
+            tabId,
+          );
         return nativeRequest(
           {
-            operation: isTranslation(message.style) ? "translate" : "rewrite",
-            text: message.text,
-            style: message.style,
-            ...(message.style === "custom"
-              ? { instruction: custom!.instruction }
-              : {}),
+            ...request,
             provider: settings.aiProvider,
             model: isTranslation(message.style) ? "" : settings.aiModel,
-            register: settings.persianRegister,
-            ...(isTranslation(message.style)
-              ? {
-                  targetLanguage: translationTarget(
-                    message.style,
-                    message.text,
-                  ),
-                }
-              : {}),
           },
           message.requestId,
           tabId,
@@ -127,6 +186,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     return true;
   } else if (message.type === "AI_CANCEL") {
     cancelNative(message.requestId, tabId);
+    const api = apiRequests.get(message.requestId);
+    if (api && api.tabId === tabId) api.controller.abort();
     respond({ ok: true });
   } else if (message.type === "CLEAR_STATE" && tabId !== undefined) {
     const previous = snapshots.get(tabId);

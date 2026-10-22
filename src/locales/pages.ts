@@ -78,12 +78,40 @@ export const pages = defineMessages(
     "options.shortcut.close": "Close",
     "options.ai": "Bring your own AI",
     "options.aiDescription":
-      "Rewrites and translations use your installed CLI and its signed-in account. Your selection, or the whole field without a selection, is sent to that provider. Live checking stays on device.",
+      "Rewrites and translations use an AI service with your own API key, or your installed Claude Code or Codex CLI. Your selection, or the whole field without a selection, is sent to that provider. Live checking stays on device.",
     "options.aiProvider": "Rewrite provider",
     "options.aiProviderHelp":
       "Choose the AI tool for rewrites and translations.",
     "options.aiProviderAuto": "Automatic",
+    "options.aiGroupHelper": "On this computer (Vira helper)",
+    "options.aiGroupApi": "Your API key",
+    "options.aiOllama": "Ollama (on this computer)",
+    "options.aiCustom": "Custom (OpenAI-compatible)",
+    "options.aiKey": "API key",
+    "options.aiKeyHelp":
+      "Stored only in this browser and sent only to the provider you choose.",
+    "options.aiKeyOptional":
+      "Optional for this provider. Stored only in this browser.",
+    "options.aiKeyGet": "Get a key ↗",
+    "options.aiKeySaved": "API key saved in this browser.",
+    "options.aiUrl": "API address",
+    "options.aiUrlHelp":
+      "Base URL of an OpenAI-compatible API, ending before /chat/completions.",
+    "options.aiApiNote":
+      "Requests go straight from your browser to the provider with your key; Vira has no server. The provider's terms, privacy policy and usage limits apply.",
+    "options.aiModelChoose": "Choose a model from the list, or type its ID.",
+    "options.aiModelApiHelp":
+      "Type a model ID, or test the connection to pick from the provider's list.",
+    "options.aiApiConnected":
+      "Connected to {provider}. {count} models available.",
+    "options.aiApiConnectedNoList": "Connected to {provider}.",
+    "options.aiApiNext": "Enter your API key, then test the connection.",
+    "options.aiApiNextNoKey":
+      "Test the connection to load the available models.",
+    "options.aiPermissionDenied":
+      "Vira needs permission to contact {provider}. Allow it when Chrome asks, then test again.",
     "options.aiModel": "Model (optional)",
+    "options.aiModelRequired": "Model",
     "options.aiModelHelp":
       "Rewrites use this model or your CLI's default. Translation uses Haiku 5.5 or GPT-6 Luna for speed and cost.",
     "options.aiModelPlaceholder": "CLI default",
@@ -258,12 +286,41 @@ export const pages = defineMessages(
     "options.shortcut.close": "بستن",
     "options.ai": "هوش مصنوعی خودتان",
     "options.aiDescription":
-      "بازنویسی و ترجمه از CLI نصب‌شده و حسابی که در آن وارد شده‌اید استفاده می‌کنند. متن انتخاب‌شده، یا اگر چیزی انتخاب نشده باشد کل کادر، برای همان ارائه‌دهنده فرستاده می‌شود. بررسی زنده روی دستگاه شما انجام می‌شود.",
+      "بازنویسی و ترجمه از یک سرویس هوش مصنوعی با کلید API خودتان، یا از Claude Code یا Codex نصب‌شده استفاده می‌کنند. متن انتخاب‌شده، یا اگر چیزی انتخاب نشده باشد کل کادر، برای همان ارائه‌دهنده فرستاده می‌شود. بررسی زنده روی دستگاه شما انجام می‌شود.",
     "options.aiProvider": "ارائه‌دهندهٔ بازنویسی",
     "options.aiProviderHelp":
       "ابزار هوش مصنوعی را برای بازنویسی و ترجمه انتخاب کنید.",
     "options.aiProviderAuto": "خودکار",
+    "options.aiGroupHelper": "روی همین رایانه (برنامهٔ کمکی ویرا)",
+    "options.aiGroupApi": "کلید API خودتان",
+    "options.aiOllama": "Ollama (روی همین رایانه)",
+    "options.aiCustom": "سفارشی (سازگار با OpenAI)",
+    "options.aiKey": "کلید API",
+    "options.aiKeyHelp":
+      "فقط در همین مرورگر ذخیره می‌شود و فقط برای ارائه‌دهندهٔ انتخابی شما فرستاده می‌شود.",
+    "options.aiKeyOptional":
+      "برای این ارائه‌دهنده اختیاری است. فقط در همین مرورگر ذخیره می‌شود.",
+    "options.aiKeyGet": "دریافت کلید ↖",
+    "options.aiKeySaved": "کلید API در همین مرورگر ذخیره شد.",
+    "options.aiUrl": "نشانی API",
+    "options.aiUrlHelp":
+      "نشانی پایهٔ یک API سازگار با OpenAI، پیش از ‎/chat/completions.",
+    "options.aiApiNote":
+      "درخواست‌ها با کلید شما مستقیم از مرورگر به ارائه‌دهنده می‌روند؛ ویرا سروری ندارد. شرایط، سیاست حریم خصوصی و محدودیت‌های ارائه‌دهنده اعمال می‌شود.",
+    "options.aiModelChoose":
+      "مدلی را از فهرست انتخاب کنید یا شناسه‌اش را بنویسید.",
+    "options.aiModelApiHelp":
+      "شناسهٔ مدل را بنویسید، یا اتصال را آزمایش کنید تا از فهرست ارائه‌دهنده انتخاب کنید.",
+    "options.aiApiConnected": "به {provider} وصل شد. {count} مدل در دسترس است.",
+    "options.aiApiConnectedNoList": "به {provider} وصل شد.",
+    "options.aiApiNext":
+      "کلید API خود را وارد کنید و سپس اتصال را آزمایش کنید.",
+    "options.aiApiNextNoKey":
+      "اتصال را آزمایش کنید تا مدل‌های در دسترس بارگذاری شوند.",
+    "options.aiPermissionDenied":
+      "ویرا برای ارتباط با {provider} به اجازه نیاز دارد. وقتی Chrome پرسید اجازه دهید و دوباره آزمایش کنید.",
     "options.aiModel": "مدل (اختیاری)",
+    "options.aiModelRequired": "مدل",
     "options.aiModelHelp":
       "بازنویسی از این مدل یا مدل پیش‌فرض CLI شما استفاده می‌کند. ترجمه برای سرعت و هزینهٔ کمتر از Haiku 5.5 یا GPT-6 Luna استفاده می‌کند.",
     "options.aiModelPlaceholder": "پیش‌فرض CLI",

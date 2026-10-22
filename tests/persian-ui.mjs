@@ -34,7 +34,7 @@ const pass = (name) => {
 };
 // Words that legitimately stay Latin in a Persian interface.
 const allowedLatin =
-  /^(?:Vira|Claude|Code|Codex|CLI|AI|Node\.js|Node|Terminal|Homebrew|PATH|Downloads|Command|macOS|Windows|Linux|Chrome|Helium|GitHub|English|Alt|Esc|Ctrl|Shift|Enter|Backspace|Tab|Cmd|EN|FA|GPL|UTF|Harper|Hunspell|LingoTweaker|LanguageTool|Lilak|nspell|Haiku|GPT-?|Luna|Sonnet|Opus|SCOWL|grammai|npm|OpenAI|Anthropic|US|UK|PNG|ZIP|Apache|LGPL|URL|https?|[A-Z]|[a-z]{1,2}|[\w.-]+\.(?:zip|js|mjs|json|txt|html))$/;
+  /^(?:Vira|API|URL|OpenAI|Google|Gemini|DeepSeek|OpenRouter|Groq|Mistral|Ollama|OLLAMA_ORIGINS|Anthropic|Claude|Code|Codex|CLI|AI|Node\.js|Node|Terminal|Homebrew|PATH|Downloads|Command|macOS|Windows|Linux|Chrome|Helium|GitHub|English|Alt|Esc|Ctrl|Shift|Enter|Backspace|Tab|Cmd|EN|FA|GPL|UTF|Harper|Hunspell|LingoTweaker|LanguageTool|Lilak|nspell|Haiku|GPT-?|Luna|Sonnet|Opus|SCOWL|grammai|npm|OpenAI|Anthropic|US|UK|PNG|ZIP|Apache|LGPL|URL|https?|[A-Z]|[a-z]{1,2}|[\w.-]+\.(?:zip|js|mjs|json|txt|html))$/;
 async function englishLeftovers(page) {
   const text = await page.evaluate(() => {
     const parts = [];

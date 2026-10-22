@@ -73,6 +73,41 @@
               checker is ready without it. Your provider’s access requirements
               and usage limits apply.
             </p>
+            <section class="help-step" aria-labelledby="api-key-heading">
+              <span class="step-number" aria-hidden="true">⚿</span>
+              <div>
+                <h3 id="api-key-heading" data-i18n="help.api.heading">
+                  Easiest: use an API key
+                </h3>
+                <p data-i18n="help.api.body">
+                  Choose OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter,
+                  Groq, Mistral, Ollama or any OpenAI-compatible service under
+                  Settings → Bring your own AI, paste your key and test the
+                  connection. No helper or terminal is needed, and it works on
+                  every desktop system.
+                </p>
+                <p class="help-muted">
+                  <span data-i18n="help.api.ollamaBefore"
+                    >For Ollama, start it with</span
+                  >
+                  <code dir="ltr">OLLAMA_ORIGINS=chrome-extension://*</code>
+                  <span data-i18n="help.api.ollamaAfter"
+                    >so it accepts requests from browser extensions.</span
+                  >
+                </p>
+                <p class="help-muted">
+                  <a
+                    href="options.html#ai"
+                    target="_blank"
+                    data-i18n="help.api.link"
+                    >Open AI settings</a
+                  >
+                </p>
+              </div>
+            </section>
+            <p class="help-muted" data-i18n="help.api.helperIntro">
+              Or use Claude Code or Codex through the Vira helper (macOS):
+            </p>
             <div
               class="provider-picker"
               role="group"

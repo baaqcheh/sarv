@@ -215,9 +215,10 @@
           <section id="ai" class="options-section" aria-labelledby="ai-heading">
             <h2 id="ai-heading" data-i18n="options.ai">Bring your own AI</h2>
             <p class="section-description" data-i18n="options.aiDescription">
-              Rewrites and translations use your installed CLI and its signed-in
-              account. Your selection, or the whole field without a selection,
-              is sent to that provider. Live checking stays on device.
+              Rewrites and translations use an AI service with your own API key,
+              or your installed Claude Code or Codex CLI. Your selection, or the
+              whole field without a selection, is sent to that provider. Live
+              checking stays on device.
             </p>
             <label class="setting-row" for="ai-provider"
               ><span class="setting-copy"
@@ -227,13 +228,79 @@
                   >Choose the AI tool for rewrites and translations.</span
                 ></span
               ><select id="ai-provider">
-                <option value="auto" data-i18n="options.aiProviderAuto">
-                  Automatic
-                </option>
-                <option value="claude">Claude Code</option>
-                <option value="codex">Codex</option>
+                <optgroup
+                  label="On this computer (Vira helper)"
+                  data-i18n-attr="label:options.aiGroupHelper"
+                >
+                  <option value="auto" data-i18n="options.aiProviderAuto">
+                    Automatic
+                  </option>
+                  <option value="claude">Claude Code</option>
+                  <option value="codex">Codex</option>
+                </optgroup>
+                <optgroup
+                  label="Your API key"
+                  data-i18n-attr="label:options.aiGroupApi"
+                >
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic (Claude)</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="groq">Groq</option>
+                  <option value="mistral">Mistral</option>
+                  <option value="ollama" data-i18n="options.aiOllama">
+                    Ollama (on this computer)
+                  </option>
+                  <option value="custom" data-i18n="options.aiCustom">
+                    Custom (OpenAI-compatible)
+                  </option>
+                </optgroup>
               </select></label
             >
+            <label class="setting-row ai-api-row" for="ai-key" hidden
+              ><span class="setting-copy"
+                ><span class="setting-title" data-i18n="options.aiKey"
+                  >API key</span
+                ><span class="setting-help"
+                  ><span data-i18n="options.aiKeyHelp"
+                    >Stored only in this browser and sent only to the provider
+                    you choose.</span
+                  >
+                  <a
+                    id="ai-key-link"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-i18n="options.aiKeyGet"
+                    >Get a key ↗</a
+                  ></span
+                ></span
+              ><input
+                id="ai-key"
+                class="text-input"
+                type="password"
+                maxlength="400"
+                autocomplete="off"
+                spellcheck="false"
+            /></label>
+            <label class="setting-row ai-url-row" for="ai-url" hidden
+              ><span class="setting-copy"
+                ><span class="setting-title" data-i18n="options.aiUrl"
+                  >API address</span
+                ><span class="setting-help" data-i18n="options.aiUrlHelp"
+                  >Base URL of an OpenAI-compatible API, ending before
+                  /chat/completions.</span
+                ></span
+              ><input
+                id="ai-url"
+                class="text-input"
+                type="url"
+                maxlength="300"
+                autocomplete="off"
+                spellcheck="false"
+                dir="ltr"
+            /></label>
             <label class="setting-row ai-model-row" for="ai-model"
               ><span class="setting-copy"
                 ><span class="setting-title" data-i18n="options.aiModel"
@@ -251,7 +318,16 @@
                 maxlength="160"
                 autocomplete="off"
                 spellcheck="false"
+                list="ai-model-list"
             /></label>
+            <datalist id="ai-model-list"></datalist>
+            <p class="section-description ai-api-note" hidden>
+              <span data-i18n="options.aiApiNote"
+                >Requests go straight from your browser to the provider with
+                your key; Vira has no server. The provider's terms, privacy
+                policy and usage limits apply.</span
+              >
+            </p>
             <p class="section-description ai-setup-note">
               <span data-i18n="options.aiFree"
                 >Vira is free. AI features use your own Claude Code or Codex

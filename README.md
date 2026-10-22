@@ -36,7 +36,11 @@ The Persian checker takes a second or two to load the first time you write in Pe
 
 ### Optional: connect your AI
 
-Rewrites, translation and AI context checks use the official Claude Code or Codex CLI through a one-time local helper (macOS). Open **All settings → Help & setup → Your AI**, or read [AI setup](docs/ai-setup.md).
+Rewrites, English ⇄ Persian translation and AI context checks use an AI provider you choose. Two ways to connect:
+
+- **Your own API key (any system).** Under **All settings → Bring your own AI**, pick OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter, Groq, Mistral, Ollama or any OpenAI-compatible service, paste your key and press **Test AI connection** to load the model list. Requests go straight from your browser to that provider; Vira has no server. The key is stored only in this browser. Free tiers such as OpenRouter's free models or Groq work, though open models are weaker at Persian than Claude or GPT.
+- **Ollama on your computer (no key, nothing leaves your machine).** Start Ollama with `OLLAMA_ORIGINS=chrome-extension://*` so it accepts requests from extensions, then choose **Ollama** in settings and pick a model.
+- **Claude Code or Codex CLI** through a one-time local helper (macOS). Open **All settings → Help & setup → Your AI**, or read [AI setup](docs/ai-setup.md).
 
 ## Keyboard
 
