@@ -1,7 +1,11 @@
 import type { EngineOptions, Issue } from "./engine";
 import { ltIssues, type LtProfile } from "./lt-issues";
 import { proseMask } from "./prose";
-import { colloquialEntry, persianRegisterIssues } from "./persian-register";
+import {
+  colloquialEntry,
+  persianRegisterIssues,
+  type PersianRegister,
+} from "./persian-register";
 
 const ZWNJ = "‌";
 
@@ -132,8 +136,10 @@ export function persianIssues(
   matches: any[],
   options: EngineOptions = {},
   extra: Issue[] = [],
+  /** The text's register, when the caller has already detected it. */
+  detected?: PersianRegister,
 ): Issue[] {
-  const register = persianRegisterIssues(text, options);
+  const register = persianRegisterIssues(text, options, detected);
   const overlaps = (issue: Issue, others: Issue[]) =>
     others.some(
       (other) =>
@@ -146,9 +152,8 @@ export function persianIssues(
       (issue) => !overlaps(issue, register),
     ),
   ];
-  extra = extra.filter(
-    (issue) => issue.kind !== "spelling" || !colloquialEntry(issue.original),
-  );
+  // Listed colloquial words belong to the register rules alone.
+  extra = extra.filter((issue) => !colloquialEntry(issue.original));
   const seed = [
     ...rules,
     ...extra.filter(
@@ -160,5 +165,24 @@ export function persianIssues(
         ),
     ),
   ];
-  return ltIssues(text, matches, options, persianProfile, seed);
+  return ltIssues(
+    text,
+    matches.filter((match) => !misfires(text, match)),
+    options,
+    persianProfile,
+    seed,
+  );
+}
+
+/** Engine rules that are wrong for Persian as typed in editors. */
+function misfires(text: string, match: any): boolean {
+  const rule = String(match.rule?.id ?? "");
+  // Suggests deleting the first word when sentences start alike: a style
+  // remark with a destructive fix.
+  if (rule === "PERSIAN_WORD_REPEAT_BEGINNING_RULE") return true;
+  // The engine splits words at the half-space, so "شبکه شبکه‌ها" looks like a
+  // repeated word.
+  if (rule.includes("REPEAT") && text[match.offset + match.length] === ZWNJ)
+    return true;
+  return false;
 }

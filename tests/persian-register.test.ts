@@ -118,7 +118,7 @@ test("colloquial words are not misspellings, and register wins over the half-spa
     text,
     [],
     { persianRegister: "casual" },
-    persianSpellingIssues(text, speller),
+    persianSpellingIssues(text, speller, {}, "casual"),
   );
   assert.deepEqual(casual, []);
   const formal = persianIssues("من می خوام", [], { persianRegister: "formal" });

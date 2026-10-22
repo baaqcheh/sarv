@@ -29,7 +29,9 @@
     "package:source": "node scripts/package-source.mjs",
     "test:persian-ui": "node tests/persian-ui.mjs",
     "test:byok": "node tests/byok.mjs",
-    "try": "npm run build && node scripts/try.mjs"
+    "try": "npm run build && node scripts/try.mjs",
+    "eval:persian": "tsx scripts/eval-persian.ts tests/fixtures/persian-formal.txt tests/fixtures/persian-casual.txt",
+    "eval:persian-typos": "tsx scripts/eval-persian-typos.ts"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.24",

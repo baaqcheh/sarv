@@ -3,10 +3,12 @@ import type { EngineOptions, Issue } from "./engine";
 import { proseMask } from "./prose";
 import { normalizePersian, persianIssues } from "./persian";
 import {
+  colloquialWordCount,
   createPersianSpeller,
   persianSpellingIssues,
   type PersianDictionary,
 } from "./persian-spelling";
+import { detectPersianRegister } from "./persian-register";
 
 /** Languages checked by the bundled LingoTweaker engine; English uses Harper. */
 export type LtLanguage = "fa";
@@ -106,11 +108,21 @@ export function createLtChecker(
       if (!Array.isArray(result.matches))
         throw new Error("Invalid grammar result.");
       const matches = ltByteMatches(input, result.matches);
+      // Formal or colloquial: chosen in settings, or detected from the text.
+      const mode = options.persianRegister ?? "auto";
+      const register =
+        mode !== "auto"
+          ? mode
+          : detectPersianRegister(
+              text,
+              speller ? colloquialWordCount(text, speller) : 0,
+            );
       return persianIssues(
         text,
         matches,
         options,
-        speller ? persianSpellingIssues(text, speller, options) : [],
+        speller ? persianSpellingIssues(text, speller, options, register) : [],
+        register,
       );
     },
   };

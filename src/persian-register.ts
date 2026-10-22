@@ -97,6 +97,9 @@ const otherWords: [string, string][] = [
   ["اونجوری", "آن‌گونه"],
   ["همینجوری", "همین‌گونه"],
   ["هنوزم", "هنوز هم"],
+  ["اگه", "اگر"],
+  ["همش", "همه‌اش"],
+  ["مرسی", "سپاسگزارم"],
   ["خیلیا", "خیلی‌ها"],
 ];
 
@@ -170,8 +173,12 @@ export function colloquialEntry(word: string): Entry | undefined {
 
 /** Which register most of the text is written in. Ties and texts without
  * markers count as formal, the standard for written Persian. */
-export function detectPersianRegister(text: string): PersianRegister {
-  let casual = 0,
+export function detectPersianRegister(
+  text: string,
+  /** Colloquial words found by other means, such as the speller. */
+  extraCasual = 0,
+): PersianRegister {
+  let casual = extraCasual,
     formal = 0;
   for (const { original } of tokens(text)) {
     if (lexicon.has(plain(original))) casual++;
@@ -188,9 +195,11 @@ export function detectPersianRegister(text: string): PersianRegister {
 export function persianRegisterIssues(
   text: string,
   options: EngineOptions = {},
+  detected?: PersianRegister,
 ): Issue[] {
   const mode = options.persianRegister ?? "auto";
-  const register = mode === "auto" ? detectPersianRegister(text) : mode;
+  const register =
+    mode === "auto" ? (detected ?? detectPersianRegister(text)) : mode;
   const dictionary = new Set(
     (options.dictionary ?? []).map((word) => word.toLocaleLowerCase("fa")),
   );

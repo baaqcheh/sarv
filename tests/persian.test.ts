@@ -122,10 +122,103 @@ test("dictionary spelling finds typos, accepts half-space compounds and personal
   // Short vowels and tatweel stay inside the word they decorate.
   assert.deepEqual(persianSpellingIssues("کِتاب", speller), []);
   assert.deepEqual(persianSpellingIssues("کتـاب", speller), []);
-  const marked = persianSpellingIssues("کِتابب خوب", speller);
+  // A word written with vowel marks inside is deliberate; leave it alone.
+  assert.deepEqual(persianSpellingIssues("کِتابب خوب", speller), []);
+  const typo = persianSpellingIssues("کتابب خوب", speller);
   assert.deepEqual(
-    marked.map((issue) => [issue.original, issue.offset]),
-    [["کِتابب", 0]],
+    typo.map((issue) => [issue.original, issue.offset]),
+    [["کتابب", 0]],
   );
-  assert.equal(marked[0].replacements[0], "کتاب");
+  assert.equal(typo[0].replacements[0], "کتاب");
+});
+
+test("valid Persian forms the dictionary does not list are accepted", () => {
+  const speller = createPersianSpeller({
+    aff: readFileSync("node_modules/dictionary-fa/index.aff", "utf8"),
+    dic: readFileSync("node_modules/dictionary-fa/index.dic", "utf8"),
+  });
+  for (const word of [
+    `میلیون${ZWNJ}ها`,
+    "مردمانش",
+    `اساسی${ZWNJ}ترین`,
+    "کدنویسی",
+    `بزرگ${ZWNJ}رایانه${ZWNJ}ها`,
+    "یکدیگرند",
+    "نتیجۀ",
+    `ضرب${ZWNJ}المثل${ZWNJ}ها`,
+    "میزها",
+  ])
+    assert.equal(speller.analyze(word).kind, "known", word);
+});
+
+test("common Persian mistakes get the right first suggestion", () => {
+  const speller = createPersianSpeller({
+    aff: readFileSync("node_modules/dictionary-fa/index.aff", "utf8"),
+    dic: readFileSync("node_modules/dictionary-fa/index.dic", "utf8"),
+  });
+  const first = (word: string) => {
+    const analysis = speller.analyze(word);
+    return analysis.kind === "typo"
+      ? analysis.suggestions[0]
+      : analysis.kind === "half-space" || analysis.kind === "space"
+        ? analysis.fix
+        : analysis.kind;
+  };
+  for (const [wrong, right] of [
+    ["میخواهم", `می${ZWNJ}خواهم`],
+    ["نمیداند", `نمی${ZWNJ}داند`],
+    ["درمورد", "در مورد"],
+    ["براساس", "بر اساس"],
+    ["ویا", "و یا"],
+    ["کتاپ", "کتاب"],
+    ["بزرک", "بزرگ"],
+    ["تهرن", "تهران"],
+    ["امرز", "امروز"],
+    ["خانواد", "خانواده"],
+    ["کامپیتر", "کامپیوتر"],
+    ["مدرسع", "مدرسه"],
+    ["کتابب", "کتاب"],
+  ])
+    assert.equal(first(wrong), right, wrong);
+});
+
+test("names and quoted forms stay quiet; colloquial words need casual text", () => {
+  const speller = createPersianSpeller({
+    aff: readFileSync("node_modules/dictionary-fa/index.aff", "utf8"),
+    dic: readFileSync("node_modules/dictionary-fa/index.dic", "utf8"),
+  });
+  const flags = (text: string, register: "formal" | "casual" = "formal") =>
+    persianSpellingIssues(text, speller, {}, register).map((i) => i.original);
+  // A repeated unknown word is a name; so is one followed by its Latin spelling.
+  assert.deepEqual(flags("ساکر محبوب است. ساکر در آمریکا بازی می‌شود."), []);
+  assert.deepEqual(flags("شبکهٔ آرپانت (ARPANET) نخستین شبکه بود."), []);
+  // Vowel-marked words, spelled-out letters and suffixes after a tatweel.
+  assert.deepEqual(flags("لِسانُ الغیب و اف‌تی‌پی و پسوند ـیگ"), []);
+  // Colloquial forms: accepted in casual text, formal fix in formal text,
+  // and weak guesses (attached و) never flagged in formal text.
+  assert.deepEqual(flags("اگه بارون بیاد", "casual"), []);
+  assert.deepEqual(flags("فردا بارون می‌آید."), ["بارون"]);
+  assert.deepEqual(flags("در شهر لکنو جشن می‌گیرند."), []);
+});
+
+test("engine rules that misfire on Persian are dropped", () => {
+  const text = `معنی شبکه شبکه${ZWNJ}ها است.`;
+  const start = text.indexOf("شبکه");
+  assert.deepEqual(
+    persianIssues(text, [
+      {
+        offset: start,
+        length: 9,
+        rule: { id: "PERSIAN_WORD_REPEAT_RULE" },
+        replacements: [{ value: "شبکه" }],
+      },
+      {
+        offset: 0,
+        length: 4,
+        rule: { id: "PERSIAN_WORD_REPEAT_BEGINNING_RULE" },
+        replacements: [{ value: "" }],
+      },
+    ]),
+    [],
+  );
 });
