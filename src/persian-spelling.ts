@@ -56,10 +56,14 @@ export function persianSpellingIssues(
   const prose = normalizePersian(proseMask(text));
   const issues: Issue[] = [];
   for (const match of prose.matchAll(
-    /(?:(?=\p{Script=Arabic})[\p{L}\p{M}]|‌)+/gu,
+    /(?:(?=\p{Script=Arabic})\p{L}|[\p{M}\u0640\u200c])+/gu,
   )) {
-    // Leading or trailing half-spaces are not part of the word.
-    const word = match[0].replace(/^‌+/, "").replace(/‌+$/, "");
+    // Short vowels and tatweel are shared by every Arabic-script language, so
+    // they belong to the word; leading or trailing joiners do not.
+    const word = match[0]
+      .replace(/^[\p{M}\u0640\u200c]+/u, "")
+      .replace(/[\u0640\u200c]+$/, "");
+    if (!word) continue;
     const offset = match.index! + match[0].indexOf(word);
     if (Array.from(word).length < 2 || word.length > 48) continue;
     const original = text.slice(offset, offset + word.length);

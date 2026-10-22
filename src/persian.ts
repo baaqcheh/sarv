@@ -28,7 +28,8 @@ const persianProfile: LtProfile = {
 
 // A Persian word may contain zero-width non-joiners between its parts.
 const WORD = "[\\p{L}\\p{M}\\u200c]";
-const PERSIAN = "[\\u0600-\\u06FF]";
+// Arabic-script letters with any short vowels; not digits or punctuation.
+const PERSIAN = "(?:(?=\\p{Script=Arabic})\\p{L}|\\p{M})";
 
 /** Narrow rules for mistakes the bundled engine does not report. Each rule
  * matches a complete construction so ordinary text is never flagged. */

@@ -76,6 +76,8 @@ test("correct Persian, code and look-alike words are left alone", () => {
     "میز و میوه و میدان",
     "هامون و هادی آمدند",
     "لباس تر شد",
+    "۱۰ ها",
+    "کتاب، ها",
     "`می خواهم` در کد",
     "Hello world",
   ])
@@ -117,6 +119,13 @@ test("dictionary spelling finds typos, accepts half-space compounds and personal
   );
   // Arabic letters are left to the dedicated rule.
   assert.deepEqual(persianSpellingIssues("خيلي خوب", speller), []);
-  // Short vowels do not turn a known word into a typo.
+  // Short vowels and tatweel stay inside the word they decorate.
   assert.deepEqual(persianSpellingIssues("کِتاب", speller), []);
+  assert.deepEqual(persianSpellingIssues("کتـاب", speller), []);
+  const marked = persianSpellingIssues("کِتابب خوب", speller);
+  assert.deepEqual(
+    marked.map((issue) => [issue.original, issue.offset]),
+    [["کِتابب", 0]],
+  );
+  assert.equal(marked[0].replacements[0], "کتاب");
 });
