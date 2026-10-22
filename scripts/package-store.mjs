@@ -8,10 +8,7 @@ import { zipSync, unzipSync } from "fflate";
 const root = path.resolve("dist");
 // Pinned upstream packs, verified byte-for-byte before their vocabulary counts as public.
 const verifiedPacks = {};
-for (const [file, code] of [
-  ["german.pack.gz", "de"],
-  ["romanian.pack.gz", "ro"],
-])
+for (const [file, code] of [["persian.pack.gz", "fa"]])
   verifiedPacks[file] = JSON.parse(
     await readFile(
       `node_modules/lingotweaker-data-${code}/manifest.json`,
@@ -25,7 +22,7 @@ const args = process.argv.slice(2);
 if (args.length && (args[0] !== "--output" || args.length !== 2))
   throw new Error("Usage: node scripts/package-store.mjs [--output ZIP_PATH]");
 const output = path.resolve(
-  args[1] || `artifacts/grammai-${manifest.version}-chrome-store.zip`,
+  args[1] || `artifacts/vira-${manifest.version}-chrome-store.zip`,
 );
 const entries = {};
 const removed = [];
@@ -75,7 +72,7 @@ function inspect(name, bytes, publicVocabulary = false) {
     for (const [child, data] of Object.entries(unzipSync(bytes)))
       inspect(`${name}/${child}`, data);
   } else if (name.endsWith(".gz")) {
-    // Proper names in the pinned public German and Romanian dictionaries can
+    // Proper names in the pinned public Persian rule pack can
     // coincide with a local username. Verify the upstream pack byte-for-byte
     // before treating its vocabulary as public; machine paths and credential
     // patterns still fail.
@@ -140,15 +137,13 @@ for (const name of [
   manifest.options_page,
   manifest.side_panel.default_path,
   "privacy.html",
-  "feedback.html",
-  "feedback.js",
-  "feedback.css",
-  "german.wasm",
-  "german.pack.gz",
-  "romanian.pack.gz",
+  "lt.wasm",
+  "persian.pack.gz",
+  "fa.aff",
+  "fa.dic",
   "grammar-offscreen.html",
   "grammar-offscreen.js",
-  "german-worker.js",
+  "grammar-worker.js",
   ...Object.values(manifest.icons),
   ...Object.values(manifest.action.default_icon),
   ...manifest.content_scripts.flatMap((item) => item.js),
@@ -182,7 +177,7 @@ await mkdir(path.dirname(output), { recursive: true });
 await writeFile(output, zip, { flag: "wx" });
 await mkdir("artifacts", { recursive: true });
 await writeFile(
-  `artifacts/grammai-${manifest.version}-store-audit.json`,
+  `artifacts/vira-${manifest.version}-store-audit.json`,
   JSON.stringify(
     {
       archive: path.basename(output),

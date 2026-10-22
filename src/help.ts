@@ -1,4 +1,3 @@
-import { feedbackLink } from "./support";
 import { getSettings, updateSettings } from "./shared";
 import { initializePageTheme } from "./theme";
 
@@ -20,7 +19,6 @@ function showRequestedHelp() {
 }
 showRequestedHelp();
 window.addEventListener("hashchange", showRequestedHelp);
-document.querySelector("#feedback-link")!.append(feedbackLink());
 
 let provider: "claude" | "codex" = "codex";
 let providerChanged = false;

@@ -1,0 +1,146 @@
+import type { EngineOptions, Issue } from "./engine";
+import { ltIssues, type LtProfile } from "./lt-issues";
+import { proseMask } from "./prose";
+
+const ZWNJ = "‌";
+
+const PERSIAN_LETTER: Record<string, string> = {
+  ي: "ی",
+  ى: "ی",
+  ك: "ک",
+};
+
+/**
+ * Persian is often typed on Arabic keyboard layouts, which produce Arabic yeh
+ * and kaf (ي ى ك) instead of the Persian ی and ک. Every pair is one UTF-16 unit
+ * and two UTF-8 bytes, so normalizing never moves a span the engine reports.
+ */
+export function normalizePersian(text: string): string {
+  return text.replace(/[يىك]/g, (letter) => PERSIAN_LETTER[letter]);
+}
+
+const persianProfile: LtProfile = {
+  locale: "fa",
+  fallbackMessage: "این بخش را بررسی کنید.",
+  spellingLabel: "غلط املایی",
+  grammarLabel: "دستور زبان",
+};
+
+// A Persian word may contain zero-width non-joiners between its parts.
+const WORD = "[\\p{L}\\p{M}\\u200c]";
+const PERSIAN = "[\\u0600-\\u06FF]";
+
+/** Narrow rules for mistakes the bundled engine does not report. Each rule
+ * matches a complete construction so ordinary text is never flagged. */
+export function persianRuleIssues(
+  text: string,
+  options: EngineOptions = {},
+): Issue[] {
+  if (options.categories?.correctness === false) return [];
+  const dictionary = new Set(
+    (options.dictionary ?? []).map((word) => word.toLocaleLowerCase("fa")),
+  );
+  const prose = proseMask(text);
+  const issues: Issue[] = [];
+  const add = (
+    ruleId: string,
+    offset: number,
+    original: string,
+    replacement: string,
+    message: string,
+    shortMessage: string,
+    kind: Issue["kind"],
+  ) => {
+    if (text.slice(offset, offset + original.length) !== original) return;
+    if (
+      issues.some(
+        (other) =>
+          offset < other.offset + other.length &&
+          offset + original.length > other.offset,
+      )
+    )
+      return;
+    issues.push({
+      id: `${ruleId}:${offset}:${original}`,
+      ruleId,
+      offset,
+      length: original.length,
+      original,
+      replacements: [replacement],
+      message,
+      shortMessage,
+      category: "correctness",
+      kind,
+    });
+  };
+  // "می خواهم" and "نمی خواهم": the continuous prefix joins its verb with a half-space.
+  for (const match of prose.matchAll(
+    new RegExp(`(?<!${WORD})(ن?می) +(${PERSIAN}+)`, "gu"),
+  ))
+    add(
+      "fa-zwnj-mi",
+      match.index!,
+      match[0],
+      `${match[1]}${ZWNJ}${normalizePersian(match[2])}`,
+      "پیشوند «می» با نیم‌فاصله به فعل می‌چسبد.",
+      "نیم‌فاصله",
+      "grammar",
+    );
+  // "کتاب ها", "بزرگ ترین": plural and superlative suffixes take a half-space.
+  for (const match of prose.matchAll(
+    new RegExp(
+      `(${PERSIAN}+) +(ها|های|هایی|هایم|هایت|هایش|هایمان|هایتان|هایشان|ترین)(?!${WORD})`,
+      "gu",
+    ),
+  )) {
+    if (match[1] === "می" || match[1] === "نمی") continue;
+    add(
+      "fa-zwnj-suffix",
+      match.index!,
+      match[0],
+      `${match[1]}${ZWNJ}${match[2]}`,
+      `پسوند «${match[2]}» با نیم‌فاصله به کلمه می‌چسبد.`,
+      "نیم‌فاصله",
+      "grammar",
+    );
+  }
+  // One issue per word that uses Arabic letters instead of Persian ones.
+  for (const match of prose.matchAll(
+    new RegExp(`${WORD}*[يىك]${WORD}*`, "gu"),
+  )) {
+    if (dictionary.has(match[0].toLocaleLowerCase("fa"))) continue;
+    add(
+      "fa-arabic-letters",
+      match.index!,
+      match[0],
+      normalizePersian(match[0]),
+      "در فارسی «ی» و «ک» فارسی به کار می‌رود، نه «ي» و «ك» عربی.",
+      "حروف عربی",
+      "spelling",
+    );
+  }
+  return issues.sort((a, b) => a.offset - b.offset);
+}
+
+/** Adapt engine matches; `extra` holds dictionary spelling issues. Local rules win
+ * over overlapping spelling or engine matches. */
+export function persianIssues(
+  text: string,
+  matches: any[],
+  options: EngineOptions = {},
+  extra: Issue[] = [],
+): Issue[] {
+  const rules = persianRuleIssues(text, options);
+  const seed = [
+    ...rules,
+    ...extra.filter(
+      (issue) =>
+        !rules.some(
+          (rule) =>
+            issue.offset < rule.offset + rule.length &&
+            issue.offset + issue.length > rule.offset,
+        ),
+    ),
+  ];
+  return ltIssues(text, matches, options, persianProfile, seed);
+}

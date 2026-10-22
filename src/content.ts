@@ -1,4 +1,3 @@
-import { feedbackLink } from "./support";
 import type { Issue, Category } from "./engine";
 import { textStatistics } from "./statistics";
 import {
@@ -781,7 +780,7 @@ function closePanel() {
 }
 function assistantFooter() {
   const foot = el("div", "assistant-footer");
-  foot.append(shortcutHelp(), feedbackLink());
+  foot.append(shortcutHelp());
   return foot;
 }
 function shortcutHelp() {
@@ -1080,6 +1079,9 @@ function dismiss(issue: Issue) {
   render();
   position();
 }
+function rightToLeft(editor: Element) {
+  return getComputedStyle(editor).direction === "rtl";
+}
 function issueRects(
   issue: Pick<Issue, "offset" | "length">,
   offset = issue.offset,
@@ -1141,6 +1143,8 @@ function position() {
       "letterSpacing",
       "wordSpacing",
       "textAlign",
+      "direction",
+      "unicodeBidi",
       "textIndent",
       "textTransform",
       "tabSize",
@@ -1155,6 +1159,9 @@ function position() {
       "borderStyle",
     ] as const)
       mirror.style[k] = cs[k];
+    // dir="auto" fields resolve their direction from the text; the mirror must
+    // lay out Persian right-to-left exactly like the field does.
+    mirror.dir = cs.direction;
     Object.assign(mirror.style, {
       boxSizing: "border-box",
       left: rect.left + "px",
@@ -1186,7 +1193,8 @@ function position() {
     // diagnoses (e.g. a lowercase first letter) to the whole word for hit testing.
     let start = issue.offset,
       end = issue.offset + issue.length;
-    const wordCharacter = /[\p{L}\p{M}\p{N}'’]/u;
+    // Persian compounds join their parts with a zero-width non-joiner.
+    const wordCharacter = /[\p{L}\p{M}\p{N}'’\u200c]/u;
     while (start > 0 && wordCharacter.test(session.text[start - 1])) start--;
     while (end < session.text.length && wordCharacter.test(session.text[end]))
       end++;
@@ -1232,7 +1240,10 @@ function position() {
       (r) => r.issueId === filtered()[selected].id,
     );
     if (target) {
-      panel.style.left = `${Math.max(12, Math.min(innerWidth - panel.offsetWidth - 12, target.left))}px`;
+      const anchor = rightToLeft(editor)
+        ? target.right - panel.offsetWidth
+        : target.left;
+      panel.style.left = `${Math.max(12, Math.min(innerWidth - panel.offsetWidth - 12, anchor))}px`;
       panel.style.top = `${Math.max(12, target.bottom + 8 + panel.offsetHeight < innerHeight ? target.bottom + 8 : target.top - panel.offsetHeight - 8)}px`;
     }
   }
@@ -1465,7 +1476,9 @@ function positionSelectionActions() {
   }
   const width = selectionActions.offsetWidth;
   const height = selectionActions.offsetHeight;
-  selectionActions.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, rect.left))}px`;
+  // Right-to-left text starts at the right edge of the selection.
+  const anchor = rightToLeft(session.editor) ? rect.right - width : rect.left;
+  selectionActions.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, anchor))}px`;
   selectionActions.style.top = `${Math.max(8, Math.min(innerHeight - height - 8, rect.top >= height + 12 ? rect.top - height - 8 : rect.bottom + 8))}px`;
 }
 function cancelRewrite(refresh = true) {

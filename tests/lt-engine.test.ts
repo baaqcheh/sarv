@@ -4,52 +4,44 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { createLtChecker } from "../src/lt-engine";
 
-test("German and Romanian remain usable after concurrent cold starts, including after a failed initialization", async () => {
-  const [wasmFile, germanPack, romanianPack] = await Promise.all([
+test("Persian remains usable after concurrent cold starts, including after a failed initialization", async () => {
+  const [wasmFile, persianPack, aff, dic] = await Promise.all([
     readFile("node_modules/lingotweaker-wasm/web/lt_wasm_bg.wasm"),
-    readFile("node_modules/lingotweaker-data-de/packs/de.pack.gz"),
-    readFile("node_modules/lingotweaker-data-ro/packs/ro.pack.gz"),
+    readFile("node_modules/lingotweaker-data-fa/packs/fa.pack.gz"),
+    readFile("node_modules/dictionary-fa/index.aff", "utf8"),
+    readFile("node_modules/dictionary-fa/index.dic", "utf8"),
   ]);
   const wasm = Uint8Array.from(wasmFile).buffer;
-  const dePack = gunzipSync(germanPack);
-  const roPack = gunzipSync(romanianPack);
-  const german = createLtChecker("de", async () => ({ wasm, pack: dePack }));
-  let romanianLoads = 0;
-  const romanian = createLtChecker("ro", async () => ({
-    wasm: romanianLoads++ === 0 ? new ArrayBuffer(0) : wasm,
-    pack: roPack,
+  const pack = gunzipSync(persianPack);
+  let loads = 0;
+  const persian = createLtChecker("fa", async () => ({
+    wasm: loads++ === 0 ? new ArrayBuffer(0) : wasm,
+    pack,
+    dictionary: { aff, dic },
   }));
-  const germanText = "Ich habe ein Fehler gemacht.";
-  const romanianText = "Aceasta este o propozitie gresita.";
+  const text = "😀 من دیروز به بازارر رفتم. چطوری ?";
 
-  await assert.rejects(romanian.check(romanianText), WebAssembly.CompileError);
-
-  // Both packs are ready before starting, so file/decompression timing cannot
-  // accidentally serialize initialization and hide the shared-runtime race.
-  await Promise.all([german.check(germanText), romanian.check(romanianText)]);
-
-  // First requests can succeed even when a second initialization invalidates
-  // an engine's pointers. Reuse both engines to expose that corruption.
+  await assert.rejects(persian.check(text), WebAssembly.CompileError);
   for (let repeat = 0; repeat < 3; repeat++) {
-    const [de, ro] = await Promise.all([
-      german.check(germanText),
-      romanian.check(romanianText),
-    ]);
-    assert(
-      de.some(
-        (issue) =>
-          issue.original === "ein Fehler" &&
-          issue.replacements[0] === "einen Fehler",
-      ),
-      JSON.stringify(de),
-    );
-    assert(
-      ro.some(
-        (issue) =>
-          issue.original === "propozitie" &&
-          issue.replacements[0] === "propoziție",
-      ),
-      JSON.stringify(ro),
-    );
+    const issues = await persian.check(text);
+    const spelling = issues.find((issue) => issue.original === "بازارر");
+    assert(spelling, JSON.stringify(issues));
+    assert.equal(spelling.replacements[0], "بازار");
+    assert.equal(text.slice(spelling.offset, spelling.offset + 6), "بازارر");
+    // The engine's own rules still run, with UTF-8 spans converted to UTF-16.
+    const mark = issues.find((issue) => issue.replacements.includes("؟"));
+    assert(mark, JSON.stringify(issues));
+    assert.equal(text.slice(mark.offset, mark.offset + mark.length), "?");
   }
+  // Arabic letters are reported once, by Vira's rule, not as a misspelling.
+  const arabic = await persian.check("اين كتاب خيلي خوب است");
+  assert.deepEqual(
+    arabic.map((issue) => [issue.ruleId, issue.original, issue.replacements[0]]),
+    [
+      ["fa-arabic-letters", "اين", "این"],
+      ["fa-arabic-letters", "كتاب", "کتاب"],
+      ["fa-arabic-letters", "خيلي", "خیلی"],
+    ],
+  );
+  assert.deepEqual(await persian.check("این کتاب خیلی خوب است."), []);
 });

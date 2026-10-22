@@ -2,18 +2,26 @@ import { readFile, writeFile, mkdir, cp } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 
-// Pinned, unmodified LingoTweaker assets (the file keeps its name for
-// compatibility; it prepares every language the engine checks).
-// Checking never downloads code or language data.
+// Pinned, unmodified LingoTweaker assets and Hunspell dictionaries for every
+// language the engine checks. Checking never downloads code or language data.
 const languages = [
-  { code: "de", name: "German", pack: "german", licenses: "german-data" },
-  { code: "ro", name: "Romanian", pack: "romanian", licenses: "romanian-data" },
+  { code: "fa", name: "Persian", pack: "persian", licenses: "persian-data" },
 ];
 
-await cp(
-  "node_modules/lingotweaker-wasm/web/lt_wasm_bg.wasm",
-  "dist/german.wasm",
-);
+await cp("node_modules/lingotweaker-wasm/web/lt_wasm_bg.wasm", "dist/lt.wasm");
+
+for (const { code } of languages) {
+  // Loaded by the grammar worker as plain files, not bundled into scripts.
+  for (const file of ["index.aff", "index.dic"])
+    await cp(
+      `node_modules/dictionary-${code}/${file}`,
+      `dist/${code}.${file.split(".")[1]}`,
+    );
+  await cp(
+    `node_modules/dictionary-${code}/license`,
+    `dist/licenses/dictionary-${code}.txt`,
+  );
+}
 
 for (const { code, name, pack: packName, licenses } of languages) {
   const packageRoot = `node_modules/lingotweaker-data-${code}`;

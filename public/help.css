@@ -157,11 +157,6 @@
   border-left: 1px solid var(--line);
   padding-left: 22px;
 }
-.help-aside .feedback-link {
-  display: inline-block;
-  font-size: 12px;
-  margin-top: 8px;
-}
 .help-troubleshooting {
   padding: 24px 0;
   border-top: 1px solid var(--line);

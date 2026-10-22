@@ -1,16 +1,17 @@
-import { eld } from "eld/extrasmall";
 import { proseMask } from "./prose";
-export type WritingLanguage = "en" | "de" | "ro";
+export type WritingLanguage = "en" | "fa";
 export type LanguageMode = "auto" | WritingLanguage;
-const detector = eld.newInstance();
-detector.setLanguageSubset(["en", "de", "ro"]);
-/** Local character n-grams; no provider request on typing. */
+const arabicScript = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/gu;
+const latinScript = /[A-Za-zÀ-ɏ]/gu;
+/** Script majority, locally. English and Persian never share an alphabet, so
+ * counting letters is more reliable than n-grams on short or mixed text. */
 export function detectLanguage(
   text: string,
   mode: LanguageMode = "auto",
 ): WritingLanguage {
-  if (mode === "de" || mode === "en" || mode === "ro") return mode;
-  const result = detector.detect(proseMask(text).slice(0, 6000));
-  const language = result.language;
-  return language === "de" || language === "ro" ? language : "en";
+  if (mode === "en" || mode === "fa") return mode;
+  const prose = proseMask(text).slice(0, 6000);
+  const persian = prose.match(arabicScript)?.length ?? 0;
+  const latin = prose.match(latinScript)?.length ?? 0;
+  return persian > latin ? "fa" : "en";
 }

@@ -8,7 +8,7 @@ import { startServer } from "../scripts/serve.mjs";
 import { openAssistant } from "./ui-helpers.mjs";
 
 // No helper installation, no Java/LanguageTool, no user account or AI calls.
-const profile = await mkdtemp(path.join(tmpdir(), "grammai-zero-install-"));
+const profile = await mkdtemp(path.join(tmpdir(), "vira-zero-install-"));
 const server = await startServer(0);
 const extension = path.resolve(process.env.GRAMMAI_EXTENSION_PATH || "dist");
 const browser = process.env.QUILL_BROWSER === "helium" ? "helium" : "chromium";
@@ -85,7 +85,7 @@ try {
   // Browser is now offline and all HTTP requests, including loopback, count.
   const initialRequests = requests.length;
   await context.setOffline(true);
-  const update = async (text, language = "de") => {
+  const update = async (text, language = "fa") => {
     const before = (await state())?.version ?? 0;
     const start = performance.now();
     await editor.fill(text);
@@ -108,101 +108,91 @@ try {
     });
     return s;
   };
-  let s = await update("Das ist ein Tesst. Ich habe ein Fehler gemacht.");
+  const ZWNJ = "\u200c";
+  let s = await update("من دیروز به بازارر رفتم و کتاب ها را خریدم.", "fa");
   assert(
     s.issues.some(
-      (i) => i.original === "Tesst" && i.replacements[0] === "Test",
+      (i) => i.original === "بازارر" && i.replacements[0] === "بازار",
     ),
     JSON.stringify(s),
   );
   assert(
     s.issues.some(
       (i) =>
-        i.original === "ein Fehler" && i.replacements[0] === "einen Fehler",
+        i.original === "کتاب ها" && i.replacements[0] === `کتاب${ZWNJ}ها`,
     ),
     JSON.stringify(s),
   );
   assert(await worker.evaluate(() => chrome.offscreen.hasDocument()));
   pass(
-    "German spelling and grammar initialize offline from packaged assets, with no native software",
+    "Persian spelling and half-space rules initialize offline from packaged assets, with no native software",
   );
+  // Highlights in a right-to-left field sit on the words, starting at the right edge.
+  await editor.evaluate((node) => (node.dir = "rtl"));
+  s = await update("بازارر خوب است.", "fa");
   await openAssistant(page, editor, q);
-  const issue = s.issues.find((i) => i.original === "Tesst");
-  await q
-    .getByRole("button", {
-      name: `${issue.shortMessage}: ${issue.original}`,
-      exact: true,
-    })
-    .click();
+  const issue = s.issues.find((i) => i.original === "بازارر");
+  const underline = q.getByRole("button", {
+    name: `${issue.shortMessage}: ${issue.original}`,
+    exact: true,
+  });
+  await expect(underline).toBeVisible();
+  const [line, field] = await Promise.all([
+    underline.boundingBox(),
+    editor.boundingBox(),
+  ]);
+  assert(
+    field.x + field.width - (line.x + line.width) < 40,
+    JSON.stringify({ line, field }),
+  );
+  await underline.click();
   await q
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert((await editor.inputValue()).includes("ein Test."));
+  assert.equal(await editor.inputValue(), "بازار خوب است.");
   await q
     .getByRole("button", { name: "Undo last correction", exact: true })
     .click();
-  assert((await editor.inputValue()).includes("ein Tesst."));
+  assert.equal(await editor.inputValue(), "بازارر خوب است.");
   await editor.focus();
-  const beforeDeletion = await editor.inputValue();
   await page.keyboard.press("End");
   await page.keyboard.press("Backspace");
-  assert.equal((await editor.inputValue()).length, beforeDeletion.length - 1);
+  assert.equal(await editor.inputValue(), "بازارر خوب است");
   pass(
-    "bundled German corrections replace the exact editor span and editing remains available",
+    "right-to-left highlights align with Persian words, corrections replace the exact span and Undo works",
   );
-  s = await update("Ist das wirklich war? Ich hoffe das du morgen kommst.");
-  assert(
-    s.issues.some((i) => i.original === "war" && i.replacements[0] === "wahr"),
+  await editor.evaluate((node) => (node.dir = ""));
+  s = await update("اين كتاب خيلي خوب است ?", "fa");
+  assert.deepEqual(
+    s.issues
+      .filter((i) => i.ruleId === "fa-arabic-letters")
+      .map((i) => i.replacements[0]),
+    ["این", "کتاب", "خیلی"],
   );
-  assert(s.issues.some((i) => i.replacements[0] === "hoffe, dass"));
-  assert(!s.issues.some((i) => i.replacements.some((r) => r.includes("Ist,"))));
-  pass(
-    "contextual war/wahr and das/dass corrections survive the engine migration without false commas",
-  );
-  s = await update("Grüße 🌿. Ich habe ein Fehler gemacht.");
+  assert(s.issues.some((i) => i.replacements.includes("؟")), JSON.stringify(s));
+  pass("Arabic letters and Latin punctuation in Persian text are corrected");
+  s = await update("😀 من می خواهم بروم.", "fa");
   assert.equal(
-    s.issues.find((i) => i.original === "ein Fehler").offset,
-    "Grüße 🌿. Ich habe ".length,
+    s.issues.find((i) => i.ruleId === "fa-zwnj-mi").offset,
+    "😀 من ".length,
   );
-  pass("actual browser grammar ranges remain exact after umlauts and emoji");
+  pass("actual browser ranges remain exact after emoji in Persian text");
   assert.deepEqual(
-    (await update("Wir treffen uns morgen in Berlin.")).issues,
+    (await update(`ما فردا در تهران همدیگر را می${ZWNJ}بینیم.`, "fa")).issues,
     [],
   );
   s = await update("We need neseccary changes.", "en");
   assert(s.issues.some((i) => i.original === "neseccary"));
   pass(
-    "switching language clears stale German issues and restores English checking",
-  );
-  s = await update("Am mers la şcoală și am scris o propozitie.", "ro");
-  assert(
-    s.issues.some(
-      (i) => i.original === "şcoală" && i.replacements[0] === "școală",
-    ),
-    JSON.stringify(s),
-  );
-  assert(
-    s.issues.some(
-      (i) => i.original === "propozitie" && i.replacements[0] === "propoziție",
-    ),
-    JSON.stringify(s),
-  );
-  assert.deepEqual(
-    (await update("Aceasta este o propoziție corectă.", "ro")).issues,
-    [],
-  );
-  s = await update("We need neseccary changes.", "en");
-  assert(s.issues.some((i) => i.original === "neseccary"));
-  pass(
-    "Romanian diacritics and legacy cedilla corrections initialize offline and coexist with German and English",
+    "switching language clears stale Persian issues and restores English checking",
   );
   await options.evaluate(async () => {
     const { settings } = await chrome.storage.local.get("settings");
     await chrome.storage.local.set({
-      settings: { ...settings, dictionary: ["Beispil"] },
+      settings: { ...settings, dictionary: ["بازارر"] },
     });
   });
-  assert.deepEqual((await update("Das ist ein Beispil.")).issues, []);
+  assert.deepEqual((await update("بازارر خوب است.", "fa")).issues, []);
   pass("the bundled checker honors the user's personal dictionary");
   await options.evaluate(async () => {
     const { settings } = await chrome.storage.local.get("settings");
@@ -216,19 +206,15 @@ try {
     Promise.all([
       chrome.runtime.sendMessage({
         type: "CHECK_TEXT",
-        text: "Das ist ein Beispil.",
+        text: "بازارر خوب است.",
       }),
       chrome.runtime.sendMessage({
         type: "CHECK_TEXT",
-        text: "Ich habe ein Fehler gemacht.",
+        text: "او نمی داند.",
       }),
       chrome.runtime.sendMessage({
         type: "CHECK_TEXT",
         text: "This is definately helpful.",
-      }),
-      chrome.runtime.sendMessage({
-        type: "CHECK_TEXT",
-        text: "Aceasta este o propozitie gresita.",
       }),
     ]),
   );
@@ -236,14 +222,13 @@ try {
     concurrent.every((r) => r.ok),
     JSON.stringify(concurrent),
   );
-  assert(concurrent[0].issues.some((i) => i.replacements[0] === "Beispiel"));
+  assert(concurrent[0].issues.some((i) => i.replacements[0] === "بازار"));
   assert(
-    concurrent[1].issues.some((i) => i.replacements[0] === "einen Fehler"),
+    concurrent[1].issues.some((i) => i.replacements[0] === `نمی${ZWNJ}داند`),
   );
   assert(concurrent[2].issues.some((i) => i.replacements[0] === "definitely"));
-  assert(concurrent[3].issues.some((i) => i.replacements[0] === "propoziție"));
   pass(
-    "offscreen restart and concurrent English/German/Romanian checks work without duplicate initialization",
+    "offscreen restart and concurrent English/Persian checks work without duplicate initialization",
   );
   const help = await context.newPage();
   await help.goto(`chrome-extension://${id}/help.html`);

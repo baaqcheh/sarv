@@ -1,16 +1,14 @@
-// Worker for every language checked by the bundled LingoTweaker engine (the
-// file name is kept for the Store package). Each language loads its own data
-// pack on first use; the WebAssembly binary is shared.
+// Worker for every language checked by the bundled LingoTweaker engine. Each
+// language loads its own data pack and dictionary on first use; the
+// WebAssembly binary is shared.
 import { createLtChecker, type LtLanguage } from "./lt-engine";
 
-const packs: Record<LtLanguage, string> = {
-  de: "german.pack.gz",
-  ro: "romanian.pack.gz",
-};
+const packs: Record<LtLanguage, string> = { fa: "persian.pack.gz" };
+const dictionaries: Record<LtLanguage, string> = { fa: "fa" };
 
 let wasm: Promise<ArrayBuffer> | undefined;
 function loadWasm() {
-  return (wasm ??= fetch("german.wasm")
+  return (wasm ??= fetch("lt.wasm")
     .then((response) => {
       if (!response.ok) throw new Error("Missing packaged grammar assets.");
       return response.arrayBuffer();
@@ -19,6 +17,20 @@ function loadWasm() {
       wasm = undefined;
       throw error;
     }));
+}
+
+async function loadText(file: string) {
+  const response = await fetch(file);
+  if (!response.ok) throw new Error("Missing packaged dictionary.");
+  return response.text();
+}
+
+async function loadDictionary(language: LtLanguage) {
+  const [aff, dic] = await Promise.all([
+    loadText(`${dictionaries[language]}.aff`),
+    loadText(`${dictionaries[language]}.dic`),
+  ]);
+  return { aff, dic };
 }
 
 async function loadPack(language: LtLanguage) {
@@ -42,11 +54,12 @@ function checkerFor(language: LtLanguage) {
   let checker = checkers.get(language);
   if (!checker) {
     checker = createLtChecker(language, async () => {
-      const [wasmBytes, pack] = await Promise.all([
+      const [wasmBytes, pack, dictionary] = await Promise.all([
         loadWasm(),
         loadPack(language),
+        loadDictionary(language),
       ]);
-      return { wasm: wasmBytes, pack };
+      return { wasm: wasmBytes, pack, dictionary };
     });
     checkers.set(language, checker);
   }
@@ -57,7 +70,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (typeof data.text !== "string" || data.text.length > 20000)
       throw new Error("Invalid draft length.");
-    if (data.language !== "de" && data.language !== "ro")
+    if (data.language !== "fa")
       throw new Error("Unsupported language.");
     const issues = await checkerFor(data.language).check(
       data.text,
@@ -68,7 +81,7 @@ self.onmessage = async ({ data }) => {
     self.postMessage({
       id: data.id,
       ok: false,
-      error: "Local checking could not start. Reload grammai and try again.",
+      error: "Local checking could not start. Reload Vira and try again.",
     });
   }
 };

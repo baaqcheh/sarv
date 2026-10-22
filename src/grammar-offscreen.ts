@@ -24,7 +24,7 @@ function stop() {
 }
 function getWorker() {
   if (worker) return worker;
-  worker = new Worker("german-worker.js");
+  worker = new Worker("grammar-worker.js");
   worker.onmessage = ({ data }) => {
     const request = pending.get(data.id);
     if (!request) return;
@@ -45,7 +45,7 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
   if (
     typeof message.text !== "string" ||
     message.text.length > 20000 ||
-    (message.language !== "de" && message.language !== "ro")
+    message.language !== "fa"
   ) {
     respond(failure);
     return;

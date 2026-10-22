@@ -1,4 +1,3 @@
-import { feedbackLink } from "./support";
 import { initializePageTheme } from "./theme";
 import {
   el,
@@ -294,4 +293,3 @@ void load();
 
 void initializePageTheme({ toggle: false });
 
-document.querySelector("#feedback-link")!.append(feedbackLink());

@@ -24,7 +24,6 @@
     "test:draft": "node tests/draft-editor.mjs",
     "test:ux": "node tests/grammai-ux.mjs",
     "test:onboarding": "node tests/onboarding.mjs",
-    "test:feedback": "node tests/feedback.mjs",
     "test:zero-install": "node tests/zero-install.mjs",
     "package:store": "npm run build && node scripts/package-store.mjs",
     "package:source": "node scripts/package-source.mjs"
@@ -46,10 +45,9 @@
   "dependencies": {
     "dictionary-en": "^4.0.0",
     "dictionary-en-gb": "^3.0.0",
-    "eld": "2.1.0",
+    "dictionary-fa": "2.0.0",
     "harper.js": "2.13.0",
-    "lingotweaker-data-de": "0.2.8",
-    "lingotweaker-data-ro": "0.2.8",
+    "lingotweaker-data-fa": "0.2.8",
     "lingotweaker-wasm": "0.2.8",
     "nspell": "^2.1.5"
   },

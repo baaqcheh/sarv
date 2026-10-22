@@ -2,7 +2,7 @@ import type { EngineOptions } from "./engine";
 import type { LtLanguage } from "./lt-engine";
 
 let creating: Promise<void> | undefined;
-/** Check German or Romanian text with the bundled engine in the offscreen worker. */
+/** Check Persian text with the bundled engine in the offscreen worker. */
 export async function checkLocal(
   language: LtLanguage,
   text: string,
@@ -14,7 +14,7 @@ export async function checkLocal(
         url: "grammar-offscreen.html",
         reasons: [chrome.offscreen.Reason.WORKERS],
         justification:
-          "Run the bundled German and Romanian grammar checkers locally in a worker without blocking writing.",
+          "Run the bundled Persian grammar and spelling checker locally in a worker without blocking writing.",
       });
   })().finally(() => {
     creating = undefined;

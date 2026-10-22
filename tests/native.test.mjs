@@ -430,23 +430,6 @@ test("translation validates explicit targets and pins economical models per prov
   }
 });
 
-test("local German operations reject malformed checks before any external command", () => {
-  for (const request of [
-    { operation: "check", text: "Hallo", language: "en" },
-    { operation: "check", text: "x".repeat(20001), language: "de-DE" },
-    { operation: "check", text: {}, language: "de-DE" },
-  ])
-    assert.throws(() => validateRequest(request));
-  assert.deepEqual(
-    validateRequest({
-      operation: "check",
-      text: "Grüße 🌿",
-      language: "de-DE",
-    }),
-    { operation: "check", text: "Grüße 🌿", language: "de-DE" },
-  );
-});
-
 test("custom prompts are bounded editing instructions and reach the provider separately from source", async () => {
   const base = {
     operation: "rewrite",

@@ -204,10 +204,9 @@ export function translationPane(
   const select = el("select", "rewrite-style");
   select.setAttribute("aria-label", "Translation language");
   for (const [value, text] of [
-    ["translate-auto", "Automatic · to or from English"],
+    ["translate-auto", "Automatic · English ⇄ فارسی"],
     ["translate-en", "English"],
-    ["translate-de", "Deutsch"],
-    ["translate-ro", "Română"],
+    ["translate-fa", "فارسی"],
   ]) {
     const option = el("option", "", text);
     option.value = value;

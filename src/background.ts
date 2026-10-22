@@ -15,16 +15,11 @@ const checker = createLiveChecker(
     "slim",
   ),
 );
-/** Automatic translation goes to English, or from English to the chosen partner language. */
-function translationTarget(
-  style: RewriteStyle,
-  text: string,
-  partner: WritingLanguage,
-): WritingLanguage {
+/** Automatic translation turns English into Persian and Persian into English. */
+function translationTarget(style: RewriteStyle, text: string): WritingLanguage {
   if (style === "translate-en") return "en";
-  if (style === "translate-de") return "de";
-  if (style === "translate-ro") return "ro";
-  return detectLanguage(text) === "en" ? partner : "en";
+  if (style === "translate-fa") return "fa";
+  return detectLanguage(text) === "en" ? "fa" : "en";
 }
 const snapshots = new Map<number, Snapshot>();
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
@@ -94,11 +89,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
             model: isTranslation(message.style) ? "" : settings.aiModel,
             ...(isTranslation(message.style)
               ? {
-                  targetLanguage: translationTarget(
-                    message.style,
-                    message.text,
-                    settings.translatePartner,
-                  ),
+                  targetLanguage: translationTarget(message.style, message.text),
                 }
               : {}),
           },
@@ -168,12 +159,6 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
           error: "Select a text field on this page first.",
         }),
       );
-    return true;
-  } else if (message.type === "OPEN_FEEDBACK") {
-    chrome.tabs
-      .create({ url: chrome.runtime.getURL("feedback.html") })
-      .then(() => respond({ ok: true }))
-      .catch(() => respond({ ok: false }));
     return true;
   } else if (message.type === "OPEN_HELP") {
     const topic = message.topic === "german" ? "german" : "ai";

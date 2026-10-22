@@ -1,14 +1,18 @@
 import init, { LtEngine } from "lingotweaker-wasm";
 import type { EngineOptions, Issue } from "./engine";
-import { germanIssues } from "./german";
 import { proseMask } from "./prose";
-import { normalizeRomanian, romanianIssues } from "./romanian";
+import { normalizePersian, persianIssues } from "./persian";
+import {
+  createPersianSpeller,
+  persianSpellingIssues,
+  type PersianDictionary,
+} from "./persian-spelling";
 
 /** Languages checked by the bundled LingoTweaker engine; English uses Harper. */
-export type LtLanguage = "de" | "ro";
+export type LtLanguage = "fa";
 
-const locales: Record<LtLanguage, string> = { de: "de-DE", ro: "ro-RO" };
-const names: Record<LtLanguage, string> = { de: "German", ro: "Romanian" };
+const locales: Record<LtLanguage, string> = { fa: "fa-IR" };
+const names: Record<LtLanguage, string> = { fa: "Persian" };
 
 let initializing: ReturnType<typeof init> | undefined;
 function initializeWasm(wasm: ArrayBuffer) {
@@ -50,12 +54,22 @@ export function ltByteMatches(text: string, matches: any[]): any[] {
 
 export function createLtChecker(
   language: LtLanguage,
-  loadAssets: () => Promise<{ wasm: ArrayBuffer; pack: Uint8Array }>,
+  loadAssets: () => Promise<{
+    wasm: ArrayBuffer;
+    pack: Uint8Array;
+    /** The engine's Persian rules have no spelling; Hunspell supplies it. */
+    dictionary?: PersianDictionary;
+  }>,
 ) {
-  let loading: Promise<LtEngine> | undefined;
+  let loading:
+    | Promise<{
+        instance: LtEngine;
+        speller?: ReturnType<typeof createPersianSpeller>;
+      }>
+    | undefined;
   const engine = () =>
     (loading ??= (async () => {
-      const { wasm, pack } = await loadAssets();
+      const { wasm, pack, dictionary } = await loadAssets();
       await initializeWasm(wasm);
       const instance = new LtEngine(
         locales[language],
@@ -72,7 +86,10 @@ export function createLtChecker(
           `${names[language]} grammar rules could not be loaded.`,
         );
       }
-      return instance;
+      return {
+        instance,
+        speller: dictionary && createPersianSpeller(dictionary),
+      };
     })().catch((error) => {
       loading = undefined;
       throw error;
@@ -80,18 +97,21 @@ export function createLtChecker(
   return {
     async check(text: string, options: EngineOptions = {}): Promise<Issue[]> {
       if (!text.trim()) return [];
-      const instance = await engine();
+      const { instance, speller } = await engine();
       const prose = proseMask(text);
-      // Legacy cedilla letters are reported by grammai itself (see romanian.ts);
-      // the engine sees the standard letters so it does not call them typos.
-      const input = language === "ro" ? normalizeRomanian(prose) : prose;
+      // Arabic yeh/kaf are reported by Vira itself (see persian.ts); the engine
+      // and dictionary see the Persian letters so they do not call them typos.
+      const input = normalizePersian(prose);
       const result = JSON.parse(instance.check_matches_json(input));
       if (!Array.isArray(result.matches))
         throw new Error("Invalid grammar result.");
       const matches = ltByteMatches(input, result.matches);
-      return language === "ro"
-        ? romanianIssues(text, matches, options)
-        : germanIssues(text, matches, options);
+      return persianIssues(
+        text,
+        matches,
+        options,
+        speller ? persianSpellingIssues(text, speller, options) : [],
+      );
     },
   };
 }
