@@ -236,13 +236,35 @@ function regions(wrong: string, correct: string): Region[] {
   return out;
 }
 
-async function sentences() {
+type Row = string[]; // [register, type, wrong, correct]
+async function ownSentences(): Promise<Row[]> {
   const raw = await readFile("bench/sentences.tsv", "utf8");
-  const rows = raw
+  return raw
     .split("\n")
     .filter((line) => line.trim() && !line.startsWith("#"))
     .map((line) => line.split("\t"))
-    .filter((cols) => cols[0] === args.split && cols.length >= 6);
+    .filter((cols) => cols[0] === args.split && cols.length >= 6)
+    .map(([, register, type, , wrong, correct]) => [
+      register,
+      type,
+      wrong,
+      correct,
+    ]);
+}
+async function perspell(): Promise<Row[] | null> {
+  try {
+    return (await readFile("bench/data/perspell.tsv", "utf8"))
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => line.split("\t"))
+      .map(([type, wrong, correct]) => ["auto", type, wrong, correct]);
+  } catch {
+    return null;
+  }
+}
+
+async function sentences(name: string, rows: Row[] | null) {
+  if (!rows) return null;
   const total = {
     edits: 0,
     caught: 0,
@@ -257,7 +279,7 @@ async function sentences() {
     { edits: number; caught: number; top1: number }
   > = {};
   const report: string[] = [];
-  for (const [, register, type, , wrong, correct] of rows) {
+  for (const [register, type, wrong, correct] of rows) {
     const reg = (
       ["formal", "casual", "auto"].includes(register) ? register : "auto"
     ) as Register;
@@ -307,7 +329,7 @@ async function sentences() {
     if (notes.length) report.push(`${wrong}\n    ${notes.join("\n    ")}`);
   }
   return {
-    split: args.split,
+    name,
     sentences: rows.length,
     edits: total.edits,
     precision: pct(total.onTarget, total.issues),
@@ -412,23 +434,34 @@ const result = {
   checker: args.baseline ? "hunspell" : path.resolve(args.src),
   date: new Date().toISOString(),
   faspell: await faspell(),
-  sentences: await sentences(),
+  sentences: await sentences(
+    `your sentences (${args.split})`,
+    await ownSentences(),
+  ),
+  perspell: await sentences("PerSpellData", await perspell()),
   clean: await cleanText(),
 };
 await mkdir("bench/results", { recursive: true });
 await writeFile(`bench/results/${label}.json`, JSON.stringify(result, null, 2));
 
 const f = result.faspell,
-  s = result.sentences,
   c = result.clean;
 console.log(`\n${label}`);
 if (f)
   console.log(
     `  FAspell (${f.cases} misspelled words): caught ${f.recall}%, right first fix ${f.top1}%, in top 3 ${f.top3}%; correct words flagged ${f.correctWordsFlagged}%`,
   );
-console.log(
-  `  Sentences (${s.split}, ${s.sentences} sentences, ${s.edits} mistakes): precision ${s.precision}%, caught ${s.recall}%, right first fix ${s.top1}%, in top 3 ${s.top3}%; flags on corrected versions ${s.flagsOnCorrectVersions}`,
-);
+for (const s of [result.sentences, result.perspell]) {
+  if (!s) continue;
+  console.log(
+    `  ${s.name} (${s.sentences} sentences, ${s.edits} mistakes): precision ${s.precision}%, caught ${s.recall}%, right first fix ${s.top1}%, in top 3 ${s.top3}%; flags on corrected versions ${s.flagsOnCorrectVersions}`,
+  );
+  if (s.name === "PerSpellData")
+    for (const [type, t] of Object.entries(s.byType))
+      console.log(
+        `    ${type}: caught ${t.recall}%, right first fix ${t.top1}% (${t.edits})`,
+      );
+}
 console.log(
   `  Correct text (${c.words} words): ${c.per1000} false alarms per 1,000 words; ${c.msPer1000Words} ms per 1,000 words`,
 );
@@ -437,6 +470,8 @@ for (const [name, value] of Object.entries(c.sources) as [
   { per1000: number; words: number },
 ][])
   console.log(`    ${name}: ${value.per1000} per 1,000 (${value.words} words)`);
-if (!args.quiet && s.report.length)
-  console.log(`\n  Sentence details:\n  ${s.report.join("\n  ")}`);
+if (!args.quiet && result.sentences?.report.length)
+  console.log(
+    `\n  Sentence details:\n  ${result.sentences.report.join("\n  ")}`,
+  );
 console.log(`\n  Full results: bench/results/${label}.json`);

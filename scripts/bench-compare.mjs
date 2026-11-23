@@ -53,6 +53,9 @@ for (const label of labels) {
     "sentences precision %": r.sentences.precision,
     "sentences caught %": r.sentences.recall,
     "sentences right fix %": r.sentences.top1,
+    "PerSpell precision %": r.perspell?.precision,
+    "PerSpell caught %": r.perspell?.recall,
+    "PerSpell right fix %": r.perspell?.top1,
     "false alarms /1k words": r.clean.per1000,
     "ms /1k words": r.clean.msPer1000Words,
   });
