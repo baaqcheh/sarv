@@ -12,3 +12,15 @@ export async function translateFromPanel(assistant) {
     .getByRole("button", { name: "Translate", exact: true })
     .click();
 }
+/**
+ * Vira's interface is Persian. Tests that find controls by their English
+ * names switch on the hidden English interface first, before any page loads.
+ */
+export async function useEnglishInterface(worker) {
+  await worker.evaluate(async () => {
+    const { settings = {} } = await chrome.storage.local.get("settings");
+    await chrome.storage.local.set({
+      settings: { ...settings, uiLanguage: "en" },
+    });
+  });
+}

@@ -1,5 +1,5 @@
 import type { Category, Issue } from "./engine";
-import type { LanguageMode, WritingLanguage } from "./language";
+import type { WritingLanguage } from "./language";
 import { t, type UiLanguagePreference } from "./i18n";
 import type { ApiProviderId } from "./ai-providers";
 export interface CustomPrompt {
@@ -13,11 +13,9 @@ export interface Settings {
   enabled: boolean;
   disabledSites: string[];
   dictionary: string[];
-  dialect: "en-US" | "en-GB";
-  languageMode: LanguageMode;
   /** Formal or colloquial Persian; auto follows each text's own register. */
   persianRegister: "auto" | "formal" | "casual";
-  /** Language of Vira's own interface; auto follows the browser. */
+  /** Vira's interface is Persian; "en" is a hidden setting for tests. */
   uiLanguage: UiLanguagePreference;
   categories: Record<Category, boolean>;
   /** CLIs through the local helper, or an API with the user's own key. */
@@ -39,8 +37,6 @@ export const DEFAULT_SETTINGS: Settings = {
   aiBaseUrls: {},
   disabledSites: [],
   dictionary: [],
-  dialect: "en-US",
-  languageMode: "auto",
   persianRegister: "auto",
   uiLanguage: "auto",
   categories: {
@@ -74,6 +70,9 @@ export type RewriteStyle =
   | "improve"
   | "concise"
   | "formal"
+  | "colloquial"
+  | "polite"
+  | "official"
   | "friendly"
   | "fix"
   | "translate-auto"

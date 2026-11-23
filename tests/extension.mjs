@@ -46,7 +46,7 @@ try {
       (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id,
   );
   const draft = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   await draft.click();
@@ -118,7 +118,7 @@ try {
     .click();
   await page.getByText("Try a rich text editor, too").click();
   const rich = page.getByRole("textbox", {
-    name: "Rich text editor",
+    name: "ویرایشگر متن غنی",
     exact: true,
   });
   await rich.click();
@@ -214,7 +214,7 @@ try {
   const room = await context.newPage();
   await room.goto(`chrome-extension://${id}/demo.html`);
   await room
-    .getByRole("textbox", { name: "Writing editor", exact: true })
+    .getByRole("textbox", { name: "ویرایشگر نوشتن", exact: true })
     .click();
   await room
     .locator("vira-assistant .underline")

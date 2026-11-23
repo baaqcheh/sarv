@@ -32,7 +32,7 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   if (browser === "helium") await page.waitForTimeout(2500);
   const draft = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   const q = page.locator("vira-assistant");

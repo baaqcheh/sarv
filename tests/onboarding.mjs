@@ -68,7 +68,7 @@ try {
   if (browser === "helium") await page.waitForTimeout(2000);
   await page.bringToFront();
   const editor = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   const q = page.locator("vira-assistant");

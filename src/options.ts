@@ -3,7 +3,7 @@ import { initializePageTheme } from "./theme";
 import { promptManager } from "./prompt-manager";
 import { rewriteStyles } from "./rewrite-ui";
 import { getSettings, updateSettings, type Settings } from "./shared";
-import { t, uiLanguage as currentUiLanguage, type MessageKey } from "./i18n";
+import { t, type MessageKey } from "./i18n";
 import {
   PROVIDERS,
   isApiProvider,
@@ -17,12 +17,8 @@ import { providerErrorMessage } from "./provider-errors";
 
 type Category = keyof Settings["categories"];
 const enabled = document.querySelector<HTMLInputElement>("#enabled")!;
-const dialect = document.querySelector<HTMLSelectElement>("#dialect")!;
-const uiLanguage = document.querySelector<HTMLSelectElement>("#ui-language")!;
 const persianRegister =
   document.querySelector<HTMLSelectElement>("#persian-register")!;
-const languageMode =
-  document.querySelector<HTMLSelectElement>("#language-mode")!;
 const aiProvider = document.querySelector<HTMLSelectElement>("#ai-provider")!;
 const aiModel = document.querySelector<HTMLInputElement>("#ai-model")!;
 const aiTest = document.querySelector<HTMLButtonElement>("#ai-test")!;
@@ -165,14 +161,7 @@ function render(): void {
   document.querySelector<HTMLSelectElement>("#appearance")!.value =
     settings.theme;
   enabled.checked = settings.enabled;
-  dialect.value = settings.dialect;
-  languageMode.value = settings.languageMode;
   persianRegister.value = settings.persianRegister;
-  uiLanguage.value = settings.uiLanguage;
-  // Choosing Persian as the writing language is easy to mistake for switching
-  // Vira's own language; offer that switch right where it happens.
-  document.querySelector<HTMLElement>("#ui-language-hint")!.hidden =
-    settings.languageMode !== "fa" || currentUiLanguage() === "fa";
   aiProvider.value = settings.aiProvider;
   renderAi();
   for (const toggle of categoryToggles)
@@ -236,22 +225,10 @@ function render(): void {
 }
 
 enabled.addEventListener("change", () => save({ enabled: enabled.checked }));
-dialect.addEventListener("change", () =>
-  save({ dialect: dialect.value as Settings["dialect"] }),
-);
-uiLanguage.addEventListener("change", () =>
-  save({ uiLanguage: uiLanguage.value as Settings["uiLanguage"] }),
-);
 persianRegister.addEventListener("change", () =>
   save({
     persianRegister: persianRegister.value as Settings["persianRegister"],
   }),
-);
-document
-  .querySelector<HTMLButtonElement>("#ui-language-switch")!
-  .addEventListener("click", () => save({ uiLanguage: "fa" }));
-languageMode.addEventListener("change", () =>
-  save({ languageMode: languageMode.value as Settings["languageMode"] }),
 );
 aiProvider.addEventListener("change", () => {
   const provider = aiProvider.value as Settings["aiProvider"];

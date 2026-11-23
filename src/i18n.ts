@@ -36,8 +36,9 @@ function cached(): UiLanguage | undefined {
 export function resolveUiLanguage(
   preference: UiLanguagePreference = "auto",
 ): UiLanguage {
-  if (preference === "en" || preference === "fa") return preference;
-  return /^fa\b/i.test(globalThis.navigator?.language ?? "") ? "fa" : "en";
+  // Vira's interface is Persian. The English strings remain for development
+  // and automated tests, which set the hidden "en" preference.
+  return preference === "en" ? "en" : "fa";
 }
 
 let current: UiLanguage = cached() ?? resolveUiLanguage();

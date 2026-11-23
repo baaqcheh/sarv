@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { detectLanguage } from "../src/language";
 
-test("detects Persian and English locally, including short and mixed messages", () => {
+test("translation direction: Persian with English words stays Persian", () => {
   for (const text of [
     "سلام",
     "من می‌خواهم به خانه بروم.",
@@ -23,6 +23,4 @@ test("detects Persian and English locally, including short and mixed messages", 
     "1234",
   ])
     assert.equal(detectLanguage(text), "en", text);
-  assert.equal(detectLanguage("سلام دنیا", "en"), "en");
-  assert.equal(detectLanguage("Hello world!", "fa"), "fa");
 });

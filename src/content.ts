@@ -386,8 +386,6 @@ async function run() {
   const nextCheckKey = JSON.stringify([
     text,
     enabled(),
-    settings.languageMode,
-    settings.dialect,
     settings.categories,
     settings.dictionary,
   ]);

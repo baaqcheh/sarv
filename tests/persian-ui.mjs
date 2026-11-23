@@ -118,7 +118,7 @@ try {
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const editor = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   const q = page.locator("vira-assistant");

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Writing room · Vira</title>
+    <title>اتاق نوشتن · ویرا</title>
     <style>
       * {
         box-sizing: border-box;
@@ -15,7 +15,9 @@
         font:
           15px/1.7 -apple-system,
           BlinkMacSystemFont,
+          Vazirmatn,
           "Segoe UI",
+          Tahoma,
           sans-serif;
       }
       header {
@@ -33,7 +35,7 @@
         gap: 12px;
         font-size: 23px;
         font-weight: 650;
-        letter-spacing: -0.8px;
+        letter-spacing: normal;
       }
       .mark {
         display: grid;
@@ -59,13 +61,13 @@
       }
       .eyebrow {
         font-size: 11px;
-        letter-spacing: 1.7px;
+        letter-spacing: normal;
         color: #68756d;
         font-weight: 650;
       }
       h1 {
         font-size: 30px;
-        letter-spacing: -1.1px;
+        letter-spacing: normal;
         line-height: 1.25;
         margin: 9px 0 29px;
         font-weight: 600;
@@ -133,7 +135,7 @@
         height: 7px;
         border-radius: 100%;
         background: #159778;
-        margin-right: 7px;
+        margin-inline-end: 7px;
       }
       details {
         margin-top: 24px;
@@ -185,61 +187,66 @@
           alt=""
           width="32"
           height="32"
-        />Vira <span class="tag">/ writing room</span>
+        />ویرا <span class="tag">/ اتاق نوشتن</span>
       </div>
-      <span class="tag"
-        ><span class="dot"></span>Your words, a little clearer.</span
-      >
+      <span class="tag"><span class="dot"></span>حرف‌هایتان، کمی روشن‌تر.</span>
     </header>
     <main>
       <section>
-        <div class="eyebrow">A LITTLE SPACE TO THINK</div>
-        <h1>Good writing starts with a first draft.</h1>
+        <div class="eyebrow">جایی برای فکر کردن</div>
+        <h1>نوشتهٔ خوب با یک پیش‌نویس شروع می‌شود.</h1>
         <div class="paper">
-          <label for="draft">A NOTE TO THE TEAM</label
-          ><textarea id="draft" spellcheck="false" aria-label="Writing editor">
-Hi team,
+          <label for="draft">یادداشتی برای تیم</label
+          ><textarea
+            id="draft"
+            spellcheck="false"
+            aria-label="ویرایشگر نوشتن"
+            dir="rtl"
+          >
+سلام به همه،
 
-I wanted to share a quick update on the project. Their are a few things we need to adress before Friday. We was planning to launch yesterday, but the the final review isn't finished.
+می خواستم یک گزارش کوتاه دربارهٔ پروژه بفرستم. اين هفته چند مورد هست که باید تا جمعه برطرف کنیم. قرار بود دیروز نسخهٔ جدید را دیپلوی کنیم، اما بررسی نهایی هنوز تمام نشده است.
 
-In order to move forward, please send you're feedback when you have a chance. I definately think we can make this work.
+لطفاً نظرهایتان را درمورد طراحی جدید تا فردا برایم بفرستید ? فایل ها را در گوگل‌درایو آپلود کرده‌ام و لینکش را در Slack گذاشته‌ام.
 
-Thanks for all your help!</textarea
+با تشکر از همهٔ شما</textarea
           >
           <div class="editor-footer">
-            <span>Draft · Saved in this tab</span><span>English</span>
+            <span>پیش‌نویس · در همین زبانه ذخیره می‌شود</span><span>فارسی</span>
           </div>
           <details>
-            <summary>Try a rich text editor, too</summary>
+            <summary>یک ویرایشگر متن غنی را هم امتحان کنید</summary>
             <div
               id="rich"
               contenteditable="true"
               role="textbox"
-              aria-label="Rich text editor"
+              aria-label="ویرایشگر متن غنی"
+              dir="rtl"
             >
-              This is <strong>realy</strong> important. We has a good plan for
-              the next release.
+              این <strong>خیلی</strong> مهمه. یه برنامهٔ خوب برای نسخهٔ بعدی
+              داریم، ولی هنوز نمیدونم کی باید login کنیم.
             </div>
           </details>
         </div>
       </section>
       <aside class="sidebar">
-        <h2>A second pair of eyes.</h2>
+        <h2>یک جفت چشم دیگر.</h2>
         <p>
-          Hover over an underlined word and click it to review a correction.
-          Select text to rewrite or translate. Press ⌘/Ctrl + Shift + Y to open
-          Vira, or Alt + ↓ to review the next correction.
+          روی واژهٔ زیرخط‌دار بروید و کلیک کنید تا پیشنهاد را ببینید. متنی را
+          انتخاب کنید تا بازنویسی یا ترجمه شود. با ⌘/Ctrl + Shift + Y ویرا را
+          باز کنید و با Alt + ↓ به پیشنهاد بعدی بروید.
         </p>
         <hr />
-        <h2>Made for your workflow</h2>
+        <h2>برای نوشتن فارسی</h2>
         <p>
-          Spelling & grammar<br />Clarity & concision<br />Personal
-          dictionary<br />Controls for every website
+          املا، نیم‌فاصله و دستور زبان<br />فارسی رسمی یا محاوره<br />واژه‌های
+          انگلیسی با هر دو خط<br />واژه‌نامهٔ شخصی و کنترل هر وب‌سایت
         </p>
         <hr />
         <p class="small">
-          Vira is an independent writing assistant. Spelling runs on your
-          device. Rewrites use your installed Claude or Codex CLI.
+          ویرا دستیار نوشتن مستقلی است. بررسی متن روی دستگاه شما انجام می‌شود.
+          بازنویسی و ترجمه با هوش مصنوعی‌ای انجام می‌شود که خودتان انتخاب
+          می‌کنید.
         </p>
       </aside>
     </main>

@@ -64,7 +64,7 @@ try {
       tabId,
     );
   const draft = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   const q = page.locator("vira-assistant");

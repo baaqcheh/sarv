@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -33,21 +33,6 @@
             <h2 id="checking-heading" data-i18n="options.preferences">
               Writing preferences
             </h2>
-            <label class="setting-row" for="ui-language"
-              ><span class="setting-copy"
-                ><span class="setting-title" data-i18n="options.uiLanguage"
-                  >Interface language</span
-                ><span class="setting-help" data-i18n="options.uiLanguageHelp"
-                  >Language of Vira's own menus, buttons and messages.</span
-                ></span
-              ><select id="ui-language">
-                <option value="auto" data-i18n="options.uiLanguageAuto">
-                  Automatic · browser language
-                </option>
-                <option value="en">English</option>
-                <option value="fa">فارسی</option>
-              </select></label
-            >
             <label class="setting-row" for="appearance"
               ><span class="setting-copy"
                 ><span class="setting-title" data-i18n="options.appearance"
@@ -74,38 +59,6 @@
                 ></span
               ><input id="enabled" class="switch" type="checkbox" role="switch"
             /></label>
-            <label class="setting-row" for="language-mode"
-              ><span class="setting-copy"
-                ><span class="setting-title" data-i18n="options.writingLanguage"
-                  >Writing language</span
-                ><span
-                  class="setting-help"
-                  data-i18n="options.writingLanguageHelp"
-                  >Which language Vira checks your text in. Automatic detects
-                  English or Persian for each text. Vira's menus are set under
-                  Interface language.</span
-                ></span
-              ><select id="language-mode">
-                <option value="auto" data-i18n="options.writingLanguageAuto">
-                  Automatic · EN / FA
-                </option>
-                <option value="en">English</option>
-                <option value="fa">فارسی</option>
-              </select></label
-            >
-            <p id="ui-language-hint" class="language-hint" hidden>
-              <span data-i18n="options.uiLanguageHint"
-                >Vira's menus are still in English.</span
-              >
-              <button
-                id="ui-language-switch"
-                class="button"
-                type="button"
-                data-i18n="options.uiLanguageSwitch"
-              >
-                Show Vira in فارسی too
-              </button>
-            </p>
             <label class="setting-row" for="persian-register"
               ><span class="setting-copy"
                 ><span class="setting-title" data-i18n="options.persianRegister"
@@ -131,22 +84,6 @@
                   data-i18n="options.persianRegisterCasual"
                 >
                   Casual · محاوره
-                </option>
-              </select></label
-            >
-            <label class="setting-row" for="dialect"
-              ><span class="setting-copy"
-                ><span class="setting-title" data-i18n="options.dialect"
-                  >English spelling</span
-                ><span class="setting-help" data-i18n="options.dialectHelp"
-                  >Use the spelling conventions you prefer.</span
-                ></span
-              ><select id="dialect">
-                <option value="en-US" data-i18n="options.dialectUS">
-                  American English
-                </option>
-                <option value="en-GB" data-i18n="options.dialectGB">
-                  British English
                 </option>
               </select></label
             >
@@ -182,21 +119,6 @@
               ><input
                 class="switch category-toggle"
                 data-category="clarity"
-                type="checkbox"
-                role="switch"
-            /></label>
-            <label class="setting-row"
-              ><span class="setting-copy"
-                ><span class="setting-title"
-                  ><i class="category-dot engagement" aria-hidden="true"></i
-                  ><span data-i18n="category.engagement">Engagement</span></span
-                ><span class="setting-help" data-i18n="options.help.engagement"
-                  >Vague or overused words with more specific
-                  alternatives.</span
-                ></span
-              ><input
-                class="switch category-toggle"
-                data-category="engagement"
                 type="checkbox"
                 role="switch"
             /></label>

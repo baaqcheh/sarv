@@ -10,13 +10,11 @@ export const help = defineMessages(
 
     "help.intro.eyebrow": "Free. Private. Ready to write.",
     "help.intro.heading": "Install. Start writing.",
-    "help.intro.body":
-      "English and Persian spelling and grammar run directly in Vira. Open a text field and start writing. No account or extra installation needed.",
+    "help.intro.body": "Persian spelling and grammar run directly in Vira, formal or colloquial, with English words written in either alphabet. Open a text field and start writing. No account or extra installation needed.",
     "help.intro.tryDemo": "Try the writing room",
 
     "help.checking.heading": "Your checker is already included.",
-    "help.checking.body":
-      "Vira detects English and Persian automatically. Corrections appear as underlines; click a marked word to review it. Checking stays on your device and works offline.",
+    "help.checking.body": "Vira checks your Persian as you write and follows your Persian writing style: formal, colloquial or automatic. Corrections appear as underlines; click a marked word to review it. Checking stays on your device and works offline.",
     "help.checking.persianNote":
       "The Persian checker may take a few seconds to prepare the first time you write in Persian.",
 
@@ -46,8 +44,7 @@ export const help = defineMessages(
 
     "help.platform.supported":
       "The optional AI helper currently supports Chrome and Helium on macOS.",
-    "help.platform.unsupported":
-      "The optional AI helper currently supports macOS. English and Persian spelling and grammar work here directly in the extension.",
+    "help.platform.unsupported": "The optional AI helper currently supports macOS. Persian spelling and grammar work here directly in the extension.",
     "help.setup.show": "Show setup instructions",
     "help.setup.hide": "Hide setup instructions",
 
@@ -94,8 +91,7 @@ export const help = defineMessages(
     "help.trouble.rewrites.body":
       "Sign in again using the command in step 2 and check your provider’s account limits. Vira uses that account; it does not include an AI subscription. If an optional model is set in AI settings, clear it to use the CLI’s default for rewrites.",
     "help.trouble.platform.summary": "I’m on Windows or Linux",
-    "help.trouble.platform.body":
-      "The optional AI helper installer currently supports macOS. English and Persian checking work directly in the extension on all supported desktop systems.",
+    "help.trouble.platform.body": "The optional AI helper installer currently supports macOS. Persian checking works directly in the extension on all supported desktop systems, and AI features work anywhere with your own API key.",
 
     "help.aside.heading": "Your writing stays local.",
     "help.aside.local":
@@ -126,13 +122,11 @@ export const help = defineMessages(
 
     "help.intro.eyebrow": "رایگان. خصوصی. آمادهٔ نوشتن.",
     "help.intro.heading": "نصب کنید. بنویسید.",
-    "help.intro.body":
-      "بررسی املا و دستور زبان انگلیسی و فارسی مستقیماً در ویرا انجام می‌شود. یک کادر متنی را باز کنید و شروع به نوشتن کنید. به حساب کاربری یا نصب اضافه نیازی نیست.",
+    "help.intro.body": "بررسی املا و دستور زبان فارسی، رسمی یا محاوره، مستقیماً در ویرا انجام می‌شود؛ واژه‌های انگلیسی هم، با حروف لاتین یا فارسی، مشکلی ندارند. یک کادر متن باز کنید و بنویسید. به حساب کاربری یا نصب اضافه نیازی نیست.",
     "help.intro.tryDemo": "اتاق نوشتن را امتحان کنید",
 
     "help.checking.heading": "غلط‌یاب شما از پیش آماده است.",
-    "help.checking.body":
-      "ویرا انگلیسی و فارسی را خودکار تشخیص می‌دهد. پیشنهادهای اصلاح با زیرخط نشان داده می‌شوند؛ برای بررسی هر واژهٔ علامت‌دار، روی آن کلیک کنید. بررسی روی دستگاه خودتان انجام می‌شود و بدون اینترنت هم کار می‌کند.",
+    "help.checking.body": "ویرا فارسی شما را هنگام نوشتن بررسی می‌کند و از سبک نوشتن فارسی‌تان پیروی می‌کند: رسمی، محاوره یا خودکار. پیشنهادها با زیرخط نشان داده می‌شوند؛ برای دیدن هر پیشنهاد روی واژهٔ علامت‌خورده کلیک کنید. بررسی روی دستگاه خودتان و بدون اینترنت انجام می‌شود.",
     "help.checking.persianNote":
       "نخستین باری که فارسی می‌نویسید، آماده شدن غلط‌یاب فارسی ممکن است چند ثانیه طول بکشد.",
 
@@ -162,8 +156,7 @@ export const help = defineMessages(
 
     "help.platform.supported":
       "برنامهٔ کمکی اختیاری هوش مصنوعی فعلاً از Chrome و Helium در macOS پشتیبانی می‌کند.",
-    "help.platform.unsupported":
-      "برنامهٔ کمکی اختیاری هوش مصنوعی فعلاً فقط از macOS پشتیبانی می‌کند. بررسی املا و دستور زبان انگلیسی و فارسی همین‌جا و مستقیماً در افزونه کار می‌کند.",
+    "help.platform.unsupported": "برنامهٔ کمکی اختیاری هوش مصنوعی فعلاً فقط از macOS پشتیبانی می‌کند. بررسی املا و دستور زبان فارسی مستقیماً در خود افزونه کار می‌کند.",
     "help.setup.show": "نمایش راهنمای راه‌اندازی",
     "help.setup.hide": "پنهان کردن راهنمای راه‌اندازی",
 
@@ -210,8 +203,7 @@ export const help = defineMessages(
     "help.trouble.rewrites.body":
       "با فرمان مرحلهٔ ۲ دوباره وارد حساب شوید و محدودیت‌های حساب ارائه‌دهنده را بررسی کنید. ویرا از همان حساب استفاده می‌کند و اشتراک هوش مصنوعی جداگانه‌ای ندارد. اگر در تنظیمات هوش مصنوعی مدل اختیاری تعیین شده است، آن را پاک کنید تا بازنویسی‌ها با مدل پیش‌فرض CLI انجام شوند.",
     "help.trouble.platform.summary": "از Windows یا Linux استفاده می‌کنم",
-    "help.trouble.platform.body":
-      "نصب‌کنندهٔ برنامهٔ کمکی اختیاری هوش مصنوعی فعلاً فقط از macOS پشتیبانی می‌کند. بررسی متن انگلیسی و فارسی در همهٔ سیستم‌عامل‌های رومیزی پشتیبانی‌شده مستقیماً در افزونه کار می‌کند.",
+    "help.trouble.platform.body": "نصب‌کنندهٔ برنامهٔ کمکی اختیاری هوش مصنوعی فعلاً فقط از macOS پشتیبانی می‌کند. بررسی فارسی روی همهٔ سیستم‌های رومیزی مستقیماً در افزونه کار می‌کند و قابلیت‌های هوش مصنوعی با کلید API خودتان همه‌جا در دسترس است.",
 
     "help.aside.heading": "نوشته‌های شما روی دستگاهتان می‌ماند.",
     "help.aside.local":

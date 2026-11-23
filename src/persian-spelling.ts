@@ -3,6 +3,7 @@ import type { EngineOptions, Issue } from "./engine";
 import { proseMask } from "./prose";
 import { normalizePersian } from "./persian";
 import type { PersianRegister } from "./persian-register";
+import { LOANWORDS } from "./persian-loanwords";
 
 export interface PersianDictionary {
   aff: string;
@@ -176,6 +177,8 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
   const lookup = (word: string) =>
     word.length > 0 &&
     (speller.correct(word) ||
+      // English words written in Persian letters: لاگین، اکانت، فایل.
+      LOANWORDS.has(word) ||
       // Older texts write the ezafe as "ۀ"; the dictionary has "ه".
       (word.endsWith("ۀ") && speller.correct(`${word.slice(0, -1)}ه`)));
 
@@ -310,6 +313,8 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
       const rest = word.slice(preposition.length);
       if (
         word.startsWith(preposition) &&
+        // بهتره is بهتر + a casual "is", not به + تره.
+        !colloquial &&
         (FUNCTION_WORDS.has(rest.split(ZWNJ)[0]) ||
           (preposition !== "و" &&
             rest.length >= 3 &&

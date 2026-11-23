@@ -1,13 +1,8 @@
 import { build } from "esbuild";
 import { mkdir, rm, cp, readFile, writeFile } from "node:fs/promises";
-await import("./prepare-dictionaries.mjs");
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
 await cp("public", "dist", { recursive: true });
-await cp(
-  "node_modules/harper.js/dist/harper_wasm_slim_bg.wasm",
-  "dist/harper_wasm_slim_bg.wasm",
-);
 await import("./prepare-languages.mjs");
 await build({
   entryPoints: [
@@ -24,7 +19,6 @@ await build({
   bundle: true,
   format: "iife",
   target: "chrome120",
-  // Harper also supports Node. Remove its filesystem loader from the browser build.
   define: {
     process: "undefined",
   },

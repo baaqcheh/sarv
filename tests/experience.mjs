@@ -86,7 +86,7 @@ try {
   pass("saved custom prompts persist through a preferences reload");
   await page.bringToFront();
   const draft = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   const q = page.locator("vira-assistant");

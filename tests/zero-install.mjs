@@ -66,7 +66,7 @@ try {
   await options.goto(`chrome-extension://${id}/options.html`);
   await page.bringToFront();
   const editor = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   const q = page.locator("vira-assistant");

@@ -3,7 +3,7 @@
   "minimum_chrome_version": "120",
   "name": "__MSG_name__",
   "version": "0.1.0",
-  "default_locale": "en",
+  "default_locale": "fa",
   "description": "__MSG_description__",
   "permissions": [
     "storage",

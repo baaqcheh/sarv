@@ -30,7 +30,7 @@
     "test:persian-ui": "node tests/persian-ui.mjs",
     "test:byok": "node tests/byok.mjs",
     "try": "npm run build && node scripts/try.mjs",
-    "eval:persian": "tsx scripts/eval-persian.ts tests/fixtures/persian-formal.txt tests/fixtures/persian-casual.txt",
+    "eval:persian": "tsx scripts/eval-persian.ts tests/fixtures/persian-formal.txt tests/fixtures/persian-casual.txt tests/fixtures/persian-mixed.txt",
     "eval:persian-typos": "tsx scripts/eval-persian-typos.ts"
   },
   "devDependencies": {
@@ -49,10 +49,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.1.0",
-    "dictionary-en": "^4.0.0",
-    "dictionary-en-gb": "^3.0.0",
     "dictionary-fa": "2.0.0",
-    "harper.js": "2.13.0",
     "lingotweaker-data-fa": "0.2.8",
     "lingotweaker-wasm": "0.2.8",
     "nspell": "^2.1.5"

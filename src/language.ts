@@ -1,15 +1,11 @@
 import { proseMask } from "./prose";
+/** Languages Vira translates between. It checks Persian only. */
 export type WritingLanguage = "en" | "fa";
-export type LanguageMode = "auto" | WritingLanguage;
-const arabicScript = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/gu;
-const latinScript = /[A-Za-zÀ-ɏ]/gu;
-/** Script majority, locally. English and Persian never share an alphabet, so
- * counting letters is more reliable than n-grams on short or mixed text. */
-export function detectLanguage(
-  text: string,
-  mode: LanguageMode = "auto",
-): WritingLanguage {
-  if (mode === "en" || mode === "fa") return mode;
+const arabicScript = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/gu;
+const latinScript = /[A-Za-z\u00C0-\u024F]/gu;
+/** Script majority, locally: which way an automatic translation should go.
+ * Persian text with English words in it still counts as Persian. */
+export function detectLanguage(text: string): WritingLanguage {
   const prose = proseMask(text).slice(0, 6000);
   const persian = prose.match(arabicScript)?.length ?? 0;
   const latin = prose.match(latinScript)?.length ?? 0;

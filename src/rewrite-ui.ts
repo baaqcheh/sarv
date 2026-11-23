@@ -16,12 +16,15 @@ export const rewriteStyles = `
 const choices = (): [RewriteStyle, string][] => [
   ["improve", t("rewrite.improve")],
   ["fix", t("rewrite.fix")],
-  ["rephrase", t("rewrite.rephrase")],
-  ["concise", t("rewrite.concise")],
   ["formal", t("rewrite.formal")],
+  ["colloquial", t("rewrite.colloquial")],
+  ["polite", t("rewrite.polite")],
+  ["official", t("rewrite.official")],
   ["friendly", t("rewrite.friendly")],
-  ["confident", t("rewrite.confident")],
+  ["concise", t("rewrite.concise")],
   ["simple", t("rewrite.simple")],
+  ["confident", t("rewrite.confident")],
+  ["rephrase", t("rewrite.rephrase")],
 ];
 // Preserve the user's menu choice across live-check updates.
 let preferred: string = "improve";

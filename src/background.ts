@@ -5,8 +5,6 @@ import {
   type Snapshot,
 } from "./shared";
 import { nativeRequest, cancelNative } from "./native-client";
-import { createBinaryModuleFromUrl } from "harper.js";
-import { createLiveChecker } from "./live-engine";
 import { detectLanguage, type WritingLanguage } from "./language";
 import { checkLocal } from "./lt-client";
 import { setUiLanguage, t } from "./i18n";
@@ -75,12 +73,6 @@ function syncLanguage() {
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.settings) languageReady = syncLanguage();
 });
-const checker = createLiveChecker(
-  createBinaryModuleFromUrl(
-    chrome.runtime.getURL("harper_wasm_slim_bg.wasm"),
-    "slim",
-  ),
-);
 /** Automatic translation turns English into Persian and Persian into English. */
 function translationTarget(style: RewriteStyle, text: string): WritingLanguage {
   if (style === "translate-en") return "en";
@@ -101,17 +93,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       .then(getSettings)
       .then(async (settings) => {
         if (!settings.enabled) return { ok: true, issues: [] };
-        const language = detectLanguage(message.text, settings.languageMode);
+        // Vira checks Persian; English words inside it are left as written.
+        const language = "fa" as const;
         if (!message.text.trim()) return { ok: true, issues: [], language };
-        if (language !== "en") {
-          const response = await checkLocal(language, message.text, settings);
-          // The offscreen checker reports failures in English; translate here.
-          return response?.ok === false
-            ? { ...response, error: t("error.localCheckStart"), language }
-            : { ...response, language };
-        }
-        const issues = await checker.check(message.text, settings);
-        return { ok: true, issues, language };
+        const response = await checkLocal(language, message.text, settings);
+        // The offscreen checker reports failures in English; translate here.
+        return response?.ok === false
+          ? { ...response, error: t("error.localCheckStart"), language }
+          : { ...response, language };
       })
       .then(respond)
       .catch(() =>

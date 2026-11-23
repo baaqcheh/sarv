@@ -55,7 +55,7 @@ try {
   // Settle that first-run navigation before timing or entering a test draft.
   if (browser === "helium") await page.waitForTimeout(2500);
   const draft = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   const coldStart = performance.now();

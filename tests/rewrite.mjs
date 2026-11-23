@@ -49,7 +49,7 @@ try {
   await page.goto(`chrome-extension://${id}/demo.html`);
   await page.bringToFront();
   const draft = page.getByRole("textbox", {
-    name: "Writing editor",
+    name: "ویرایشگر نوشتن",
     exact: true,
   });
   const quill = page.locator("vira-assistant");
