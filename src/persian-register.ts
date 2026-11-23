@@ -98,6 +98,8 @@ const otherWords: [string, string][] = [
   ["همینجوری", "همین‌گونه"],
   ["هنوزم", "هنوز هم"],
   ["اگه", "اگر"],
+  ["چقد", "چقدر"],
+  ["چقده", "چقدر است"],
   ["بندازم", "بیندازم"],
   ["بندازی", "بیندازی"],
   ["بندازه", "بیندازد"],
@@ -193,8 +195,13 @@ export function detectPersianRegister(
 ): PersianRegister {
   let casual = extraCasual,
     formal = 0;
-  for (const { original } of tokens(text)) {
-    if (lexicon.has(plain(original))) casual++;
+  for (const { offset, original } of tokens(text)) {
+    if (
+      lexicon.has(plain(original)) ||
+      (/\p{L}\u0650$/u.test(original) &&
+        /^[ \t]*(?:[.!?؟…]|\n|$)/.test(text.slice(offset + original.length)))
+    )
+      casual++;
     else if (formalMarkers.has(original.replace(/\p{M}/gu, ""))) formal++;
   }
   return casual > formal ? "casual" : "formal";
@@ -218,6 +225,32 @@ export function persianRegisterIssues(
   );
   const issues: Issue[] = [];
   for (const { offset, original } of tokens(text)) {
+    // A kasreh at the end of a sentence is a casual "is" written as a vowel
+    // mark: قشنگِ. → قشنگه / قشنگ است. Mid-sentence it is an ezafe.
+    const kasreh = /^(\p{L}+)\u0650$/u.exec(original);
+    if (
+      kasreh &&
+      !/[اوهیآ]$/.test(kasreh[1]) &&
+      /^[ \t]*(?:[.!?؟…]|\n|$)/.test(text.slice(offset + original.length)) &&
+      options.categories?.correctness !== false
+    ) {
+      const casual = `${kasreh[1]}ه`,
+        formal = `${kasreh[1]} است`;
+      issues.push({
+        offset,
+        length: original.length,
+        original,
+        id: `fa-final-kasreh:${offset}:${original}`,
+        ruleId: "fa-final-kasreh",
+        replacements:
+          register === "formal" ? [formal, casual] : [casual, formal],
+        message: `«است» در پایان جمله با کسره نوشته نمی‌شود: در محاوره «${casual}» و در نوشتار رسمی «${formal}».`,
+        shortMessage: "کسره به جای «ه»",
+        category: "correctness",
+        kind: "spelling",
+      });
+      continue;
+    }
     const entry = lexicon.get(plain(original));
     if (!entry || dictionary.has(original.toLocaleLowerCase("fa"))) continue;
     const base = { offset, length: original.length, original };

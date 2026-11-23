@@ -117,6 +117,13 @@ SKELETONS.forEach((group, index) => {
   for (const letter of group) skeleton.set(letter, index);
 });
 
+/** Letters that sound the same in Persian, so writers confuse them
+ * (اسلا → اصلا، زکر → ذکر، طلاش → تلاش). */
+const HOMOPHONES = ["سصث", "زذضظ", "تط", "هح", "قغ", "اع"];
+const homophone = new Map<string, string>();
+for (const group of HOMOPHONES)
+  for (const letter of group) homophone.set(letter, group.replace(letter, ""));
+
 /** Rows of the standard Persian keyboard (ISIRI 9147); a slip to a
  * neighbouring key is a likely typo. */
 const KEYBOARD = ["ضصثقفغعهخحجچ", "شسیبلاتنمکگ", "ظطزرذدپو"];
@@ -154,6 +161,8 @@ export function persianDistance(a: string, b: string): number {
   for (let i = 1; i <= x.length; i++)
     for (let j = 1; j <= y.length; j++) {
       const same = x[i - 1] === y[j - 1];
+      // A same-sound letter is the likeliest slip of all.
+      const sound = !!homophone.get(x[i - 1])?.includes(y[j - 1]);
       const shape =
         (skeleton.has(x[i - 1]) &&
           skeleton.get(x[i - 1]) === skeleton.get(y[j - 1])) ||
@@ -161,7 +170,7 @@ export function persianDistance(a: string, b: string): number {
       rows[i][j] = Math.min(
         rows[i - 1][j] + (VOWEL_LETTERS.has(x[i - 1]) ? 0.5 : 1),
         rows[i][j - 1] + (VOWEL_LETTERS.has(y[j - 1]) ? 0.5 : 1),
-        rows[i - 1][j - 1] + (same ? 0 : shape ? 0.5 : 1),
+        rows[i - 1][j - 1] + (same ? 0 : sound ? 0.4 : shape ? 0.5 : 1),
       );
       if (i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1])
         rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
@@ -340,6 +349,17 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
         ].join("");
         if (lookup(candidate)) inserted.push(candidate);
       }
+    // Hunspell also misses same-sound letters (اسلا → اصلا).
+    letters.forEach((letter, index) => {
+      for (const other of homophone.get(letter) ?? "") {
+        const candidate = [
+          ...letters.slice(0, index),
+          other,
+          ...letters.slice(index + 1),
+        ].join("");
+        if (lookup(candidate)) inserted.push(candidate);
+      }
+    });
     const ranked = [...new Set([...inserted, ...speller.suggest(word)])]
       .filter((candidate) => candidate !== word)
       .map((candidate) => ({

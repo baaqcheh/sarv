@@ -87,6 +87,19 @@ test("English words in Persian text, in either alphabet, are left as written", a
       `formal: ${text}`,
     );
   }
+  // A sentence-final kasreh is a casual "is"; mid-sentence it is an ezafe.
+  // Same-sound letters (س/ص) are the likeliest fix.
+  const kasreh = "چقد قشنگِ. این اسلا قابل قبول نیست.";
+  assert.deepEqual(await fixes(kasreh, "auto"), [
+    ["قشنگِ", "قشنگه"],
+    ["اسلا", "اصلا"],
+  ]);
+  assert.deepEqual(await fixes(kasreh, "formal"), [
+    ["چقد", "چقدر"],
+    ["قشنگِ", "قشنگ است"],
+    ["اسلا", "اصلا"],
+  ]);
+  assert.deepEqual(await fixes("کتابِ من اینجاست.", "formal"), []);
   for (const text of (
     await readFile("tests/fixtures/persian-mixed.txt", "utf8")
   ).split("\n"))
