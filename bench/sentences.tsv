@@ -1,0 +1,45 @@
+# Vira benchmark sentences: real Persian writing with mistakes, and the corrected text.
+# Columns, separated by tabs:
+#   split     dev = we look at results and tune Vira on them; test = held out, only scored in total
+#   register  formal or casual: how the corrected version is written
+#   type      half-space, homophone, typo, space, kasreh, register, punctuation, arabic-letters, real-word, clean, ...
+#   source    who wrote it (claude = drafted for review; you = your own writing)
+#   wrong     the sentence as typed
+#   correct   the sentence as it should be (identical for a sentence with no mistakes)
+dev	formal	half-space	claude	من میخواهم فردا زودتر بیایم.	من می‌خواهم فردا زودتر بیایم.
+dev	formal	half-space	claude	این کتاب ها را دیروز خریدم.	این کتاب‌ها را دیروز خریدم.
+dev	formal	half-space	claude	بزرگ ترین مشکل ما کمبود وقت است.	بزرگ‌ترین مشکل ما کمبود وقت است.
+dev	formal	homophone	claude	او برای امتحان خیلی طلاش کرد.	او برای امتحان خیلی تلاش کرد.
+dev	formal	homophone	claude	این موزوع را باید بررسی کنیم.	این موضوع را باید بررسی کنیم.
+dev	formal	homophone	claude	ما در این مورد هیچ اتلاعی نداریم.	ما در این مورد هیچ اطلاعی نداریم.
+dev	formal	homophone	claude	لطفاً منتزر بمانید.	لطفاً منتظر بمانید.
+dev	formal	homophone	claude	برای مصال این جمله را ببینید.	برای مثال این جمله را ببینید.
+dev	formal	homophone	claude	او در دانشگاه تحران درس می‌خواند.	او در دانشگاه تهران درس می‌خواند.
+dev	formal	typo	claude	وضعیت اقتصدی کشور بهتر شده است.	وضعیت اقتصادی کشور بهتر شده است.
+dev	formal	typo	claude	خانواد من در اصفهان زندگی می‌کنند.	خانواده من در اصفهان زندگی می‌کنند.
+dev	formal	typo	claude	این کتابب را خواندم.	این کتاب را خواندم.
+dev	formal	typo	claude	پیشنحاد شما را بررسی کردیم.	پیشنهاد شما را بررسی کردیم.
+dev	formal	space	claude	درمورد این موضوع بعداً صحبت می‌کنیم.	در مورد این موضوع بعداً صحبت می‌کنیم.
+dev	formal	space	claude	بااین حال جلسه برگزار شد.	با این حال جلسه برگزار شد.
+dev	formal	space	claude	براساس قانون جدید، مالیات کاهش یافت.	بر اساس قانون جدید، مالیات کاهش یافت.
+dev	formal	arabic-letters	claude	اين گزارش را براي مدير فرستادم.	این گزارش را برای مدیر فرستادم.
+dev	formal	punctuation	claude	آیا جلسه فردا برگزار می‌شود ?	آیا جلسه فردا برگزار می‌شود؟
+dev	formal	real-word	claude	این مسئله را باید هل کنیم.	این مسئله را باید حل کنیم.
+dev	formal	register	claude	فردا میام دفتر.	فردا می‌آیم دفتر.
+dev	formal	register	claude	اگه وقت داشتید خبر بدید.	اگر وقت داشتید خبر بدهید.
+dev	formal	clean	claude	سازمان ملل متحد در سال ۱۹۴۵ تأسیس شد.	سازمان ملل متحد در سال ۱۹۴۵ تأسیس شد.
+dev	formal	clean	claude	دیروز با آقای رضایی و خانم کریمی دربارهٔ پروژه صحبت کردیم.	دیروز با آقای رضایی و خانم کریمی دربارهٔ پروژه صحبت کردیم.
+dev	formal	clean	claude	نسخهٔ جدید Chrome امروز منتشر شد.	نسخهٔ جدید Chrome امروز منتشر شد.
+dev	casual	kasreh	claude	هوا امروز خیلی خوبِ.	هوا امروز خیلی خوبه.
+dev	casual	kasreh	claude	این فیلم خیلی قشنگِ!	این فیلم خیلی قشنگه!
+dev	casual	homophone	claude	من اسلا نمیدونستم.	من اصلا نمی‌دونستم.
+dev	casual	half-space	claude	میخوام فردا برم بیرون.	می‌خوام فردا برم بیرون.
+dev	casual	half-space	claude	نمیدونم چی بگم.	نمی‌دونم چی بگم.
+dev	casual	typo	claude	امرز حوصله ندارم.	امروز حوصله ندارم.
+dev	casual	typo	claude	کامپیترم دوباره خراب شده.	کامپیوترم دوباره خراب شده.
+dev	casual	clean	claude	فایلو تو اسلک برات فرستادم.	فایلو تو اسلک برات فرستادم.
+dev	casual	clean	claude	من نمی‌تونم login شم، لینکو بفرست.	من نمی‌تونم login شم، لینکو بفرست.
+dev	casual	clean	claude	دوا لیپا امشب کنسرت داره.	دوا لیپا امشب کنسرت داره.
+dev	casual	clean	claude	کتابِ من کجاست؟	کتابِ من کجاست؟
+dev	casual	clean	claude	باشه، فردا بهت زنگ می‌زنم.	باشه، فردا بهت زنگ می‌زنم.
+dev	casual	clean	claude	اکانتم هک شده، پسوردمو عوض کردم.	اکانتم هک شده، پسوردمو عوض کردم.

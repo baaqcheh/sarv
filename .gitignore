@@ -19,3 +19,7 @@ awake/
 .dev.vars
 .dev.vars.*
 .try-profile/
+
+# Benchmark data downloaded by bench/fetch.mjs and run results.
+bench/data/
+bench/results/

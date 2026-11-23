@@ -31,7 +31,10 @@
     "test:byok": "node tests/byok.mjs",
     "try": "npm run build && node scripts/try.mjs",
     "eval:persian": "tsx scripts/eval-persian.ts tests/fixtures/persian-formal.txt tests/fixtures/persian-casual.txt tests/fixtures/persian-mixed.txt",
-    "eval:persian-typos": "tsx scripts/eval-persian-typos.ts"
+    "eval:persian-typos": "tsx scripts/eval-persian-typos.ts",
+    "bench": "tsx scripts/bench.ts",
+    "bench:fetch": "node bench/fetch.mjs",
+    "bench:compare": "node scripts/bench-compare.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.24",
