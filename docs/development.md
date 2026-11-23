@@ -18,8 +18,7 @@ Load `dist` as an unpacked extension. `npm run demo` serves a writing room for t
 | ------------------------------------------- | ------------------------------------------------------------------------- |
 | `src/content.ts`                            | Editor sessions, highlights, replacement, selection actions and inline UI |
 | `src/editor-text.ts`                        | Editable text and DOM-range mapping                                       |
-| `src/background.ts`                         | Message routing, English checking and optional native requests            |
-| `src/live-engine.ts`                        | Local Harper checks and result adaptation                                 |
+| `src/background.ts`                         | Message routing, Persian checking and AI requests                         |
 | `src/lt-engine.ts`                          | Persian WASM loading and UTF-8 to UTF-16 adaptation                       |
 | `src/lt-issues.ts`                          | Shared adaptation of engine matches to editor issues                      |
 | `src/persian.ts`, `src/persian-spelling.ts` | Persian rules (Arabic letters, half-space) and Hunspell spelling          |
@@ -32,7 +31,7 @@ Load `dist` as an unpacked extension. `npm run demo` serves a writing room for t
 
 ## Local checking
 
-English uses Harper 2.13.0 and Hunspell vocabulary. Persian uses an unmodified LingoTweaker 0.2.8 WebAssembly binary with LanguageTool-derived Persian rules, the Lilak Hunspell dictionary (dictionary-fa) through nspell, and Vira's own rules for Arabic ي/ك and missing half-spaces (ZWNJ). Language detection compares Arabic-script and Latin letter counts locally.
+Vira checks Persian only. It uses an unmodified LingoTweaker 0.2.8 WebAssembly binary with LanguageTool-derived Persian rules, the Lilak Hunspell dictionary (dictionary-fa) through nspell, and Vira's own rules for Arabic ي/ك and missing half-spaces (ZWNJ). English words in Persian text, in Latin or Persian letters (`src/persian-loanwords.ts`), are left as written. The interface is Persian; tests switch on the hidden English locale with `useEnglishInterface` in `tests/ui-helpers.mjs`.
 
 Persian rule compilation and dictionary loading run in a dedicated worker owned by an offscreen document, keeping the editor and extension UI responsive. After 60 seconds without a Persian request, the worker terminates to release WASM memory. Its next request initializes it again.
 

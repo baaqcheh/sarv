@@ -5,7 +5,6 @@ import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { startServer } from "../scripts/serve.mjs";
-import { openAssistant } from "./ui-helpers.mjs";
 
 // No helper installation, no Java/LanguageTool, no user account or AI calls.
 const profile = await mkdtemp(path.join(tmpdir(), "vira-zero-install-"));
@@ -70,9 +69,12 @@ try {
     exact: true,
   });
   const q = page.locator("vira-assistant");
-  await editor.fill("We need neseccary changes.");
+  await editor.fill("من دیروز به بازارر رفتم.");
   await expect(q.locator(".underline").first()).toBeVisible();
-  pass("English checking works immediately in a fresh extension profile");
+  await expect(q).toHaveAttribute("dir", "rtl");
+  pass(
+    "Persian checking works immediately in a fresh extension profile, with a Persian interface",
+  );
   const tabId = await worker.evaluate(
     async () =>
       (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id,
@@ -85,6 +87,7 @@ try {
   // Browser is now offline and all HTTP requests, including loopback, count.
   const initialRequests = requests.length;
   await context.setOffline(true);
+  // Vira is Persian-only: every text is checked by the Persian checker.
   const update = async (text, language = "fa") => {
     const before = (await state())?.version ?? 0;
     const start = performance.now();
@@ -129,7 +132,6 @@ try {
   // Highlights in a right-to-left field sit on the words, starting at the right edge.
   await editor.evaluate((node) => (node.dir = "rtl"));
   s = await update("بازارر خوب است.", "fa");
-  await openAssistant(page, editor, q);
   const issue = s.issues.find((i) => i.original === "بازارر");
   const underline = q.getByRole("button", {
     name: `${issue.shortMessage}: ${issue.original}`,
@@ -145,12 +147,10 @@ try {
     JSON.stringify({ line, field }),
   );
   await underline.click();
-  await q
-    .getByRole("button", { name: "Accept suggestion", exact: true })
-    .click();
+  await q.getByRole("button", { name: "پذیرفتن پیشنهاد", exact: true }).click();
   assert.equal(await editor.inputValue(), "بازار خوب است.");
   await q
-    .getByRole("button", { name: "Undo last correction", exact: true })
+    .getByRole("button", { name: "واگرد آخرین اصلاح", exact: true })
     .click();
   assert.equal(await editor.inputValue(), "بازارر خوب است.");
   await editor.focus();
@@ -183,10 +183,36 @@ try {
     (await update(`ما فردا در تهران همدیگر را می${ZWNJ}بینیم.`, "fa")).issues,
     [],
   );
-  s = await update("We need neseccary changes.", "en");
-  assert(s.issues.some((i) => i.original === "neseccary"));
+  s = await update("We need neseccary changes.", "fa");
+  assert.deepEqual(s.issues, [], JSON.stringify(s.issues));
   pass(
-    "switching language clears stale Persian issues and restores English checking",
+    "a purely English sentence is not checked as English and gets no issues",
+  );
+  const pairs = (issues) => issues.map((i) => [i.original, i.replacements[0]]);
+  const mixed = ["من نمیتونم login شم", `من نمیتونم لاگ${ZWNJ}این شم`];
+  for (const text of mixed) {
+    s = await update(text, "fa");
+    assert.deepEqual(
+      pairs(s.issues),
+      [["نمیتونم", `نمی${ZWNJ}تونم`]],
+      JSON.stringify(s.issues),
+    );
+  }
+  await options.locator("#persian-register").selectOption("formal");
+  for (const text of mixed) {
+    s = await update(text + " ", "fa");
+    assert.deepEqual(
+      pairs(s.issues),
+      [
+        ["نمیتونم", `نمی${ZWNJ}توانم`],
+        ["شم", "شوم"],
+      ],
+      JSON.stringify(s.issues),
+    );
+  }
+  await options.locator("#persian-register").selectOption("auto");
+  pass(
+    "Latin words like login and Persian-letter loanwords like لاگ‌این are left alone; only real mistakes are flagged, in Automatic and Formal styles",
   );
   const casualText = `می${ZWNJ}خوام فردا برم خونه.`;
   assert.deepEqual((await update(casualText, "fa")).issues, []);
@@ -232,7 +258,7 @@ try {
       }),
       chrome.runtime.sendMessage({
         type: "CHECK_TEXT",
-        text: "This is definately helpful.",
+        text: "من نمیتونم login شم",
       }),
     ]),
   );
@@ -244,14 +270,18 @@ try {
   assert(
     concurrent[1].issues.some((i) => i.replacements[0] === `نمی${ZWNJ}داند`),
   );
-  assert(concurrent[2].issues.some((i) => i.replacements[0] === "definitely"));
+  assert.deepEqual(
+    concurrent[2].issues.map((i) => i.replacements[0]),
+    [`نمی${ZWNJ}تونم`],
+    JSON.stringify(concurrent[2]),
+  );
   pass(
-    "offscreen restart and concurrent English/Persian checks work without duplicate initialization",
+    "offscreen restart and concurrent Persian checks work without duplicate initialization",
   );
   const help = await context.newPage();
   await help.goto(`chrome-extension://${id}/help.html`);
   await expect(
-    help.getByRole("heading", { name: "Install. Start writing." }),
+    help.getByRole("heading", { name: "نصب کنید. بنویسید." }),
   ).toBeVisible();
   assert(!(await help.locator("#ai").evaluate((n) => n.open)));
   assert(
@@ -265,7 +295,7 @@ try {
   );
   await help.reload();
   await expect(
-    help.getByRole("heading", { name: "Your checker is already included." }),
+    help.getByRole("heading", { name: "غلط‌یاب شما از پیش آماده است." }),
   ).toBeVisible();
   pass(
     "default help confirms checking is ready and keeps optional AI installation out of the grammar setup",

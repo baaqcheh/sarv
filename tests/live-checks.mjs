@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { startServer } from "../scripts/serve.mjs";
+import { useEnglishInterface } from "./ui-helpers.mjs";
 const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const profile = await mkdtemp(path.join(tmpdir(), "quill-live-"));
 const extension = path.resolve("dist");
@@ -37,6 +38,7 @@ try {
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).hostname;
+  await useEnglishInterface(worker);
   const page = await context.newPage();
   await page.goto(base);
   const probe = await context.newPage();
@@ -85,47 +87,52 @@ try {
       .toBeTruthy();
     return { s: await state(), ms: performance.now() - t };
   };
-  const text =
-    "is this really necessary? Or doe you think is good?  neseccary? \n";
+  // Arabic yeh, a dictionary typo, two missing half-spaces, a joined
+  // preposition and a Latin question mark; the Latin word stays unmarked.
+  const ZWNJ = "\u200c";
+  const text = "ا\u064aن کتاپ را می خواهم.  کتاب ها درمورد Slack است ? \n";
   let { s } = await update(text);
-  for (const [original, replacement] of [
-    ["doe", "do"],
-    ["is", "it is"],
-    ["neseccary", "necessary"],
+  for (const [original, replacement, ruleId] of [
+    ["ا\u064aن", "این", "fa-arabic-letters"],
+    ["کتاپ", "کتاب", "fa-spelling"],
+    ["می خواهم", `می${ZWNJ}خواهم`, "fa-zwnj-mi"],
+    ["کتاب ها", `کتاب${ZWNJ}ها`, "fa-zwnj-suffix"],
+    ["درمورد", "در مورد", "fa-joined-word"],
+    ["?", "؟", undefined],
   ])
     assert(
       s.issues.some(
-        (i) => i.original === original && i.replacements[0] === replacement,
+        (i) =>
+          i.original === original &&
+          i.replacements[0] === replacement &&
+          (!ruleId || i.ruleId === ruleId),
       ),
+      `${original} → ${replacement}`,
     );
+  assert.equal(s.issues.length, 6, JSON.stringify(s.issues));
+  assert(!s.issues.some((i) => /Slack/.test(i.original)));
   pass(
-    "all reported spelling/context mistakes appear together through real extension messages",
+    "all reported Persian spelling/half-space/punctuation mistakes appear together through real extension messages",
   );
   const quill = page.locator("vira-assistant");
   await quill
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
+    .getByRole("button", { name: "غلط املایی احتمالی: کتاپ", exact: true })
     .click();
   await quill
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert.equal(
-    await draft.inputValue(),
-    text.replace("neseccary", "necessary"),
-  );
+  assert.equal(await draft.inputValue(), text.replace("کتاپ", "کتاب"));
   pass(
     "actual spelling highlight accepts the full word without changing surrounding text",
   );
-  await update("A clean starting sentence.");
+  await update("یک جملهٔ درست برای شروع.");
   const latencies = [];
   const samples = [
-    "Is this really neseccary?",
-    "Or doe you think is good?",
-    "She go to school.",
-    "We need reliablity.",
-    "The doe is standing beside her fawn.",
+    "آیا این واقعاً کتاپ است؟",
+    "ما می خواهیم بیاییم.",
+    "کتاب ها روی میز است.",
+    "ا\u064aن مدرسع خوب است.",
+    "درمورد پروژه حرف زدیم.",
   ];
   for (let n = 0; n < 20; n++) {
     const r = await update(samples[n % samples.length]);
@@ -133,34 +140,31 @@ try {
   }
   pass("20 successive live updates finish without errors or stale state");
   for (const clean of [
-    "The doe you think is small is standing beside her fawn.",
-    "Who do you think is good?",
-    "I had had enough. I knew that that was right.",
-    "We met Alex and Xiomara.",
+    `ما فردا در تهران همدیگر را می${ZWNJ}بینیم.`,
+    "این کتاب خیلی خوب است.",
+    "فایل را در Slack آپلود کردم و لینکش را برایت فرستادم.",
+    "واژهٔ قزلباغچه ناشناخته است. قزلباغچه را دیدم.",
+    "با سلام و احترام، گزارش جلسهٔ هفتهٔ گذشته پیوست این نامه است.",
   ]) {
     const { s } = await update(clean);
     assert.deepEqual(s.issues, [], clean);
   }
-  pass("valid doe context, questions, repetitions, and names remain clean");
-  const emoji = "👩🏽‍💻 We need neseccary changes.";
+  pass(
+    "correct Persian, loanwords, Latin words and repeated unknown words remain clean",
+  );
+  const emoji = "👩🏽‍💻 ما به تغییرات بزرک نیاز داریم.";
   s = (await update(emoji)).s;
   assert.equal(
-    s.issues.find((i) => i.original === "neseccary").offset,
-    emoji.indexOf("neseccary"),
+    s.issues.find((i) => i.original === "بزرک").offset,
+    emoji.indexOf("بزرک"),
   );
   await quill
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
+    .getByRole("button", { name: "غلط املایی احتمالی: بزرک", exact: true })
     .click();
   await quill
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert.equal(
-    await draft.inputValue(),
-    emoji.replace("neseccary", "necessary"),
-  );
+  assert.equal(await draft.inputValue(), emoji.replace("بزرک", "بزرگ"));
   pass(
     "emoji and skin-tone sequences preserve replacement positions in actual textarea",
   );
@@ -173,7 +177,7 @@ try {
     };
     requestAnimationFrame(frame);
   });
-  const difficult = await update("The word zxqplm is unknown.");
+  const difficult = await update("واژهٔ شبلقمرتسک ناشناخته است.");
   const frames = await page.evaluate(() => {
     window.quillRecording = false;
     return window.quillFrames;
@@ -186,9 +190,9 @@ try {
     "difficult dictionary lookup leaves page animation/input thread responsive",
   );
   // While the old check runs, edits and a field switch invalidate its result.
-  await draft.fill("The word qzxwvt is unknown.");
+  await draft.fill("واژهٔ قژپطلغفک ناشناخته است.");
   await page.waitForTimeout(180);
-  await draft.fill("This latest draft is correct.");
+  await draft.fill("این آخرین متن درست است.");
   await expect
     .poll(
       async () => {
@@ -198,7 +202,7 @@ try {
       { timeout: 15000, intervals: [10] },
     )
     .toBeTruthy();
-  assert.equal(await draft.inputValue(), "This latest draft is correct.");
+  assert.equal(await draft.inputValue(), "این آخرین متن درست است.");
   pass("late results cannot replace the suggestions for a newer draft");
   // Nested contenteditable fixture, using the same DOM shape as common social editors.
   await page.evaluate(() => {
@@ -207,8 +211,9 @@ try {
     e.setAttribute("role", "textbox");
     e.setAttribute("aria-label", "Social editor");
     e.setAttribute("data-gramm", "false");
+    e.dir = "rtl";
     e.innerHTML =
-      '<div data-block="true"><span>👩🏽‍💻 Is this really </span><span>neseccary?</span></div><div data-block="true"><span>Or doe you think is good?</span></div>';
+      '<div data-block="true"><span>👩🏽‍💻 آیا این واقعاً </span><span>کتاپ است؟</span></div><div data-block="true"><span>ما می خواهیم در Slack بنویسیم.</span></div>';
     document.body.prepend(e);
   });
   const rich = page.getByRole("textbox", {
@@ -217,25 +222,19 @@ try {
   });
   await rich.click();
   await quill
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
+    .getByRole("button", { name: "غلط املایی احتمالی: کتاپ", exact: true })
     .waitFor();
   await quill
-    .getByRole("button", { name: "Auxiliary verb: doe", exact: true })
+    .getByRole("button", { name: `نیم${ZWNJ}فاصله: می خواهیم`, exact: true })
     .waitFor();
   await quill
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
+    .getByRole("button", { name: "غلط املایی احتمالی: کتاپ", exact: true })
     .click();
   await quill
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert((await rich.innerText()).includes("necessary?"));
-  assert((await rich.innerText()).includes("doe you"));
+  assert((await rich.innerText()).includes("کتاب است؟"));
+  assert((await rich.innerText()).includes("ما می خواهیم در Slack"));
   assert.equal(await rich.locator("[data-block]").count(), 2);
   pass(
     "nested social contenteditable detects and fixes spelling while preserving blocks",
@@ -244,13 +243,10 @@ try {
   // A prefilled static contenteditable fixture alone cannot catch this regression.
   await rich.evaluate((node) => {
     node.addEventListener("input", (event) => event.stopPropagation());
-    node.replaceChildren(document.createTextNode("We need reliablity."));
+    node.replaceChildren(document.createTextNode("این مدرسع خوب است."));
   });
   await quill
-    .getByRole("button", {
-      name: "Possible spelling mistake: reliablity",
-      exact: true,
-    })
+    .getByRole("button", { name: "غلط املایی احتمالی: مدرسع", exact: true })
     .waitFor();
   pass("controlled DOM commits without input events refresh live suggestions");
   await rich.evaluate((node) => node.replaceChildren());

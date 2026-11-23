@@ -12,7 +12,7 @@ import {
 function Fixture() {
   const [state, setState] = useState(() =>
     EditorState.createWithContent(
-      ContentState.createFromText("Wir treffen uns morgen in Berlin."),
+      ContentState.createFromText("We will meet tomorrow in Tehran."),
     ),
   );
   const current = useRef(state);

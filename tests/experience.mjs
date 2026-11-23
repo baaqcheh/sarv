@@ -1,4 +1,8 @@
-import { openAssistant, translateFromPanel } from "./ui-helpers.mjs";
+import {
+  openAssistant,
+  translateFromPanel,
+  useEnglishInterface,
+} from "./ui-helpers.mjs";
 import { chromium } from "playwright";
 import { expect } from "playwright/test";
 import { mkdtemp, readFile, writeFile, rm, mkdir } from "node:fs/promises";
@@ -27,7 +31,7 @@ await writeFile(
 let input = ''; process.stdin.on('data', c => input += c); process.stdin.on('end', () => {
  require('node:fs').writeFileSync(${JSON.stringify(promptLog)}, input);
  const translated = input.includes('Translate the entire supplied text');
- const text = translated ? 'We will meet tomorrow in Berlin.' : 'This is my saved writing voice.';
+ const text = translated ? 'ما فردا در تهران همدیگر را می‌بینیم.' : 'این صدای نوشتاری ذخیره‌شدهٔ من است.';
  setTimeout(() => console.log(JSON.stringify({structured_output: {text}})), 550);
 });\n`,
   { mode: 0o700 },
@@ -63,6 +67,7 @@ try {
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).hostname;
+  await useEnglishInterface(worker);
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   if (browser === "helium") await page.waitForTimeout(2000);
@@ -90,11 +95,11 @@ try {
     exact: true,
   });
   const q = page.locator("vira-assistant");
-  await draft.fill("Opening. This passage needs a new voice. Closing.");
+  await draft.fill("شروع. این بخش به لحن تازه‌ای نیاز دارد. پایان.");
   await expect(q).toBeAttached();
   await draft.evaluate((node) => {
     node.focus();
-    node.setSelectionRange(9, 9 + "This passage needs a new voice.".length);
+    node.setSelectionRange(6, 6 + "این بخش به لحن تازه‌ای نیاز دارد.".length);
     document.dispatchEvent(new Event("selectionchange"));
   });
   await expect(
@@ -110,11 +115,11 @@ try {
   ).toBeVisible();
   assert.equal(
     await draft.inputValue(),
-    "Opening. This passage needs a new voice. Closing.",
+    "شروع. این بخش به لحن تازه‌ای نیاز دارد. پایان.",
   );
   const sent = await readFile(promptLog, "utf8");
   assert.match(sent, /Use short, warm sentences/);
-  assert(sent.includes(JSON.stringify("This passage needs a new voice.")));
+  assert(sent.includes(JSON.stringify("این بخش به لحن تازه‌ای نیاز دارد.")));
   await q
     .getByRole("combobox", { name: "Rewrite style" })
     .selectOption("friendly");
@@ -127,7 +132,7 @@ try {
   const regenerated = await readFile(promptLog, "utf8");
   assert.match(regenerated, /warm, friendly, natural tone/);
   assert(
-    regenerated.includes(JSON.stringify("This passage needs a new voice.")),
+    regenerated.includes(JSON.stringify("این بخش به لحن تازه‌ای نیاز دارد.")),
   );
   await expect(
     q.getByRole("link", { name: "AI settings", exact: true }),
@@ -144,13 +149,13 @@ try {
     .click();
   assert.equal(
     await draft.inputValue(),
-    "Opening. This is my saved writing voice. Closing.",
+    "شروع. این صدای نوشتاری ذخیره‌شدهٔ من است. پایان.",
   );
   await draft.focus();
   await page.keyboard.press("Alt+KeyZ");
   assert.equal(
     await draft.inputValue(),
-    "Opening. This passage needs a new voice. Closing.",
+    "شروع. این بخش به لحن تازه‌ای نیاز دارد. پایان.",
   );
   pass(
     "selection toolbar runs a saved prompt, previews, applies only the selection and undoes it",
@@ -192,12 +197,12 @@ try {
   await panel
     .getByRole("button", { name: "Use this rewrite", exact: true })
     .click();
-  await expect(draft).toHaveValue("This is my saved writing voice.");
+  await expect(draft).toHaveValue("این صدای نوشتاری ذخیره‌شدهٔ من است.");
   await panel
     .getByRole("button", { name: "Undo last correction", exact: true })
     .click();
   await expect(draft).toHaveValue(
-    "Opening. This passage needs a new voice. Closing.",
+    "شروع. این بخش به لحن تازه‌ای نیاز دارد. پایان.",
   );
   await panel.close();
   await page.bringToFront();
@@ -205,7 +210,7 @@ try {
     "sidebar saved prompts and undo reach the matching editor through the background router",
   );
   await q.getByRole("button", { name: "Close assistant", exact: true }).click();
-  const original = "Wir treffen uns morgen in Berlin.";
+  const original = "We will meet tomorrow in Tehran.";
   await draft.fill(original);
   await draft.evaluate((node) => {
     node.setSelectionRange(0, node.value.length);
@@ -218,7 +223,7 @@ try {
     .getByRole("toolbar")
     .getByRole("button", { name: "Translate", exact: true })
     .click();
-  await expect(draft).toHaveValue("We will meet tomorrow in Berlin.");
+  await expect(draft).toHaveValue("ما فردا در تهران همدیگر را می‌بینیم.");
   await expect(q.locator(".panel")).toHaveCount(0);
   assert(await draft.evaluate((node) => document.activeElement === node));
   await expect(
@@ -232,10 +237,10 @@ try {
   );
   await openAssistant(page, draft, q);
   await translateFromPanel(q);
-  await expect(draft).toHaveValue("We will meet tomorrow in Berlin.");
+  await expect(draft).toHaveValue("ما فردا در تهران همدیگر را می‌بینیم.");
   await page.keyboard.press("Backspace");
   await page.keyboard.type("!");
-  await expect(draft).toHaveValue("We will meet tomorrow in Berlin!");
+  await expect(draft).toHaveValue("ما فردا در تهران همدیگر را می‌بینیم!");
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Backspace");
   await expect(draft).toHaveValue("");
@@ -249,9 +254,9 @@ try {
   await expect(
     q.getByRole("button", { name: "Cancel", exact: true }),
   ).toBeVisible();
-  await draft.fill("The user kept writing.");
+  await draft.fill("کاربر به نوشتن ادامه داد.");
   await page.waitForTimeout(1100);
-  await expect(draft).toHaveValue("The user kept writing.");
+  await expect(draft).toHaveValue("کاربر به نوشتن ادامه داد.");
   pass(
     "a translation completing after a draft change cannot overwrite the new text",
   );
@@ -266,14 +271,14 @@ try {
   await expect(
     q.getByRole("button", { name: "Use this translation", exact: true }),
   ).toBeVisible();
-  await expect(draft).toHaveValue("The user kept writing.");
+  await expect(draft).toHaveValue("کاربر به نوشتن ادامه داد.");
   await q
     .getByRole("button", { name: "Use this translation", exact: true })
     .click();
-  await expect(draft).toHaveValue("We will meet tomorrow in Berlin.");
+  await expect(draft).toHaveValue("ما فردا در تهران همدیگر را می‌بینیم.");
   await draft.focus();
   await page.keyboard.press("Alt+KeyZ");
-  await expect(draft).toHaveValue("The user kept writing.");
+  await expect(draft).toHaveValue("کاربر به نوشتن ادامه داد.");
   pass(
     "editors rejecting a replacement open the translation preview for review and retry",
   );
@@ -326,7 +331,7 @@ try {
     social.style.cssText =
       "font:20px/1.5 Arial;width:500px;min-height:100px;margin:50px;padding:16px;border:1px solid #ddd";
     social.innerHTML =
-      '<div data-block="true"><span data-text="true"><b>Wir treffen uns</b></span><span data-text="true"> morgen in Berlin.</span></div>';
+      '<div data-block="true"><span data-text="true"><b>We will meet</b></span><span data-text="true"> tomorrow in Tehran.</span></div>';
     const output = document.createElement("output");
     output.id = "social-observed";
     social.addEventListener(
@@ -355,20 +360,20 @@ try {
     .getByRole("button", { name: "Translate", exact: true })
     .click();
   await expect(q.locator(".panel")).toHaveCount(0);
-  await expect(social).toHaveText("We will meet tomorrow in Berlin.");
+  await expect(social).toHaveText("ما فردا در تهران همدیگر را می‌بینیم.");
   await expect(q.locator(".panel")).toHaveCount(0);
   assert(await social.evaluate((node) => document.activeElement === node));
   await expect(page.locator("#social-observed")).toHaveText(
-    "We will meet tomorrow in Berlin.",
+    "ما فردا در تهران همدیگر را می‌بینیم.",
   );
   await page.keyboard.press("Backspace");
   await page.keyboard.type("!");
-  await expect(social).toHaveText("We will meet tomorrow in Berlin!");
+  await expect(social).toHaveText("ما فردا در تهران همدیگر را می‌بینیم!");
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Backspace");
   await expect(social).toHaveText("");
-  await page.keyboard.type("Still editable.");
-  await expect(social).toHaveText("Still editable.");
+  await page.keyboard.type("هنوز قابل ویرایش است.");
+  await expect(social).toHaveText("هنوز قابل ویرایش است.");
   pass(
     "social/Draft-like translation preserves native input events, focus and caret; deleting, typing and clearing keep working",
   );

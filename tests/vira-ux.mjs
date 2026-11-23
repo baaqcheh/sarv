@@ -1,4 +1,4 @@
-import { openAssistant, translateFromPanel } from "./ui-helpers.mjs";
+import { openAssistant, useEnglishInterface } from "./ui-helpers.mjs";
 import { chromium } from "playwright";
 import { expect } from "playwright/test";
 import { mkdtemp, readFile, writeFile, rm, mkdir } from "node:fs/promises";
@@ -27,7 +27,7 @@ await writeFile(
 let input = ''; process.stdin.on('data', c => input += c); process.stdin.on('end', () => {
  require('node:fs').writeFileSync(${JSON.stringify(promptLog)}, input);
  const translated = input.includes('Translate the entire supplied text');
- const text = translated ? 'We will meet tomorrow in Berlin.' : 'This is my saved writing voice.';
+ const text = translated ? 'ما فردا در تهران همدیگر را می‌بینیم.' : 'این صدای نوشتاری ذخیره‌شدهٔ من است.';
  setTimeout(() => console.log(JSON.stringify({structured_output: {text}})), 550);
 });\n`,
   { mode: 0o700 },
@@ -63,6 +63,7 @@ try {
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).hostname;
+  await useEnglishInterface(worker);
   const page = context.pages()[0] ?? (await context.newPage());
   await page.goto(`http://127.0.0.1:${server.address().port}/`, {
     waitUntil: "domcontentloaded",
@@ -79,7 +80,7 @@ try {
   await editor.hover();
   await expect(q.locator(".field-tools,.field-launcher")).toHaveCount(0);
   await expect(q.locator(".selection-actions")).toBeHidden();
-  await editor.fill("We was happy with the the report.");
+  await editor.fill("اين کتاپ را می خواهم.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await editor.hover();
   await expect(q.locator(".selection-actions")).toBeHidden();
@@ -121,7 +122,7 @@ try {
   await editor.fill("   ");
   await editor.press("ControlOrMeta+A");
   await expect(q.locator(".selection-actions")).toBeHidden();
-  await editor.fill("We will meet tomorrow.");
+  await editor.fill("ما فردا در تهران همدیگر را می‌بینیم.");
   await editor.press("ControlOrMeta+A");
   await expect(q.locator(".selection-actions")).toBeVisible();
   await page.keyboard.press("ArrowRight");
@@ -134,15 +135,15 @@ try {
     "the pill requires a nonblank active selection and disappears on collapse or outside click",
   );
 
-  const source = "Opening. Wir treffen uns morgen in Berlin. Closing.";
+  const source = "شروع. We will meet tomorrow in Tehran. پایان.";
   await editor.fill(source);
   await editor.evaluate((n) => {
-    n.setSelectionRange(9, 9 + "Wir treffen uns morgen in Berlin.".length);
+    n.setSelectionRange(6, 6 + "We will meet tomorrow in Tehran.".length);
     document.dispatchEvent(new Event("selectionchange"));
   });
   await page.keyboard.press("ControlOrMeta+Shift+L");
   await expect(editor).toHaveValue(
-    "Opening. We will meet tomorrow in Berlin. Closing.",
+    "شروع. ما فردا در تهران همدیگر را می‌بینیم. پایان.",
   );
   await expect(q.locator(".selection-actions,.panel")).toBeHidden();
   await page.keyboard.press("Alt+KeyZ");
@@ -164,7 +165,7 @@ try {
     q.getByRole("button", { name: "Use this rewrite", exact: true }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(editor).toHaveValue("This is my saved writing voice.");
+  await expect(editor).toHaveValue("این صدای نوشتاری ذخیره‌شدهٔ من است.");
   await expect(q.locator(".head .undo-control")).toBeEnabled();
   await expect(
     q.locator(".panel .status,.panel .foot,.panel .theme-toggle"),
@@ -178,9 +179,9 @@ try {
     "Rewrite shortcut, style selection, preview, apply and Undo work entirely with the keyboard",
   );
 
-  await editor.fill("We was happy with the the report.");
+  await editor.fill("اين کتاپ را می خواهم.");
   // Wait for this draft's own suggestions, not underlines left from the last one.
-  await expect(q.getByRole("button", { name: /: We was$/ })).toBeVisible();
+  await expect(q.getByRole("button", { name: /: کتاپ$/ })).toBeVisible();
   await page.keyboard.press("Alt+ArrowDown");
   await expect(q.locator(".panel.compact")).toBeVisible();
   const first = await q.locator(".card").getAttribute("data-issue-id");
@@ -190,7 +191,7 @@ try {
   await page.keyboard.press("Alt+ArrowUp");
   assert.equal(await q.locator(".card").getAttribute("data-issue-id"), first);
   await page.keyboard.press("Alt+Enter");
-  await expect(editor).not.toHaveValue("We was happy with the the report.");
+  await expect(editor).not.toHaveValue("اين کتاپ را می خواهم.");
   const after = await editor.inputValue();
   await page.keyboard.press("Alt+Backspace");
   await expect(editor).toHaveValue(after);
@@ -200,7 +201,7 @@ try {
     "corrections support next, previous, accept, dismiss and Escape without changing unrelated text",
   );
 
-  await editor.fill("This is definately ready.");
+  await editor.fill("اين متن آماده است.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await openAssistant(page, editor, q);
   await expect(q.locator(".score,.overview,.rewrite-hint")).toHaveCount(0);

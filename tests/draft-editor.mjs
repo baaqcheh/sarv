@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { startServer } from "../scripts/serve.mjs";
+import { useEnglishInterface } from "./ui-helpers.mjs";
 const bundle = await build({
   entryPoints: ["tests/fixtures/draft-editor.jsx"],
   bundle: true,
@@ -39,7 +40,7 @@ execFileSync(process.execPath, [
 const provider = path.join(bridge, "fixture-claude");
 await writeFile(
   provider,
-  `#!${process.execPath}\nlet source='';process.stdin.on('data',c=>source+=c);process.stdin.on('end',()=>setTimeout(()=>console.log(JSON.stringify({structured_output:{text:source.includes('Bitte')?'We will meet tomorrow in Berlin.\\nPlease be on time.':'We will meet tomorrow in Berlin.'}})),250));\n`,
+  `#!${process.execPath}\nlet source='';process.stdin.on('data',c=>source+=c);process.stdin.on('end',()=>setTimeout(()=>console.log(JSON.stringify({structured_output:{text:source.includes('be on time')?'ما فردا در تهران همدیگر را می‌بینیم.\\nلطفاً سر وقت بیایید.':'ما فردا در تهران همدیگر را می‌بینیم.'}})),250));\n`,
   { mode: 0o700 },
 );
 const config = JSON.parse(
@@ -69,7 +70,10 @@ const pass = (name) => {
   console.log("PASS", name);
 };
 try {
-  await (context.serviceWorkers()[0] || context.waitForEvent("serviceworker"));
+  const worker =
+    context.serviceWorkers()[0] ||
+    (await context.waitForEvent("serviceworker"));
+  await useEnglishInterface(worker);
   const page = await context.newPage();
   await page.route("**/draft-fixture.js", (r) =>
     r.fulfill({
@@ -99,7 +103,7 @@ try {
     .locator(".selection-actions")
     .getByRole("button", { name: "Translate", exact: true })
     .click();
-  await expect(editor).toHaveText("We will meet tomorrow in Berlin.");
+  await expect(editor).toHaveText("ما فردا در تهران همدیگر را می‌بینیم.");
   const state = await page.evaluate(() => ({
     model: draftFixture.text(),
     dom: document.querySelector("[contenteditable=true]").innerText,
@@ -119,53 +123,53 @@ try {
     // Undo must be a controlled editor transaction as well.
     await page.keyboard.press("Alt+KeyZ");
     await expect(page.locator("#model")).toHaveText(
-      "Wir treffen uns morgen in Berlin.",
+      "We will meet tomorrow in Tehran.",
     );
-    await expect(editor).toHaveText("Wir treffen uns morgen in Berlin.");
+    await expect(editor).toHaveText("We will meet tomorrow in Tehran.");
     await page.keyboard.press("ControlOrMeta+A");
     await q
       .locator(".selection-actions")
       .getByRole("button", { name: "Translate", exact: true })
       .click();
     await expect(page.locator("#model")).toHaveText(
-      "We will meet tomorrow in Berlin.",
+      "ما فردا در تهران همدیگر را می‌بینیم.",
     );
     await expect(q.locator(".selection-actions")).toBeHidden();
     await page.keyboard.press("ControlOrMeta+Z");
     await expect(page.locator("#model")).toHaveText(
-      "Wir treffen uns morgen in Berlin.",
+      "We will meet tomorrow in Tehran.",
     );
-    await expect(editor).toHaveText("Wir treffen uns morgen in Berlin.");
+    await expect(editor).toHaveText("We will meet tomorrow in Tehran.");
     await page.keyboard.press("ControlOrMeta+Shift+Z");
     await expect(page.locator("#model")).toHaveText(
-      "We will meet tomorrow in Berlin.",
+      "ما فردا در تهران همدیگر را می‌بینیم.",
     );
-    await expect(editor).toHaveText("We will meet tomorrow in Berlin.");
+    await expect(editor).toHaveText("ما فردا در تهران همدیگر را می‌بینیم.");
     pass(
       "Quill Undo and native keyboard Undo/Redo update both Draft state and rendered content",
     );
   }
   await page.keyboard.press("Backspace");
-  await expect(editor).toHaveText("We will meet tomorrow in Berlin");
+  await expect(editor).toHaveText("ما فردا در تهران همدیگر را می‌بینیم");
   await expect(page.locator("#model")).toHaveText(
-    "We will meet tomorrow in Berlin",
+    "ما فردا در تهران همدیگر را می‌بینیم",
   );
   pass(
     "Backspace deletes from the real Draft.js state immediately after translation",
   );
   await page.keyboard.type("!");
-  await expect(editor).toHaveText("We will meet tomorrow in Berlin!");
+  await expect(editor).toHaveText("ما فردا در تهران همدیگر را می‌بینیم!");
   await expect(page.locator("#model")).toHaveText(
-    "We will meet tomorrow in Berlin!",
+    "ما فردا در تهران همدیگر را می‌بینیم!",
   );
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Backspace");
   await expect(page.locator("#model")).toHaveText("");
-  await page.keyboard.type("Still editable.");
-  await expect(editor).toHaveText("Still editable.");
-  await expect(page.locator("#model")).toHaveText("Still editable.");
+  await page.keyboard.type("هنوز قابل ویرایش است.");
+  await expect(editor).toHaveText("هنوز قابل ویرایش است.");
+  await expect(page.locator("#model")).toHaveText("هنوز قابل ویرایش است.");
   pass("typing and select-all/delete remain synchronized with Draft.js");
-  const source = "Wir treffen uns morgen in Berlin.\nBitte sei pünktlich.";
+  const source = "We will meet tomorrow in Tehran.\nPlease be on time.";
   await page.evaluate((text) => draftFixture.reset(text), source);
   await expect(page.locator("#model")).toHaveText(source);
   await editor.click();
@@ -175,26 +179,25 @@ try {
     .getByRole("button", { name: "Translate", exact: true })
     .click();
   await expect(page.locator("#model")).toHaveText(
-    "We will meet tomorrow in Berlin.\nPlease be on time.",
+    "ما فردا در تهران همدیگر را می‌بینیم.\nلطفاً سر وقت بیایید.",
   );
   assert.equal(
     await editor.innerText(),
-    "We will meet tomorrow in Berlin.\nPlease be on time.",
+    "ما فردا در تهران همدیگر را می‌بینیم.\nلطفاً سر وقت بیایید.",
   );
   await page.keyboard.press("Backspace");
   await expect(page.locator("#model")).toHaveText(
-    "We will meet tomorrow in Berlin.\nPlease be on time",
+    "ما فردا در تهران همدیگر را می‌بینیم.\nلطفاً سر وقت بیایید",
   );
   assert.equal(
     await editor.innerText(),
-    "We will meet tomorrow in Berlin.\nPlease be on time",
+    "ما فردا در تهران همدیگر را می‌بینیم.\nلطفاً سر وقت بیایید",
   );
   pass(
     "multi-paragraph translation retains Draft blocks and remains deletable",
   );
 
-  const full =
-    "Opening sentence. Wir treffen uns morgen in Berlin. Closing sentence.";
+  const full = "جملهٔ اول. We will meet tomorrow in Tehran. جملهٔ آخر.";
   await page.evaluate((text) => draftFixture.reset(text), full);
   await expect(page.locator("#model")).toHaveText(full);
   await editor.click();
@@ -203,12 +206,12 @@ try {
     let leaf;
     while ((leaf = walker.nextNode())) {
       const start = leaf.textContent.indexOf(
-        "Wir treffen uns morgen in Berlin.",
+        "We will meet tomorrow in Tehran.",
       );
       if (start < 0) continue;
       const range = document.createRange();
       range.setStart(leaf, start);
-      range.setEnd(leaf, start + "Wir treffen uns morgen in Berlin.".length);
+      range.setEnd(leaf, start + "We will meet tomorrow in Tehran.".length);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
       document.dispatchEvent(new Event("selectionchange"));
@@ -219,62 +222,57 @@ try {
     .locator(".selection-actions")
     .getByRole("button", { name: "Translate", exact: true })
     .click();
-  const partial =
-    "Opening sentence. We will meet tomorrow in Berlin. Closing sentence.";
+  const partial = "جملهٔ اول. ما فردا در تهران همدیگر را می‌بینیم. جملهٔ آخر.";
   await expect(page.locator("#model")).toHaveText(partial);
   await expect(editor).toHaveText(partial);
   await page.keyboard.press("Backspace");
-  const deleted =
-    "Opening sentence. We will meet tomorrow in Berlin Closing sentence.";
+  const deleted = "جملهٔ اول. ما فردا در تهران همدیگر را می‌بینیم جملهٔ آخر.";
   await expect(page.locator("#model")).toHaveText(deleted);
   await expect(editor).toHaveText(deleted);
   pass(
     "selected-passage translation preserves surrounding content and places a working caret after the replacement",
   );
 
-  await page.evaluate(() => draftFixture.reset("Is this really neseccary?"));
-  await expect(page.locator("#model")).toHaveText("Is this really neseccary?");
+  await page.evaluate(() => draftFixture.reset("این کتاپ خوب است."));
+  await expect(page.locator("#model")).toHaveText("این کتاپ خوب است.");
   await editor.click();
-  await q
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
-    .click();
+  await q.getByRole("button", { name: /: کتاپ$/ }).click();
   await q
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  await expect(page.locator("#model")).toHaveText("Is this really necessary?");
-  await expect(editor).toHaveText("Is this really necessary?");
+  await expect(page.locator("#model")).toHaveText("این کتاب خوب است.");
+  await expect(editor).toHaveText("این کتاب خوب است.");
   await page.keyboard.press("Backspace");
-  await expect(page.locator("#model")).toHaveText("Is this really necessar?");
-  await expect(editor).toHaveText("Is this really necessar?");
+  await expect(page.locator("#model")).toHaveText("این کتا خوب است.");
+  await expect(editor).toHaveText("این کتا خوب است.");
   pass(
     "ordinary spelling corrections also remain editable in the real controlled editor",
   );
 
-  await page.evaluate(() => draftFixture.reset("This works !"));
-  await expect(page.locator("#model")).toHaveText("This works !");
+  // No Persian rule offers an empty replacement; removing the space before a
+  // full stop is the closest deletion-shaped fix.
+  await page.evaluate(() => draftFixture.reset("این خوب است ."));
+  await expect(page.locator("#model")).toHaveText("این خوب است .");
   await editor.click();
-  await q.getByRole("button", { name: /^Punctuation spacing:/ }).click();
+  await q.getByRole("button", { name: /:\s+\.$/ }).click();
   await q
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  await expect(page.locator("#model")).toHaveText("This works!");
-  await expect(editor).toHaveText("This works!");
+  await expect(page.locator("#model")).toHaveText("این خوب است.");
+  await expect(editor).toHaveText("این خوب است.");
   await page.keyboard.press("Backspace");
-  await expect(page.locator("#model")).toHaveText("This work!");
-  await expect(editor).toHaveText("This work!");
+  await expect(page.locator("#model")).toHaveText("این خوب است");
+  await expect(editor).toHaveText("این خوب است");
   pass(
-    "empty replacements delete through Draft's controlled key command without native DOM mutations",
+    "whitespace removals apply through Draft's controlled transactions without native DOM mutations",
   );
 
   await page.evaluate(() => {
-    draftFixture.reset("Wir treffen uns morgen in Berlin.");
+    draftFixture.reset("We will meet tomorrow in Tehran.");
     draftFixture.blockPastes(true);
   });
   await expect(page.locator("#model")).toHaveText(
-    "Wir treffen uns morgen in Berlin.",
+    "We will meet tomorrow in Tehran.",
   );
   await editor.click();
   await page.keyboard.press("ControlOrMeta+A");
@@ -286,17 +284,17 @@ try {
     q.getByRole("button", { name: "Use this translation", exact: true }),
   ).toBeVisible();
   await expect(page.locator("#model")).toHaveText(
-    "Wir treffen uns morgen in Berlin.",
+    "We will meet tomorrow in Tehran.",
   );
-  await expect(editor).toHaveText("Wir treffen uns morgen in Berlin.");
+  await expect(editor).toHaveText("We will meet tomorrow in Tehran.");
   await q.getByRole("button", { name: "Close assistant", exact: true }).click();
   await page.keyboard.press("ControlOrMeta+A");
   await page.keyboard.press("Backspace");
   await expect(page.locator("#model")).toHaveText("");
   await expect(editor).toHaveText("");
-  await page.keyboard.type("Still editable.");
-  await expect(page.locator("#model")).toHaveText("Still editable.");
-  await expect(editor).toHaveText("Still editable.");
+  await page.keyboard.type("هنوز قابل ویرایش است.");
+  await expect(page.locator("#model")).toHaveText("هنوز قابل ویرایش است.");
+  await expect(editor).toHaveText("هنوز قابل ویرایش است.");
   pass(
     "a rejected controlled paste leaves both model and DOM untouched and the editor stays deletable",
   );

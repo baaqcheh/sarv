@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { startServer } from "../scripts/serve.mjs";
+import { useEnglishInterface } from "./ui-helpers.mjs";
 const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
 const extension = path.resolve(process.env.VIRA_EXTENSION_PATH || "dist");
 const profile = await mkdtemp(path.join(tmpdir(), "quill-reload-"));
@@ -31,6 +32,7 @@ try {
   const worker =
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
+  await useEnglishInterface(worker);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Runtime.enable");
@@ -39,19 +41,19 @@ try {
   );
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   if (browser === "helium") await page.waitForTimeout(2500);
+  const typo = "آیا این کتاپ را در Slack دیدی؟";
   const editor = page.getByRole("textbox", {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  await editor.fill("Is this really neseccary?");
+  await editor.fill(typo);
   await editor.click();
   const quill = page.locator("vira-assistant");
-  await quill
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
-    .waitFor();
+  const typoButton = quill.getByRole("button", {
+    name: "غلط املایی احتمالی: کتاپ",
+    exact: true,
+  });
+  await typoButton.waitFor();
   pass("real content script checks text before extension reload");
   // Reload the actual extension while keeping the webpage and its old isolated
   // content-script world alive. A page reload would mask the reported bug.
@@ -76,7 +78,7 @@ try {
     window.dispatchEvent(new Event("scroll"));
     document.body.append(document.createElement("span"));
   });
-  const updated = "My existing draft survives the extension update.";
+  const updated = "پیش‌نویس فعلی من بعد از به‌روزرسانی افزونه می‌ماند.";
   await editor.fill(updated);
   await expect(quill).toHaveCount(0);
   for (let n = 0; n < 3; n++) {
@@ -94,24 +96,14 @@ try {
     "old listeners, pending timer, observers and UI stop without errors or changing the draft",
   );
   await page.reload();
-  await editor.fill("Is this really neseccary?");
+  await editor.fill(typo);
   await editor.click();
-  await quill
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
-    .waitFor();
-  await quill
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
-    .click();
+  await typoButton.waitFor();
+  await typoButton.click();
   await quill
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert.equal(await editor.inputValue(), "Is this really necessary?");
+  assert.equal(await editor.inputValue(), "آیا این کتاب را در Slack دیدی؟");
   assert.deepEqual(exceptions, []);
   assert.deepEqual(errors, []);
   pass("page reload loads the new content script and corrections work again");

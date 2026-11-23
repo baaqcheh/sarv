@@ -6,6 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { startServer } from "../scripts/serve.mjs";
+import { useEnglishInterface } from "./ui-helpers.mjs";
 
 // Bring your own key: settings store the key apart from other preferences, and
 // rewrites go straight to an OpenAI-compatible API. A local mock stands in for
@@ -39,8 +40,12 @@ const api = createServer(async (request, response) => {
       json.messages[1].content,
     )[1],
   );
+  // Answer in the language the prompt asks for, so both directions show.
+  const content = /into English/.test(json.messages[1].content)
+    ? `Translation: ${source}`
+    : `«ترجمه: ${source}»`;
   send(200, {
-    choices: [{ message: { content: `<think>…</think>«ترجمه: ${source}»` } }],
+    choices: [{ message: { content: `<think>…</think>${content}` } }],
   });
 });
 await new Promise((resolve) => api.listen(0, "127.0.0.1", resolve));
@@ -71,6 +76,8 @@ try {
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).hostname;
+  // This test reads Vira's messages by their English test-locale wording.
+  await useEnglishInterface(worker);
   // No native helper in this profile: API providers must not need it.
   await worker.evaluate(() => {
     chrome.runtime.connectNative = () => {
@@ -123,7 +130,7 @@ try {
     exact: true,
   });
   const q = page.locator("vira-assistant");
-  const source = "Good morning, friend.";
+  const source = "سلام، امروز هوا خیلی خوب است.";
   await editor.fill(source);
   await editor.press("ControlOrMeta+A");
   await page.keyboard.press("ControlOrMeta+Shift+L");
@@ -145,17 +152,28 @@ try {
   await editor.fill(source);
   await editor.press("ControlOrMeta+A");
   await page.keyboard.press("ControlOrMeta+Shift+L");
-  await expect(editor).toHaveValue(`ترجمه: ${source}`);
-  const sent = requests.at(-1);
+  await expect(editor).toHaveValue(`Translation: ${source}`);
+  let sent = requests.at(-1);
   assert.equal(sent.model, "mock-small");
   assert.match(sent.messages[0].content, /not a coding agent/);
-  assert.match(sent.messages[1].content, /into Persian/);
-  assert.match(sent.messages[1].content, /Match the formality/);
+  assert.match(sent.messages[1].content, /into English/);
   await page.keyboard.press("Alt+KeyZ");
   await expect(editor).toHaveValue(source);
   pass(
-    "translation goes straight to the provider with the shared prompt, applies in place and can be undone",
+    "Persian translates into English straight through the provider with the shared prompt, applies in place and can be undone",
   );
+
+  const english = "Good morning, friend.";
+  await editor.fill(english);
+  await editor.press("ControlOrMeta+A");
+  await page.keyboard.press("ControlOrMeta+Shift+L");
+  await expect(editor).toHaveValue(`ترجمه: ${english}`);
+  sent = requests.at(-1);
+  assert.match(sent.messages[1].content, /into Persian/);
+  assert.match(sent.messages[1].content, /Match the formality/);
+  await page.keyboard.press("Alt+KeyZ");
+  await expect(editor).toHaveValue(english);
+  pass("English translates into Persian, matching the source's formality");
 
   if (process.env.VIRA_OLLAMA_URL) {
     await options.bringToFront();
@@ -170,12 +188,21 @@ try {
       .poll(async () => (await stored()).settings.aiModels.ollama)
       .toBeTruthy();
     await page.bringToFront();
+    // Persian (with an English word left as written) into English…
+    await editor.fill("سلام! امروز می‌خواهم فایل‌ها را در Slack بفرستم.");
+    await editor.press("ControlOrMeta+A");
+    await page.keyboard.press("ControlOrMeta+Shift+L");
+    await expect(editor).toHaveValue(/^[^؀-ۿ]*[A-Za-z]{3}[^؀-ۿ]*$/, {
+      timeout: 180000,
+    });
+    console.log("Ollama Persian → English:", await editor.inputValue());
+    // …and an English message into Persian.
     await editor.fill("Good morning! How are you today?");
     await editor.press("ControlOrMeta+A");
     await page.keyboard.press("ControlOrMeta+Shift+L");
     await expect(editor).toHaveValue(/[؀-ۿ]{3}/, { timeout: 180000 });
-    console.log("Ollama translation:", await editor.inputValue());
-    pass("a real local Ollama model translates English into Persian");
+    console.log("Ollama English → Persian:", await editor.inputValue());
+    pass("a real local Ollama model translates Persian into English and back");
   }
 
   assert.deepEqual(errors, []);

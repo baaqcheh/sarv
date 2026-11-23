@@ -5,10 +5,12 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { startServer } from "../scripts/serve.mjs";
-import { openAssistant } from "./ui-helpers.mjs";
+import { openAssistant, useEnglishInterface } from "./ui-helpers.mjs";
 
-// The Persian interface: every page and the in-page assistant render right to
-// left, in Persian, without overflow, and switch back to English live.
+// Vira's interface is Persian by default, with no language switcher: every
+// page, the writing room and the in-page assistant render right to left, in
+// Persian, without overflow. The hidden English test locale still switches
+// pages and the assistant live.
 const profile = await mkdtemp(path.join(tmpdir(), "vira-persian-ui-"));
 const server = await startServer(0);
 const extension = path.resolve(process.env.VIRA_EXTENSION_PATH || "dist");
@@ -34,7 +36,7 @@ const pass = (name) => {
 };
 // Words that legitimately stay Latin in a Persian interface.
 const allowedLatin =
-  /^(?:Vira|API|URL|OpenAI|Google|Gemini|DeepSeek|OpenRouter|Groq|Mistral|Ollama|OLLAMA_ORIGINS|Anthropic|Claude|Code|Codex|CLI|AI|Node\.js|Node|Terminal|Homebrew|PATH|Downloads|Command|macOS|Windows|Linux|Chrome|Helium|GitHub|English|Alt|Esc|Ctrl|Shift|Enter|Backspace|Tab|Cmd|EN|FA|GPL|UTF|Harper|Hunspell|LingoTweaker|LanguageTool|Lilak|nspell|Haiku|GPT-?|Luna|Sonnet|Opus|SCOWL|grammai|npm|OpenAI|Anthropic|US|UK|PNG|ZIP|Apache|LGPL|URL|https?|[A-Z]|[a-z]{1,2}|[\w.-]+\.(?:zip|js|mjs|json|txt|html))$/;
+  /^(?:Vira|API|URL|OpenAI|Google|Gemini|DeepSeek|OpenRouter|Groq|Mistral|Ollama|OLLAMA_ORIGINS|Anthropic|Claude|Code|Codex|CLI|AI|Node\.js|Node|Terminal|Homebrew|PATH|Downloads|Command|macOS|Windows|Linux|Chrome|Web|Store|Helium|GitHub|English|Alt|Esc|Ctrl|Shift|Enter|Backspace|Tab|Cmd|EN|FA|GPL|UTF|Harper|Hunspell|LingoTweaker|LanguageTool|Lilak|nspell|Haiku|GPT-?|Luna|Sonnet|Opus|SCOWL|grammai|npm|OpenAI|Anthropic|US|UK|PNG|ZIP|Apache|LGPL|URL|https?|[A-Z]|[a-z]{1,2}|[\w.-]+\.(?:zip|js|mjs|json|txt|html))$/;
 async function englishLeftovers(page) {
   const text = await page.evaluate(() => {
     const parts = [];
@@ -43,7 +45,12 @@ async function englishLeftovers(page) {
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const element = node.parentElement;
-        if (!element || element.closest("code, pre, kbd, script, style"))
+        if (
+          !element ||
+          element.closest(
+            "code, pre, kbd, script, style, textarea, [contenteditable]",
+          )
+        )
           continue;
         const style = getComputedStyle(element);
         if (style.display === "none" || style.visibility === "hidden") continue;
@@ -90,33 +97,38 @@ try {
   const id = new URL(worker.url()).hostname;
   const options = context.pages()[0] || (await context.newPage());
   await options.goto(`chrome-extension://${id}/options.html`);
-  await expect(options.locator("html")).toHaveAttribute("dir", "ltr");
-  // Persian as the writing language offers to switch Vira's own language too.
-  await expect(options.locator("#ui-language-hint")).toBeHidden();
-  await options.locator("#language-mode").selectOption("fa");
-  await expect(options.locator("#ui-language-hint")).toBeVisible();
-  await options.getByRole("button", { name: "Show Vira in فارسی too" }).click();
-  await expect(options.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(options.locator("#ui-language-hint")).toBeHidden();
-  await options.locator("#language-mode").selectOption("auto");
-  await expect(options.locator("#ui-language")).toHaveValue("fa");
+  await expect(
+    options.getByRole("heading", { name: "ترجیحات نوشتن" }),
+  ).toBeVisible();
+  // The removed language settings stay gone; the Persian writing style remains.
+  for (const removed of [
+    "#language-mode",
+    "#ui-language",
+    "#ui-language-hint",
+    "#dialect",
+  ])
+    assert.equal(await options.locator(removed).count(), 0, removed);
+  await expect(options.locator("#persian-register")).toBeVisible();
   await checkPage(options, "options");
   pass(
-    "choosing Persian as the writing language offers to switch Vira to Persian, right to left",
+    "settings are Persian and right to left by default, with no language switcher",
   );
 
-  for (const name of ["popup", "sidepanel", "help"]) {
+  for (const name of ["popup", "sidepanel", "help", "privacy"]) {
     const page = await context.newPage();
-    await page.goto(`chrome-extension://${id}/${name}.html`);
     if (name === "popup")
       await page.setViewportSize({ width: 380, height: 640 });
+    await page.goto(`chrome-extension://${id}/${name}.html`);
     await checkPage(page, name);
     await page.close();
   }
-  pass("popup, side panel and help are Persian and right to left");
+  pass("popup, side panel, help and privacy are Persian and right to left");
 
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await checkPage(page, "writing-room");
+  pass("the writing room is Persian and right to left");
+
   const editor = page.getByRole("textbox", {
     name: "ویرایشگر نوشتن",
     exact: true,
@@ -126,6 +138,7 @@ try {
   await expect(q.locator(".underline").first()).toBeVisible();
   await expect(q).toHaveAttribute("dir", "rtl");
   await openAssistant(page, editor, q);
+  await expect(q.getByRole("tab", { name: "پیشنهادها" })).toBeVisible();
   const panelText = await q.locator(".panel").innerText();
   assert.match(panelText, /بازار/);
   const leftovers = await englishLeftovers(page);
@@ -137,8 +150,9 @@ try {
   await page.screenshot({ path: "artifacts/persian-ui-assistant.png" });
   pass("the in-page assistant renders in Persian, right to left");
 
+  // The hidden English locale (for development and tests) applies live.
+  await useEnglishInterface(worker);
   await options.bringToFront();
-  await options.locator("#ui-language").selectOption("en");
   await expect(options.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(
     options.getByRole("heading", { name: "Writing preferences" }),
@@ -146,7 +160,9 @@ try {
   await page.bringToFront();
   await expect(q).toHaveAttribute("dir", "ltr");
   await expect(q.getByRole("tab", { name: "Suggestions" })).toBeVisible();
-  pass("switching back to English updates open pages and the assistant live");
+  pass(
+    "the hidden English test locale updates open pages and the assistant live",
+  );
 
   assert.deepEqual(errors, []);
   pass("no browser errors");

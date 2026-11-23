@@ -311,6 +311,9 @@ export async function transform(
         { role: "user", content: userPrompt(request, "text") },
       ],
       stream: false,
+      // Local reasoning models (qwen3.5, deepseek-r1) otherwise think for
+      // minutes about a one-line edit.
+      ...(config.provider === "ollama" ? { reasoning_effort: "none" } : {}),
     });
     const content = data?.choices?.[0]?.message?.content;
     reply =

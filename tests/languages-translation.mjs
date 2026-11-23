@@ -1,4 +1,8 @@
-import { openAssistant, translateFromPanel } from "./ui-helpers.mjs";
+import {
+  openAssistant,
+  translateFromPanel,
+  useEnglishInterface,
+} from "./ui-helpers.mjs";
 import { chromium } from "playwright";
 import { expect } from "playwright/test";
 import assert from "node:assert/strict";
@@ -48,6 +52,7 @@ try {
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).hostname;
+  await useEnglishInterface(worker);
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const options = await context.newPage();
@@ -75,7 +80,8 @@ try {
       return s && !s.checking && !s.checkError;
     })
     .toBeTruthy();
-  const update = async (text, language) => {
+  // Vira is Persian-only: every text is checked by the Persian checker.
+  const update = async (text, language = "fa") => {
     const before = (await state()).version;
     const start = performance.now();
     await draft.fill(text);
@@ -104,10 +110,8 @@ try {
     JSON.stringify(r.state.issues),
   );
   assert(r.state.issues.some((i) => i.replacements[0] === `کتاب${ZWNJ}ها`));
-  pass(
-    "Persian is auto-detected and both spelling and half-space rules are checked locally",
-  );
-  await openAssistant(page, draft, q);
+  pass("Persian spelling and half-space rules are checked locally");
+  // Click the underline first: the open panel can sit over the first line.
   const spelling = r.state.issues.find((i) => i.original === "بازارر");
   await q
     .getByRole("button", {
@@ -124,11 +128,16 @@ try {
     await update(`ما فردا در تهران همدیگر را می${ZWNJ}بینیم.`, "fa")
   ).state;
   assert.deepEqual(clean.issues, []);
-  r = await update("Is this really neseccary? Or doe you think is good?", "en");
-  assert(r.state.issues.some((i) => i.original === "neseccary"));
-  assert(r.state.issues.some((i) => i.original === "doe"));
+  r = await update("We need neseccary changes.", "fa");
+  assert.deepEqual(r.state.issues, [], JSON.stringify(r.state.issues));
+  r = await update("من نمیتونم login شم", "fa");
+  assert.deepEqual(
+    r.state.issues.map((i) => [i.original, i.replacements[0]]),
+    [["نمیتونم", `نمی${ZWNJ}تونم`]],
+    JSON.stringify(r.state.issues),
+  );
   pass(
-    "switching between Persian and English replaces the entire rule set without stale language errors",
+    "English text is not checked as English, and Latin words inside Persian are left alone",
   );
   r = await update("😀 اين كتاب خوب است.", "fa");
   const arabic = r.state.issues.find((i) => i.original === "اين");
@@ -148,21 +157,22 @@ try {
   pass(
     "12 Persian live updates use the local engine and produce no external browser requests",
   );
-  await options.locator("#language-mode").selectOption("fa");
+  await options.locator("#persian-register").selectOption("formal");
   await expect
     .poll(
       async () =>
         await options.evaluate(
           async () =>
-            (await chrome.storage.local.get("settings")).settings.languageMode,
+            (await chrome.storage.local.get("settings")).settings
+              .persianRegister,
         ),
     )
-    .toBe("fa");
+    .toBe("formal");
   await options.reload();
-  await expect(options.locator("#language-mode")).toHaveValue("fa");
-  await options.locator("#language-mode").selectOption("auto");
+  await expect(options.locator("#persian-register")).toHaveValue("formal");
+  await options.locator("#persian-register").selectOption("auto");
   await page.bringToFront();
-  pass("automatic/manual language selection persists in settings");
+  pass("the Persian writing style persists in settings");
   const aiTimes = [];
   for (const [provider, text, target, pattern] of [
     [
@@ -176,7 +186,7 @@ try {
     await options.evaluate(async (p) => {
       const { settings = {} } = await chrome.storage.local.get("settings");
       await chrome.storage.local.set({
-        settings: { ...settings, aiProvider: p, languageMode: "auto" },
+        settings: { ...settings, aiProvider: p },
       });
     }, provider);
     await update(text);
@@ -203,8 +213,8 @@ try {
     });
   });
   const selected = "ما فردا در تهران همدیگر را می‌بینیم.";
-  const prefix = "Opening sentence. ";
-  const suffix = " Closing sentence.";
+  const prefix = "جملهٔ اول. ";
+  const suffix = " جملهٔ آخر.";
   await update(prefix + selected + suffix);
   await draft.evaluate(
     (node, args) => {

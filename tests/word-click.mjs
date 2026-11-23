@@ -5,6 +5,7 @@ import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { startServer } from "../scripts/serve.mjs";
+import { useEnglishInterface } from "./ui-helpers.mjs";
 const profile = await mkdtemp(path.join(tmpdir(), "quill-word-"));
 const server = await startServer(0);
 const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
@@ -27,7 +28,15 @@ const pass = (t) => {
   checks++;
   console.log("PASS", t);
 };
+// Persian draft: "کتاپ" is a dictionary typo (→ کتاب), "واقعاً" is correct.
+const sentence = "آیا این واقعاً کتاپ است؟";
+const typoName = "غلط املایی احتمالی: کتاپ";
+const typoCard = /کتاپ\s*→\s*کتاب/;
 try {
+  const worker =
+    context.serviceWorkers()[0] ||
+    (await context.waitForEvent("serviceworker"));
+  await useEnglishInterface(worker);
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   if (browser === "helium") await page.waitForTimeout(2500);
@@ -36,14 +45,9 @@ try {
     exact: true,
   });
   const q = page.locator("vira-assistant");
-  await draft.fill("Is this really neseccary?");
+  await draft.fill(sentence);
   await draft.click();
-  await q
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
-    .waitFor();
+  await q.getByRole("button", { name: typoName, exact: true }).waitFor();
   const point = async (word, rich = false, index = 0) =>
     page.evaluate(
       ({ word, rich, index }) => {
@@ -74,7 +78,7 @@ try {
       },
       { word, rich, index },
     );
-  let p = await point("neseccary");
+  let p = await point("کتاپ");
   const originalCursor = await draft.evaluate((e) => e.style.cursor);
   await page.mouse.move(p.x, p.y);
   await expect(q.locator(".word-highlight")).toHaveCount(1);
@@ -111,23 +115,18 @@ try {
   await expect(q.locator(".selection-actions")).toBeHidden();
   await draft.press("ControlOrMeta+Shift+Y");
   await expect(q.locator(".panel")).toBeVisible();
-  await page
-    .getByRole("heading", {
-      name: "Good writing starts with a first draft.",
-      exact: true,
-    })
-    .click();
+  await page.getByRole("heading", { level: 1 }).click();
   await expect(q.locator(".panel")).toHaveCount(0);
   pass(
     "idle hover shows only underlines; the assistant opens with its shortcut and closes outside",
   );
   await page.mouse.click(p.x, p.y);
-  await expect(q.locator(".card")).toContainText("neseccary→necessary");
+  await expect(q.locator(".card")).toContainText(typoCard);
   assert.equal(await draft.evaluate((e) => document.activeElement === e), true);
   pass(
     "clicking native word glyphs opens the corresponding suggestion and retains editor focus",
   );
-  const plain = await point("really");
+  const plain = await point("واقعاً");
   await page.mouse.click(plain.x, plain.y);
   await expect(q.locator(".panel")).toHaveCount(0);
   await page.mouse.click(p.x, p.y);
@@ -143,38 +142,37 @@ try {
   await q
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert.equal(await draft.inputValue(), "Is this really necessary?");
+  assert.equal(await draft.inputValue(), "آیا این واقعاً کتاب است؟");
   pass("word-opened card applies the correct full-word edit");
   await q.getByRole("button", { name: "Close assistant", exact: true }).click();
-  await draft.fill("this sentence works.");
+  // Only the attached Latin "?" is diagnosed; the whole word is the target.
+  await draft.fill("آیا امروز خوبی?");
   await draft.click();
   await q
-    .getByRole("button", { name: "Sentence capitalization: t", exact: true })
+    .getByRole("button", {
+      name: "از نشانه فارسی استفاده کنید: ?",
+      exact: true,
+    })
     .waitFor();
-  p = await point("this");
+  p = await point("خوبی");
   await page.mouse.move(p.right - 2, p.y);
   await expect(q.locator(".word-highlight")).toHaveCount(1);
   highlight = await q.locator(".word-highlight").boundingBox();
   assert(highlight.width >= p.right - p.left - 1);
   await page.mouse.click(p.right - 2, p.y);
-  await expect(q.locator(".card")).toContainText("Sentence capitalization");
+  await expect(q.locator(".card")).toContainText("از نشانه فارسی استفاده کنید");
   pass("a partial-letter diagnosis is clickable across the whole word");
   await q.getByRole("button", { name: "Close assistant", exact: true }).click();
-  await draft.fill("Is this really neseccary?");
+  await draft.fill(sentence);
   await draft.click();
-  await q
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
-    .waitFor();
-  p = await point("neseccary");
+  await q.getByRole("button", { name: typoName, exact: true }).waitFor();
+  p = await point("کتاپ");
   await page.mouse.dblclick(p.x, p.y);
   assert.equal(
     await draft.evaluate((e) =>
       e.value.slice(e.selectionStart, e.selectionEnd),
     ),
-    "neseccary",
+    "کتاپ",
   );
   pass("native double-click word selection is preserved");
   if (
@@ -187,7 +185,7 @@ try {
       .click();
   await draft.focus();
   await draft.evaluate((e) => e.setSelectionRange(0, 0));
-  p = await point("neseccary");
+  p = await point("کتاپ");
   await page.mouse.move(p.left + 2, p.y);
   await page.mouse.down();
   await page.mouse.move(p.right - 2, p.y, { steps: 10 });
@@ -201,10 +199,11 @@ try {
     e.contentEditable = "true";
     e.setAttribute("role", "textbox");
     e.setAttribute("aria-label", "Social editor");
+    e.dir = "rtl";
     e.style.cssText =
       "font:20px/1.5 Arial;width:320px;border:1px solid #ccc;margin:30px;padding:15px";
     e.innerHTML =
-      "<div><b>Is this really </b><span>neseccary?</span></div><div>Or doe you think is good?</div>";
+      "<div><b>آیا این واقعاً </b><span>کتاپ است؟</span></div><div>ما می خواهیم در Slack بنویسیم.</div>";
     document.body.prepend(e);
   });
   const rich = page.getByRole("textbox", {
@@ -213,13 +212,13 @@ try {
   });
   await rich.click();
   await q
-    .getByRole("button", { name: "Auxiliary verb: doe", exact: true })
+    .getByRole("button", { name: "نیم\u200cفاصله: می خواهیم", exact: true })
     .waitFor();
-  p = await point("doe", true);
+  p = await point("خواهیم", true);
   await page.mouse.move(p.x, p.y);
   await expect(q.locator(".word-highlight")).toHaveCount(1);
   await page.mouse.click(p.x, p.y);
-  await expect(q.locator(".card")).toContainText("Auxiliary verb");
+  await expect(q.locator(".card")).toContainText("نیم\u200cفاصله");
   assert.equal(await rich.evaluate((e) => document.activeElement === e), true);
   pass(
     "nested social-editor word clicks open the matching issue without stealing focus",
@@ -227,20 +226,17 @@ try {
   await q
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert((await rich.innerText()).includes("Or do you"));
-  assert.equal(await rich.locator("b").innerText(), "Is this really ");
+  assert(
+    (await rich.innerText()).includes("ما می\u200cخواهیم در Slack بنویسیم."),
+  );
+  assert.equal(await rich.locator("b").innerText(), "آیا این واقعاً ");
   pass("native rich-text correction preserves surrounding formatting");
-  const correct = await point("Is", true);
+  const correct = await point("آیا", true);
   await page.mouse.click(correct.x, correct.y);
   await expect(q.locator(".panel")).toHaveCount(0);
   pass("clicking an unmarked nested rich-text span dismisses the widget");
-  await q
-    .getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    })
-    .waitFor();
-  p = await point("neseccary", true);
+  await q.getByRole("button", { name: typoName, exact: true }).waitFor();
+  p = await point("کتاپ", true);
   await page.mouse.click(p.x, p.y);
   await expect(q.locator(".panel")).toBeVisible();
   await page.evaluate(() => {
@@ -258,22 +254,22 @@ try {
   await expect(q.locator(".panel")).toHaveCount(0);
   pass("clicking another iframe also dismisses the open widget");
   for (const [tag, css, text] of [
-    ["input", "height:88px;padding:0 28px;line-height:normal", "neseccary"],
-    ["input", "height:72px;padding:8px 28px;line-height:120px", "neseccary"],
+    ["input", "height:88px;padding:0 28px;line-height:normal", "کتاپ"],
+    ["input", "height:72px;padding:8px 28px;line-height:120px", "کتاپ"],
     [
       "input",
       "box-sizing:content-box;height:64px;padding:7px 28px 17px;line-height:1",
-      "neseccary",
+      "کتاپ",
     ],
     [
       "textarea",
       "height:180px;padding:12px 28px;line-height:1.6",
-      "First line.\nIs this neseccary?",
+      "خط اول.\nآیا این کتاپ است؟",
     ],
     [
       "textarea",
       "box-sizing:content-box;height:180px;padding:12px 28px;line-height:1.6",
-      "First line.\nIs this neseccary?",
+      "خط اول.\nآیا این کتاپ است؟",
     ],
   ]) {
     await page.evaluate(
@@ -282,7 +278,7 @@ try {
         document.querySelector("#geometry-reference")?.remove();
         const field = document.createElement(tag);
         field.id = "geometry-field";
-        field.style.cssText = `position:fixed;left:30px;top:30px;width:600px;box-sizing:border-box;border:2px solid #ccc;font:32px Arial;text-align:left;${css}`;
+        field.style.cssText = `position:fixed;left:30px;top:30px;width:600px;box-sizing:border-box;border:2px solid #ccc;font:32px Arial;direction:rtl;text-align:right;${css}`;
         field.value = text;
         document.body.append(field);
         // A DOM text range provides an independent reference for the
@@ -307,19 +303,16 @@ try {
       { tag, css, text },
     );
     await page.locator("#geometry-field").focus();
-    const underline = q.getByRole("button", {
-      name: "Possible spelling mistake: neseccary",
-      exact: true,
-    });
+    const underline = q.getByRole("button", { name: typoName, exact: true });
     await underline.waitFor();
     const expected = await page.evaluate(() => {
       const node = document.querySelector(
         "#geometry-reference span",
       ).firstChild;
-      const offset = node.textContent.indexOf("neseccary");
+      const offset = node.textContent.indexOf("کتاپ");
       const range = document.createRange();
       range.setStart(node, offset);
-      range.setEnd(node, offset + "neseccary".length);
+      range.setEnd(node, offset + "کتاپ".length);
       return range.getBoundingClientRect().toJSON();
     });
     const line = await underline.boundingBox();
@@ -336,7 +329,7 @@ try {
       (expected.left + expected.right) / 2,
       (expected.top + expected.bottom) / 2,
     );
-    await expect(q.locator(".card")).toContainText("neseccary→necessary");
+    await expect(q.locator(".card")).toContainText(typoCard);
     pass(`${tag} (${css}): underline and word hit target follow native text`);
   }
   assert.deepEqual(errors, []);

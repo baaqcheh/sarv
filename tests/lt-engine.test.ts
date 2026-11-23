@@ -49,3 +49,51 @@ test("Persian remains usable after concurrent cold starts, including after a fai
   );
   assert.deepEqual(await persian.check("این کتاب خیلی خوب است."), []);
 });
+
+test("English words in Persian text, in either alphabet, are left as written", async () => {
+  const [wasmFile, persianPack, aff, dic] = await Promise.all([
+    readFile("node_modules/lingotweaker-wasm/web/lt_wasm_bg.wasm"),
+    readFile("node_modules/lingotweaker-data-fa/packs/fa.pack.gz"),
+    readFile("node_modules/dictionary-fa/index.aff", "utf8"),
+    readFile("node_modules/dictionary-fa/index.dic", "utf8"),
+  ]);
+  const checker = createLtChecker("fa", async () => ({
+    wasm: Uint8Array.from(wasmFile).buffer,
+    pack: gunzipSync(persianPack),
+    dictionary: { aff, dic },
+  }));
+  const ZWNJ = "‌";
+  const fixes = async (
+    text: string,
+    persianRegister: "auto" | "formal" | "casual",
+  ) =>
+    (await checker.check(text, { persianRegister })).map((issue) => [
+      issue.original,
+      issue.replacements[0],
+    ]);
+  for (const text of ["من نمیتونم login شم", `من نمیتونم لاگ${ZWNJ}این شم`]) {
+    for (const register of ["auto", "casual"] as const)
+      assert.deepEqual(
+        await fixes(text, register),
+        [["نمیتونم", `نمی${ZWNJ}تونم`]],
+        `${register}: ${text}`,
+      );
+    assert.deepEqual(
+      await fixes(text, "formal"),
+      [
+        ["نمیتونم", `نمی${ZWNJ}توانم`],
+        ["شم", "شوم"],
+      ],
+      `formal: ${text}`,
+    );
+  }
+  for (const text of (
+    await readFile("tests/fixtures/persian-mixed.txt", "utf8")
+  ).split("\n"))
+    if (text.trim()) assert.deepEqual(await fixes(text, "auto"), [], text);
+  // Pure English is not checked any more.
+  assert.deepEqual(
+    await fixes("We was happy with the the report.", "auto"),
+    [],
+  );
+});

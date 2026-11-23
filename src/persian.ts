@@ -180,6 +180,15 @@ function misfires(text: string, match: any): boolean {
   // Suggests deleting the first word when sentences start alike: a style
   // remark with a destructive fix.
   if (rule === "PERSIAN_WORD_REPEAT_BEGINNING_RULE") return true;
+  // English words in Persian text are left as written, and so are English
+  // sentences ("Is this right?" keeps its "?").
+  if (/[A-Za-z]/.test(text.slice(match.offset, match.offset + match.length)))
+    return true;
+  const before = text.slice(0, match.offset).search(/[^.!?؟\n]*$/);
+  const end = text.slice(match.offset).search(/[.!?؟\n]|$/);
+  const sentence = text.slice(before, match.offset + end + 1);
+  if (/[A-Za-z]/.test(sentence) && !/[\u0600-\u06FF]/.test(sentence))
+    return true;
   // The engine splits words at the half-space, so "شبکه شبکه‌ها" looks like a
   // repeated word.
   if (rule.includes("REPEAT") && text[match.offset + match.length] === ZWNJ)

@@ -2,26 +2,29 @@
   <img src="public/brand/icon.png" width="80" height="80" alt="Vira logo" />
 </p>
 <h1 align="center">Vira · ویرا</h1>
-<p align="center"><strong>English and Persian writing assistance. Free &amp; open source.</strong></p>
-<p align="center">Offline English and Persian grammar and spelling checks, with rewrites and English ⇄ Persian translation through your own Claude Code or Codex account.</p>
+<p align="center"><strong>Persian writing assistance. Free &amp; open source.</strong></p>
+<p align="center">Offline Persian spelling and grammar, formal or colloquial, with English words in either alphabet, and Persian rewrites and translation through your own AI.</p>
 
-Vira is a writing assistant for Chrome and Chromium browsers. It checks what you write, highlights issues in place, and lets you apply corrections without leaving the editor. It is a fork of [grammai](https://github.com/zilvestro/grammai), adapted for Persian (فارسی) and right-to-left writing.
+Vira is a Persian (فارسی) writing assistant for Chrome and Chromium browsers. It checks what you write, highlights issues in place, and lets you apply corrections without leaving the editor. Its interface is Persian and right-to-left. It is a fork of [grammai](https://github.com/zilvestro/grammai).
 
-**The extension is free.** English and Persian spelling and grammar run on your device, without an account or extra software. Optional AI features use your own signed-in Claude Code or Codex CLI.
+**The extension is free.** Persian spelling and grammar run on your device, without an account or extra software. Optional AI features use your own API key or your signed-in Claude Code or Codex CLI.
 
 ## What it does
 
-- **English, offline.** Harper grammar and Hunspell spelling, US or UK.
-- **Persian, offline.**
-  - Spelling with the Lilak Persian dictionary: «بازارر» → «بازار».
+- **Persian checking, offline.**
+  - Spelling with the Lilak Persian dictionary plus Persian morphology, ranked by real Persian slips: «تهرن» → «تهران», «امرز» → «امروز», «کتاپ» → «کتاب».
+  - Missing half-spaces (نیم‌فاصله): «میخواهم» → «می‌خواهم», «کتاب ها» → «کتاب‌ها», «بزرگ ترین» → «بزرگ‌ترین».
+  - Joined words: «درمورد» → «در مورد», «براساس» → «بر اساس».
   - Arabic letters typed on an Arabic keyboard: «كتاب» → «کتاب», «خيلي» → «خیلی».
-  - Missing half-spaces (نیم‌فاصله): «می خواهم» → «می‌خواهم», «کتاب ها» → «کتاب‌ها», «بزرگ ترین» → «بزرگ‌ترین».
-  - Punctuation from LanguageTool's Persian rules: «?» → «؟».
-  - Formal or casual Persian: choose **Persian writing style** in settings. Casual (محاوره) text is not marked as misspelled; in formal writing, colloquial words get formal suggestions: «می‌خوام» → «می‌خواهم», «خونه» → «خانه». Automatic follows each text and flags only stray casual words in mostly formal writing. AI translation into Persian follows the same choice.
-- **Right-to-left aware.** Highlights line up with Persian text in RTL text areas and rich editors, and half-space compounds count as one word.
-- **Detects the language automatically** by script, or you can pick English or فارسی in settings.
-- **Rewrites and translation.** Improve, shorten or change the tone, or translate English ⇄ Persian with your own AI.
-- **Bilingual interface.** Settings, popup, side panel and the in-page assistant are in English or Persian (RTL). Vira follows the browser language, or you can choose one in settings.
+  - Punctuation: «?» → «؟».
+- **Formal or colloquial (رسمی یا محاوره).** Choose **Persian writing style** in settings:
+  - _Automatic_ follows each text: casual writing is left alone, and stray casual words in mostly formal writing are pointed out.
+  - _Formal_ suggests the formal form: «نمیتونم» → «نمی‌توانم», «خونه» → «خانه», «بارون» → «باران».
+  - _Colloquial_ accepts casual Persian and fixes only its spelling conventions: «نمیتونم» → «نمی‌تونم».
+- **English words are fine, in either alphabet.** «من نمیتونم login شم» and «من نمیتونم لاگ‌این شم» are both accepted; Vira only fixes the Persian. Common loanwords in Persian letters (اکانت، فایل، لینک، آپلود، دیپلوی…) take Persian endings as usual.
+- **Rewrite in different tones** with your own AI: formal (رسمی و کتابی), colloquial (محاوره‌ای), more polite (مؤدبانه‌تر), official letter style (اداری), friendly, concise, simpler, more confident, rephrase, or fix mistakes. Rewrites keep English words as written.
+- **Translate** English into Persian and back, following your formal/colloquial choice.
+- **Right-to-left throughout.** Highlights line up with Persian text in text areas and rich editors, and half-space compounds count as one word.
 
 ## Installation
 
@@ -63,7 +66,7 @@ Ordinary checks stay inside your browser. Vira includes no analytics, telemetry 
 ```sh
 npm run typecheck
 npm test
-npm run test:zero-install   # real Chromium, offline, English + Persian
+npm run test:zero-install   # real Chromium, offline
 ```
 
 [Development](docs/development.md) describes the engines and the native helper; [Contributing](CONTRIBUTING.md) covers tests and bug reports.

@@ -1159,7 +1159,16 @@ function position() {
   const panel = ui.querySelector<HTMLElement>(".panel");
   if (panel) {
     const width = panel.offsetWidth;
-    panel.style.left = `${Math.max(12, Math.min(innerWidth - width - 12, rect.right + 14 + width < innerWidth ? rect.right + 14 : rect.right - width))}px`;
+    // Beside the field, on the side where its lines end, so the panel never
+    // covers where the writer is reading from.
+    const preferred = rightToLeft(editor)
+      ? rect.left - 14 - width >= 0
+        ? rect.left - 14 - width
+        : rect.left
+      : rect.right + 14 + width < innerWidth
+        ? rect.right + 14
+        : rect.right - width;
+    panel.style.left = `${Math.max(12, Math.min(innerWidth - width - 12, preferred))}px`;
     panel.style.top = `${Math.max(12, Math.min(innerHeight - panel.offsetHeight - 12, rect.top + 20))}px`;
   }
   if (!inView) {

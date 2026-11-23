@@ -7,7 +7,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
 import { startServer } from "../scripts/serve.mjs";
-import { openAssistant } from "./ui-helpers.mjs";
+import { openAssistant, useEnglishInterface } from "./ui-helpers.mjs";
 
 const profile = await mkdtemp(path.join(tmpdir(), "vira-onboarding-"));
 const server = await startServer(0);
@@ -45,6 +45,7 @@ try {
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).hostname;
+  await useEnglishInterface(worker);
   const version = await worker.evaluate(
     () => chrome.runtime.getManifest().version,
   );
@@ -72,7 +73,7 @@ try {
     exact: true,
   });
   const q = page.locator("vira-assistant");
-  await editor.fill("This is definately DRAFT_SENTINEL_987.");
+  await editor.fill("اين متن DRAFT_SENTINEL_987 است.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await openAssistant(page, editor, q);
   await assertNoFeedbackLink(

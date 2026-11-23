@@ -222,3 +222,34 @@ test("engine rules that misfire on Persian are dropped", () => {
     [],
   );
 });
+
+test("English sentences and English words keep the engine's hands off", () => {
+  const raw = (text: string, value: string, id: string) => {
+    const offset = text.indexOf(value);
+    return {
+      offset,
+      length: value.length,
+      rule: { id },
+      replacements: [{ value: "؟" }],
+    };
+  };
+  const english = "Is this really necessary? Or not";
+  assert.deepEqual(
+    persianIssues(english, [raw(english, "?", "ReplaceEnglishMarks")]),
+    [],
+  );
+  const repeated = "I had had enough.";
+  assert.deepEqual(
+    persianIssues(repeated, [
+      raw(repeated, "had had", "PERSIAN_WORD_REPEAT_RULE"),
+    ]),
+    [],
+  );
+  // A Persian question still gets its Persian question mark.
+  const persian = "حالت خوبه ?";
+  assert.equal(
+    persianIssues(persian, [raw(persian, "?", "ReplaceEnglishMarks")])[0]
+      .replacements[0],
+    "؟",
+  );
+});

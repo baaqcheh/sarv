@@ -486,3 +486,33 @@ test("Persian register reaches translation and rewrite prompts and is validated"
   assert.match(rewrite("fix", "casual"), /keep it colloquial/);
   assert.equal(rewrite("formal", "casual"), "");
 });
+
+test("Persian rewrite tones set their own register and keep English words", async () => {
+  const { STYLES, API_SYSTEM_PROMPT, transformationInstruction } = await import(
+    "../native/prompts.mjs"
+  );
+  for (const style of ["formal", "colloquial", "polite", "official"])
+    assert(STYLES[style], style);
+  assert.match(STYLES.colloquial, /محاوره/);
+  assert.match(STYLES.official, /اداری/);
+  assert.match(API_SYSTEM_PROMPT, /English words/);
+  const instruction = (style, register = "formal") =>
+    transformationInstruction({
+      operation: "rewrite",
+      style,
+      text: "x",
+      register,
+    });
+  // Formal/colloquial/official choose the register; polite keeps the text's.
+  assert.equal(instruction("colloquial"), STYLES.colloquial);
+  assert.equal(instruction("official", "casual"), STYLES.official);
+  assert.match(instruction("polite", "auto"), /keep its register/);
+  assert.doesNotThrow(() =>
+    validateRequest({
+      operation: "rewrite",
+      style: "colloquial",
+      text: "سلام",
+      provider: "claude",
+    }),
+  );
+});

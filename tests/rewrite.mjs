@@ -1,4 +1,4 @@
-import { openAssistant } from "./ui-helpers.mjs";
+import { openAssistant, useEnglishInterface } from "./ui-helpers.mjs";
 import { chromium } from "playwright";
 import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -45,6 +45,8 @@ try {
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).hostname;
+  // Controls below are found by their English test-locale names.
+  await useEnglishInterface(worker);
   const page = await context.newPage();
   await page.goto(`chrome-extension://${id}/demo.html`);
   await page.bringToFront();
@@ -53,11 +55,11 @@ try {
     exact: true,
   });
   const quill = page.locator("vira-assistant");
-  await draft.fill("Is this really nessecary?");
+  await draft.fill("این کتاپ لازم است؟");
   await draft.click();
   await quill
     .getByRole("button", {
-      name: "Possible spelling mistake: nessecary",
+      name: "غلط املایی احتمالی: کتاپ",
       exact: true,
     })
     .waitFor();
@@ -65,8 +67,10 @@ try {
   await quill
     .getByRole("button", { name: "Accept suggestion", exact: true })
     .click();
-  assert.equal(await draft.inputValue(), "Is this really necessary?");
-  pass("reported question detected and corrected in a real textarea");
+  assert.equal(await draft.inputValue(), "این کتاب لازم است؟");
+  pass(
+    "a Persian spelling mistake is detected and corrected in a real textarea",
+  );
   const options = await context.newPage();
   await options.goto(`chrome-extension://${id}/options.html`);
   const status = await options.evaluate(() =>
@@ -91,7 +95,7 @@ try {
     });
   });
   await page.bringToFront();
-  await draft.fill("Is this really nessecary?");
+  await draft.fill("این کتاپ لازم است؟");
   await page.waitForTimeout(500);
   await quill.getByRole("tab", { name: "Rewrite", exact: true }).click();
   await quill.locator(".rewrite-style").selectOption("fix");
@@ -101,21 +105,21 @@ try {
   await quill
     .getByRole("button", { name: "Use this rewrite", exact: true })
     .waitFor({ timeout: 110000 });
-  assert.equal(await draft.inputValue(), "Is this really nessecary?");
+  assert.equal(await draft.inputValue(), "این کتاپ لازم است؟");
   assert.match(
     await quill.locator(".rewrite-preview:not(.rewrite-source)").innerText(),
-    /necessary/,
+    /کتاب/,
   );
   pass("real Claude rewrite returns a preview without changing the draft");
   await quill
     .getByRole("button", { name: "Use this rewrite", exact: true })
     .click();
-  assert.equal(await draft.inputValue(), "Is this really necessary?");
+  assert.equal(await draft.inputValue(), "این کتاب لازم است؟");
   await quill.getByRole("tab", { name: "Suggestions", exact: true }).click();
   await quill
     .getByRole("button", { name: "Undo last correction", exact: true })
     .click();
-  assert.equal(await draft.inputValue(), "Is this really nessecary?");
+  assert.equal(await draft.inputValue(), "این کتاپ لازم است؟");
   pass("AI rewrite applies and explicit undo restores original text");
   await options.evaluate(async () => {
     const { settings } = await chrome.storage.local.get("settings");
@@ -123,8 +127,8 @@ try {
       settings: { ...settings, aiProvider: "codex" },
     });
   });
-  const full = "Opening sentence. Is this really nessecary? Closing sentence.";
-  const selected = "Is this really nessecary?";
+  const full = "جملهٔ اول. این کتاپ لازم است؟ جملهٔ آخر.";
+  const selected = "این کتاپ لازم است؟";
   await draft.fill(full);
   await page.waitForTimeout(500);
   await draft.evaluate(
@@ -149,13 +153,13 @@ try {
     .click();
   assert.equal(
     await draft.inputValue(),
-    "Opening sentence. Is this really necessary? Closing sentence.",
+    "جملهٔ اول. این کتاب لازم است؟ جملهٔ آخر.",
   );
   pass(
     "real Codex rewrites only the selected passage and preserves surrounding text",
   );
   const longDraft =
-    "I am writing this message in order to ask if you could please send the report today.";
+    "من این پیام را می‌نویسم تا از شما خواهش کنم که اگر ممکن است لطفاً گزارش را همین امروز برای من ارسال بفرمایید.";
   await draft.fill(longDraft);
   await page.waitForTimeout(500);
   const panel = await context.newPage();
@@ -190,7 +194,7 @@ try {
   await page.route("**/social-editor", (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><html><head><title>Social editor fixture</title></head><body><div id="editor" role="textbox" aria-label="Post text" contenteditable="true" data-gramm="false" style="font:18px/1.6 Arial; margin:100px;min-height:180px;width:600px;outline:1px solid #ddd"><div data-block="true"><span data-text="true">Is this really nessecary?</span></div><div data-block="true"><span data-text="true">Keep this second line.</span></div></div><output id="observed"></output><script>document.querySelector('#editor').addEventListener('input',e=>document.querySelector('#observed').textContent=e.currentTarget.innerText)</script></body></html>`,
+      body: `<!doctype html><html lang="fa" dir="rtl"><head><title>Social editor fixture</title></head><body><div id="editor" role="textbox" aria-label="Post text" contenteditable="true" data-gramm="false" style="font:18px/1.6 Arial; margin:100px;min-height:180px;width:600px;outline:1px solid #ddd"><div data-block="true"><span data-text="true">این کتاپ لازم است؟</span></div><div data-block="true"><span data-text="true">این خط دوم بماند.</span></div></div><output id="observed"></output><script>document.querySelector('#editor').addEventListener('input',e=>document.querySelector('#observed').textContent=e.currentTarget.innerText)</script></body></html>`,
     }),
   );
   await page.goto(base + "social-editor");
@@ -198,7 +202,7 @@ try {
   await social.locator("span").first().click();
   await quill
     .getByRole("button", {
-      name: "Possible spelling mistake: nessecary",
+      name: "غلط املایی احتمالی: کتاپ",
       exact: true,
     })
     .waitFor();
@@ -208,9 +212,9 @@ try {
     .click();
   assert.match(
     await social.innerText(),
-    /Is this really necessary\?\nKeep this second line\./,
+    /این کتاب لازم است؟\nاین خط دوم بماند\./,
   );
-  assert.match(await page.locator("#observed").innerText(), /necessary/);
+  assert.match(await page.locator("#observed").innerText(), /کتاب/);
   pass(
     "social/Draft.js-like editor checks despite data-gramm=false and preserves line breaks",
   );
@@ -226,13 +230,13 @@ try {
       .count(),
     0,
   );
-  assert.match(await social.innerText(), /Keep this second line/);
+  assert.match(await social.innerText(), /این خط دوم بماند/);
   pass("cancelling a native request leaves source text intact");
   // Deterministic slow CLI at the actual native transport boundary tests stale-result handling.
   const fake = path.join(bridge, "slow-claude");
   await writeFile(
     fake,
-    `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(path.join(bridge, "started"))},'started');let s='';process.stdin.on('data',c=>s+=c);process.stdin.on('end',()=>setTimeout(()=>console.log(JSON.stringify({structured_output:{text:'This result is obsolete.'}})),1000));\n`,
+    `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(path.join(bridge, "started"))},'started');let s='';process.stdin.on('data',c=>s+=c);process.stdin.on('end',()=>setTimeout(()=>console.log(JSON.stringify({structured_output:{text:'این نتیجه دیگر کهنه است.'}})),1000));\n`,
     { mode: 0o700 },
   );
   const config = JSON.parse(
@@ -246,7 +250,7 @@ try {
       settings: { ...settings, aiProvider: "claude" },
     });
   });
-  await social.fill("A draft before the request.");
+  await social.fill("پیش‌نویسی پیش از درخواست.");
   await page.waitForTimeout(500);
   await quill
     .getByRole("button", { name: "Generate rewrite", exact: true })
@@ -260,9 +264,9 @@ try {
     }
   }
   assert.equal(await readFile(path.join(bridge, "started"), "utf8"), "started");
-  await social.fill("The user kept writing.");
+  await social.fill("نویسنده به نوشتن ادامه داد.");
   await page.waitForTimeout(1800);
-  assert.equal(await social.innerText(), "The user kept writing.");
+  assert.equal(await social.innerText(), "نویسنده به نوشتن ادامه داد.");
   assert.equal(
     await quill
       .getByRole("button", { name: "Use this rewrite", exact: true })
@@ -280,9 +284,10 @@ try {
     await quill.getByRole("alert").innerText(),
     /install|CLI|Claude|Codex|bridge/i,
   );
-  assert.equal(await social.innerText(), "The user kept writing.");
+  assert.equal(await social.innerText(), "نویسنده به نوشتن ادامه داد.");
   pass("missing CLI produces a useful inline error and preserves source text");
-  await social.fill("A complete sentence. ".repeat(650));
+  // Over the 12,000-character limit.
+  await social.fill("یک جملهٔ کامل. ".repeat(900));
   await page.waitForTimeout(500);
   await quill
     .getByRole("button", { name: "Generate rewrite", exact: true })
