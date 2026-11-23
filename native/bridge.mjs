@@ -91,7 +91,22 @@ export function validateRequest(request) {
       "INVALID_REQUEST",
       "Enter a rewrite instruction between 1 and 2,000 characters.",
     );
+  const verses =
+    style === "poetic" && Array.isArray(request.verses)
+      ? request.verses
+          .filter(
+            (verse) =>
+              verse &&
+              typeof verse.text === "string" &&
+              typeof verse.poet === "string" &&
+              verse.text.length <= 300 &&
+              verse.poet.length <= 100,
+          )
+          .slice(0, 6)
+          .map(({ text, poet }) => ({ text, poet, source: "", url: "" }))
+      : [];
   return {
+    ...(verses.length ? { verses } : {}),
     ...(style === "custom" ? { instruction: request.instruction.trim() } : {}),
     operation: request.operation,
     text,

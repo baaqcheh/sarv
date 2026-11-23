@@ -15,6 +15,8 @@ export interface Settings {
   dictionary: string[];
   /** Formal or colloquial Persian; auto follows each text's own register. */
   persianRegister: "auto" | "formal" | "casual";
+  /** The poetic tone looks up real couplets on Ganjoor. */
+  ganjoor: boolean;
   /** Vira's interface is Persian; "en" is a hidden setting for tests. */
   uiLanguage: UiLanguagePreference;
   categories: Record<Category, boolean>;
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   disabledSites: [],
   dictionary: [],
   persianRegister: "auto",
+  ganjoor: true,
   uiLanguage: "auto",
   categories: {
     correctness: true,
@@ -74,6 +77,7 @@ export type RewriteStyle =
   | "polite"
   | "official"
   | "friendly"
+  | "poetic"
   | "fix"
   | "translate-auto"
   | "translate-en"

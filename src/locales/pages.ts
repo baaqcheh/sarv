@@ -104,6 +104,9 @@ export const pages = defineMessages(
       "Vira is free. AI features use your own Claude Code or Codex account.",
     "options.aiSetupGuide": "Setup guide & copyable commands ↗",
     "options.aiTest": "Test AI connection",
+    "options.ganjoor": "Real verses from Ganjoor",
+    "options.ganjoorHelp":
+      "For the poetic tone, Vira looks up up to three key words of your text on ganjoor.net and lets the AI quote a real couplet with its poet, instead of inventing one.",
     "options.aiStatusIdle":
       "Test the connection to check whether your AI tools are available.",
     "options.aiProviderSaved":
@@ -298,6 +301,9 @@ export const pages = defineMessages(
       "ویرا رایگان است. قابلیت‌های هوش مصنوعی از حساب Claude Code یا Codex خودتان استفاده می‌کنند.",
     "options.aiSetupGuide": "راهنمای راه‌اندازی و فرمان‌های آمادهٔ کپی ↗",
     "options.aiTest": "آزمایش اتصال هوش مصنوعی",
+    "options.ganjoor": "شعر واقعی از گنجور",
+    "options.ganjoorHelp":
+      "در لحن ادبی و شاعرانه، ویرا حداکثر سه واژهٔ کلیدی متن شما را در کتابخانهٔ شعر گنجور جستجو می‌کند تا هوش مصنوعی به جای ساختن شعر، بیتی واقعی را با نام شاعرش بیاورد.",
     "options.aiStatusIdle":
       "اتصال را آزمایش کنید تا ببینید ابزارهای هوش مصنوعی‌تان در دسترس‌اند یا نه.",
     "options.aiProviderSaved":

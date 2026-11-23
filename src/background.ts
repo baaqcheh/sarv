@@ -1,5 +1,6 @@
 import {
   getSettings,
+  type Settings,
   isTranslation,
   type RewriteStyle,
   type Snapshot,
@@ -15,6 +16,7 @@ import {
   type ApiProviderId,
 } from "./ai-providers";
 import { getApiKeys } from "./api-keys";
+import { findVerses } from "./ganjoor";
 import { providerErrorMessage } from "./provider-errors";
 import type { TransformRequest } from "../native/prompts.mjs";
 
@@ -153,26 +155,36 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
               }
             : {}),
         };
-        if (isApiProvider(settings.aiProvider))
-          return apiRequest(
-            settings.aiProvider,
-            request,
-            message.requestId,
-            tabId,
-          );
-        return nativeRequest(
-          {
-            ...request,
-            provider: settings.aiProvider,
-            model: isTranslation(message.style) ? "" : settings.aiModel,
-          },
-          message.requestId,
-          tabId,
-        );
+        return (
+          message.style === "poetic" && settings.ganjoor
+            ? findVerses(message.text)
+            : Promise.resolve([])
+        ).then((verses) => {
+          if (verses.length) request.verses = verses;
+          return send(settings, request);
+        });
       })
       .then(respond)
       .catch(() => respond({ ok: false, error: t("error.aiStartFailed") }));
     return true;
+    function send(settings: Settings, request: TransformRequest) {
+      if (isApiProvider(settings.aiProvider))
+        return apiRequest(
+          settings.aiProvider,
+          request,
+          message.requestId,
+          tabId,
+        );
+      return nativeRequest(
+        {
+          ...request,
+          provider: settings.aiProvider,
+          model: isTranslation(message.style) ? "" : settings.aiModel,
+        },
+        message.requestId,
+        tabId,
+      );
+    }
   } else if (message.type === "AI_CANCEL") {
     cancelNative(message.requestId, tabId);
     const api = apiRequests.get(message.requestId);

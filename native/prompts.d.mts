@@ -5,6 +5,14 @@ export interface TransformRequest {
   instruction?: string;
   targetLanguage?: "en" | "fa";
   register?: "auto" | "formal" | "casual";
+  /** Real couplets from Ganjoor for the poetic tone. */
+  verses?: Verse[];
+}
+export interface Verse {
+  text: string;
+  poet: string;
+  source: string;
+  url: string;
 }
 export const LANGUAGE_NAMES: Record<"en" | "fa", string>;
 export const SYSTEM_PROMPT: string;

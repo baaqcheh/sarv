@@ -21,6 +21,7 @@ const choices = (): [RewriteStyle, string][] => [
   ["polite", t("rewrite.polite")],
   ["official", t("rewrite.official")],
   ["friendly", t("rewrite.friendly")],
+  ["poetic", t("rewrite.poetic")],
   ["concise", t("rewrite.concise")],
   ["simple", t("rewrite.simple")],
   ["confident", t("rewrite.confident")],

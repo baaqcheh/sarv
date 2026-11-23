@@ -516,3 +516,38 @@ test("Persian rewrite tones set their own register and keep English words", asyn
     }),
   );
 });
+
+test("the poetic tone quotes only real Ganjoor couplets it is given", async () => {
+  const { STYLES, userPrompt } = await import("../native/prompts.mjs");
+  assert.match(STYLES.poetic, /never quote poetry from memory/);
+  const verse = {
+    text: "آسایش دو گیتی تفسیر این دو حرف است / با دوستان مروت با دشمنان مدارا",
+    poet: "حافظ",
+    source: "غزلیات",
+    url: "https://ganjoor.net/hafez/ghazal/sh5",
+  };
+  const request = validateRequest({
+    operation: "rewrite",
+    style: "poetic",
+    text: "دوستانم را دوست دارم.",
+    provider: "claude",
+    verses: [verse, { text: 5 }, ...Array(10).fill(verse)],
+  });
+  // Only well-formed couplets pass, at most six, without links.
+  assert.equal(request.verses.length, 6);
+  assert.deepEqual(request.verses[0], { ...verse, source: "", url: "" });
+  const prompt = userPrompt(request);
+  assert.match(prompt, /real couplets from Ganjoor/);
+  assert.match(prompt, /آسایش دو گیتی/);
+  assert.match(prompt, /Quote nothing that is not in this list/);
+  // Other tones never carry verses.
+  const plain = validateRequest({
+    operation: "rewrite",
+    style: "formal",
+    text: "سلام",
+    provider: "claude",
+    verses: [verse],
+  });
+  assert.equal(plain.verses, undefined);
+  assert.doesNotMatch(userPrompt(plain), /Ganjoor/);
+});
