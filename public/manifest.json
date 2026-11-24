@@ -72,7 +72,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["brand/icon.png", "fonts/Dastkhat-Variable.woff2"],
+      "resources": ["brand/icon.png", "fonts/*.woff2"],
       "matches": ["http://*/*", "https://*/*", "file:///*"]
     }
   ]

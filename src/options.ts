@@ -1,5 +1,6 @@
 import { shortcutLabels } from "./shortcuts";
 import { initializePageTheme } from "./theme";
+import { FONTS, fontChoice, fontStack } from "./fonts";
 import { promptManager } from "./prompt-manager";
 import { rewriteStyles } from "./rewrite-ui";
 import { getSettings, updateSettings, type Settings } from "./shared";
@@ -158,9 +159,37 @@ async function testApi(provider: ApiProviderId): Promise<void> {
     .join(" ");
 }
 
+/** One card per typeface, each showing a sample line in its own face. */
+const fontChoices = document.querySelector<HTMLElement>("#font-choices")!;
+function renderFonts(): void {
+  if (!fontChoices.childElementCount)
+    for (const font of FONTS) {
+      const card = document.createElement("label");
+      card.className = "font-choice";
+      card.style.setProperty("--choice-font", fontStack(font.id));
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "font";
+      input.value = font.id;
+      input.addEventListener("change", () => save({ font: font.id }));
+      const name = document.createElement("strong");
+      name.textContent = t(`font.${font.id}`);
+      const note = document.createElement("small");
+      note.textContent = t(`font.${font.id}Note`);
+      const sample = document.createElement("span");
+      sample.className = "font-sample";
+      sample.textContent = t("options.fontSample");
+      card.append(input, name, sample, note);
+      fontChoices.append(card);
+    }
+  for (const input of fontChoices.querySelectorAll<HTMLInputElement>("input"))
+    input.checked = input.value === fontChoice(settings.font).id;
+}
+
 function render(): void {
   document.querySelector<HTMLSelectElement>("#appearance")!.value =
     settings.theme;
+  renderFonts();
   enabled.checked = settings.enabled;
   persianRegister.value = settings.persianRegister;
   ganjoor.checked = settings.ganjoor;

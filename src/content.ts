@@ -13,6 +13,7 @@ import {
 import { styles } from "./content-style";
 import { themeStyles, resolvedTheme } from "./theme";
 import { lookalikeChange, type LetterKey } from "./lookalike";
+import { fontStack, loadFont } from "./fonts";
 import { shortcutLabels, shortcutAction } from "./shortcuts";
 import { editorText, editorRange, selectedOffsets } from "./editor-text";
 import {
@@ -172,28 +173,8 @@ function arrow() {
 function ensureHost() {
   if (!host.isConnected)
     (document.body || document.documentElement).append(host);
-  loadFont();
-}
-/**
- * Dastkhat for the assistant, under a name no page uses. Loaded from bytes,
- * not a URL, so a page's font security policy cannot block it, and only once
- * Vira is in use on the page.
- */
-let fontLoading = false;
-function loadFont() {
-  if (fontLoading || !("fonts" in document)) return;
-  fontLoading = true;
-  fetch(chrome.runtime.getURL("fonts/Dastkhat-Variable.woff2"))
-    .then((response) => response.arrayBuffer())
-    .then((data) => {
-      const face = new FontFace("Vira Dastkhat", data, {
-        weight: "100 900",
-        display: "swap",
-      });
-      document.fonts.add(face);
-      return face.load();
-    })
-    .catch(() => {});
+  // The chosen typeface, only once Vira is in use on the page.
+  if (settings) void loadFont(settings.font, chrome.runtime.getURL);
 }
 /**
  * What the last frame showed, so motion plays only when something changes:
@@ -605,6 +586,7 @@ function render() {
 }
 function renderSurface() {
   host.dataset.theme = resolvedTheme(settings?.theme ?? "system");
+  host.style.setProperty("--font", fontStack(settings?.font));
   host.style.colorScheme = host.dataset.theme;
   const editingPrompt = shadow.activeElement;
   if (

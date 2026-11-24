@@ -5,7 +5,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 13px/1.6 var(--font, "Vira Dastkhat", Vazirmatn, sans-serif);
+  font: 13px/1.6 var(--font, "Vira Estedad", Vazirmatn, sans-serif);
 }
 button,
 select {
@@ -253,7 +253,7 @@ a:hover {
 /* Persian interface: a Persian-first font stack, and no tight tracking,
    which breaks joined Persian letters apart. */
 :lang(fa) body {
-  font-family: var(--font, "Vira Dastkhat", Vazirmatn, sans-serif);
+  font-family: var(--font, "Vira Estedad", Vazirmatn, sans-serif);
 }
 :lang(fa) * {
   letter-spacing: normal !important;

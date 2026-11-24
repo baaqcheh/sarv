@@ -1,5 +1,5 @@
 :root {
-  font-family: var(--font, "Vira Dastkhat", Vazirmatn, sans-serif);
+  font-family: var(--font, "Vira Estedad", Vazirmatn, sans-serif);
   color: var(--fg);
   background: var(--bg);
   font-synthesis: none;
@@ -8,7 +8,7 @@
 /* Persian interface: a Persian-first font stack, and no tight tracking,
    which breaks joined Persian letters apart. */
 :root:lang(fa) {
-  font-family: var(--font, "Vira Dastkhat", Vazirmatn, sans-serif);
+  font-family: var(--font, "Vira Estedad", Vazirmatn, sans-serif);
 }
 :root:lang(fa) * {
   letter-spacing: normal !important;
@@ -825,7 +825,7 @@ button:active {
    uses the duration tokens, which drop to nothing under reduced motion. */
 body {
   /* Chrome gives extension pages its own body font; use Vira's. */
-  font-family: var(--font, "Vira Dastkhat", Vazirmatn, sans-serif);
+  font-family: var(--font, "Vira Estedad", Vazirmatn, sans-serif);
   background:
     radial-gradient(
       60rem 26rem at 85% -8rem,
@@ -1079,4 +1079,74 @@ textarea:focus {
   *:after {
     animation: none !important;
   }
+}
+/* Typeface picker: each card shows a sample in its own face. */
+.font-picker {
+  margin: 4px 0 10px;
+  padding: 12px 0 8px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.font-picker legend {
+  padding: 0;
+  font-size: 14px;
+}
+.font-picker .setting-help {
+  margin: 3px 0 12px;
+}
+.font-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 8px;
+}
+.font-choice {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 11px 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  cursor: pointer;
+  transition:
+    border-color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease),
+    transform var(--mid) var(--spring),
+    box-shadow var(--mid) var(--ease);
+}
+.font-choice:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  box-shadow: 0 12px 24px -18px #12382c80;
+}
+.font-choice:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--tint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.font-choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.font-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.font-choice strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+.font-choice:has(input:checked) strong {
+  color: var(--accent);
+}
+.font-sample {
+  font-family: var(--choice-font);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--fg);
+}
+.font-choice small {
+  color: var(--muted);
+  font-size: 11px;
 }

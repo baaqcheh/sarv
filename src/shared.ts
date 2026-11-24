@@ -2,6 +2,7 @@ import type { Category, Issue } from "./engine";
 import type { WritingLanguage } from "./language";
 import { t, type UiLanguagePreference } from "./i18n";
 import type { ApiProviderId } from "./ai-providers";
+import { DEFAULT_FONT, type FontId } from "./fonts";
 export interface CustomPrompt {
   id: string;
   name: string;
@@ -9,6 +10,8 @@ export interface CustomPrompt {
 }
 export interface Settings {
   theme: "system" | "light" | "dark";
+  /** Typeface for Vira's own interface. */
+  font: FontId;
   customPrompts: CustomPrompt[];
   enabled: boolean;
   disabledSites: string[];
@@ -31,6 +34,7 @@ export interface Settings {
 }
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
+  font: DEFAULT_FONT,
   customPrompts: [],
   enabled: true,
   aiProvider: "auto",

@@ -1,10 +1,12 @@
-/* Dastkhat (SIL Open Font License 1.1, see licenses/dastkhat-OFL-1.1.txt),
-   by the Dastkhat Project Authors, based on Vazirmatn. One variable file
-   covers every weight. */
-@font-face {
-  font-family: "Vira Dastkhat";
-  src: url("fonts/Dastkhat-Variable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* Vira's typefaces (SIL Open Font License 1.1; see licenses/). Generated
+   from src/fonts.ts; a browser downloads only the one in use. */
+@font-face{font-family:"Vira Estedad";src:url("fonts/Estedad.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira Vazirmatn";src:url("fonts/Vazirmatn.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira IBM Plex";src:url("fonts/IBMPlexSansArabic-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira IBM Plex";src:url("fonts/IBMPlexSansArabic-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira Dastkhat";src:url("fonts/Dastkhat-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira Shabnam";src:url("fonts/Shabnam.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira Shabnam";src:url("fonts/Shabnam-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira Parastoo";src:url("fonts/Parastoo.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira Parastoo";src:url("fonts/Parastoo-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Vira Naskh";src:url("fonts/NotoNaskhArabic.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
