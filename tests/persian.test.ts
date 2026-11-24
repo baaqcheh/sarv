@@ -253,3 +253,16 @@ test("English sentences and English words keep the engine's hands off", () => {
     "؟",
   );
 });
+
+test("cards name look-alike letters a fix swaps", async () => {
+  const { lookalikeChange } = await import("../src/lookalike");
+  assert.deepEqual(lookalikeChange("اين", "این"), {
+    from: ["arabicYeh"],
+    to: ["persianYeh"],
+  });
+  assert.deepEqual(lookalikeChange("می خواستم", "می‌خواستم"), {
+    from: ["space"],
+    to: ["zwnj"],
+  });
+  assert.equal(lookalikeChange("اسلا", "اصلا"), null);
+});

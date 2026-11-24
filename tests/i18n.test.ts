@@ -22,7 +22,9 @@ test("Persian messages use Persian letters, keep placeholders and are translated
   for (const { en, fa } of Object.values(areas))
     for (const [key, english] of Object.entries(en)) {
       const persian = (fa as Record<string, string>)[key];
-      assert(!/[يك]/.test(persian), `${key} uses Arabic ي or ك: ${persian}`);
+      // Only the names of the Arabic letters themselves may show them.
+      if (!/^letter\.arabic(?:Yeh|Kaf)$/.test(key))
+        assert(!/[يك]/.test(persian), `${key} uses Arabic ي or ك: ${persian}`);
       const placeholders = (text: string) =>
         (text.match(/\{\w+\}/g) ?? []).sort().join();
       assert.equal(placeholders(persian), placeholders(english), key);

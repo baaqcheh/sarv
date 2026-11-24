@@ -12,9 +12,15 @@ import {
 } from "./shared";
 import { styles } from "./content-style";
 import { themeStyles, resolvedTheme } from "./theme";
+import { lookalikeChange, type LetterKey } from "./lookalike";
 import { shortcutLabels, shortcutAction } from "./shortcuts";
 import { editorText, editorRange, selectedOffsets } from "./editor-text";
-import { rewritePane, translationPane, rewriteStyles } from "./rewrite-ui";
+import {
+  rewritePane,
+  translationPane,
+  rewriteStyles,
+  tabPill,
+} from "./rewrite-ui";
 import type { RewriteView, RewriteStyle } from "./shared";
 import { createExtensionContext } from "./extension-context";
 import type { WritingLanguage } from "./language";
@@ -166,6 +172,67 @@ function arrow() {
 function ensureHost() {
   if (!host.isConnected)
     (document.body || document.documentElement).append(host);
+  loadFont();
+}
+/**
+ * Dastkhat for the assistant, under a name no page uses. Loaded from bytes,
+ * not a URL, so a page's font security policy cannot block it, and only once
+ * Vira is in use on the page.
+ */
+let fontLoading = false;
+function loadFont() {
+  if (fontLoading || !("fonts" in document)) return;
+  fontLoading = true;
+  fetch(chrome.runtime.getURL("fonts/Dastkhat-Variable.woff2"))
+    .then((response) => response.arrayBuffer())
+    .then((data) => {
+      const face = new FontFace("Vira Dastkhat", data, {
+        weight: "100 900",
+        display: "swap",
+      });
+      document.fonts.add(face);
+      return face.load();
+    })
+    .catch(() => {});
+}
+/**
+ * What the last frame showed, so motion plays only when something changes:
+ * the whole interface is rebuilt on every keystroke and scroll.
+ */
+const onScreen = {
+  panel: false,
+  panelAt: 0,
+  cardAt: 0,
+  tabAt: 0,
+  card: "",
+  cardIndex: 0,
+  mode: "",
+  pill: { tab: -1, from: -1, at: 0 },
+  cardFrom: "",
+  modeAt: 0,
+  /** When each underline first appeared. */
+  marks: new Map<string, number>(),
+};
+/**
+ * Plays an entrance on a rebuilt node as if the node had stayed: a rebuild
+ * in the middle of the animation picks up where the last one left off.
+ */
+const ENTRANCE = 600;
+function play(node: HTMLElement, className: string, since: number) {
+  const age = performance.now() - since;
+  if (age > ENTRANCE) return;
+  node.classList.add(className);
+  node.style.setProperty("--age", `${Math.round(age)}ms`);
+}
+/** An underline's identity that survives typing earlier in the text. */
+function markKeys(issues: Issue[]) {
+  const seen = new Map<string, number>();
+  return issues.map((issue) => {
+    const base = `${issue.id.split(":")[0]}|${issue.original}`;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return `${base}|${n}`;
+  });
 }
 function isField(e: unknown): e is Editor {
   if (
@@ -570,8 +637,15 @@ function renderSurface() {
   );
   announce.setAttribute("role", "status");
   ui.append(announce);
-  if (!panelOpen) return;
+  if (!panelOpen) {
+    onScreen.panel = false;
+    onScreen.pill.tab = -1;
+    return;
+  }
   const panel = el("section", "panel");
+  if (!onScreen.panel) onScreen.panelAt = performance.now();
+  onScreen.panel = true;
+  play(panel, "enter", onScreen.panelAt);
   panel.setAttribute("aria-label", t("assistant.panel"));
   const head = el("div", "head");
   const logo = el("img", "brand-icon");
@@ -617,8 +691,15 @@ function renderSurface() {
       tab.setAttribute("aria-selected", String(panelMode === mode));
       tabs.append(tab);
     }
+    tabPill(
+      tabs,
+      ["suggestions", "rewrite", "translate"].indexOf(panelMode),
+      onScreen.pill,
+    );
     panel.append(tabs);
   } else panel.classList.add("compact");
+  if (onScreen.mode !== panelMode) onScreen.modeAt = performance.now();
+  onScreen.mode = panelMode;
   if (panelMode === "rewrite" || panelMode === "translate") {
     const callbacks = {
       generate: startRewrite,
@@ -640,6 +721,8 @@ function renderSurface() {
             settings.customPrompts,
           ),
     );
+    const pane = panel.lastElementChild;
+    if (pane instanceof HTMLElement) play(pane, "pane-enter", onScreen.modeAt);
     panel.append(assistantFooter());
     ui.append(panel);
     return;
@@ -856,6 +939,18 @@ function navigateCorrection(direction: number) {
 function card(issue: Issue) {
   const c = el("article", "card");
   c.dataset.issueId = issue.id;
+  if (onScreen.card !== issue.id) {
+    onScreen.cardFrom = !onScreen.card
+      ? ""
+      : selected < onScreen.cardIndex
+        ? "prev"
+        : "next";
+    onScreen.cardAt = performance.now();
+  }
+  play(c, "enter", onScreen.cardAt);
+  if (onScreen.cardFrom) c.dataset.from = onScreen.cardFrom;
+  onScreen.card = issue.id;
+  onScreen.cardIndex = selected;
   c.append(el("h3", "", issue.shortMessage || categoryLabel(issue.category)));
   const diff = el("div", "diff");
   diff.append(
@@ -870,6 +965,21 @@ function card(issue: Issue) {
     ),
   );
   c.append(diff);
+  const letters = lookalikeChange(issue.original, issue.replacements[0] ?? "");
+  if (letters) {
+    const named = (keys: LetterKey[]) =>
+      keys.map((key) => t(`letter.${key}`)).join("، ");
+    c.append(
+      el(
+        "p",
+        "letters",
+        t("assistant.letters", {
+          from: named(letters.from),
+          to: named(letters.to),
+        }),
+      ),
+    );
+  }
   const actions = el("div", "actions");
   if (issue.replacements.length)
     actions.append(
@@ -1235,7 +1345,13 @@ function position() {
     mirror.scrollTop = editor.scrollTop;
     mirror.scrollLeft = editor.scrollLeft;
   }
-  for (const issue of visibleIssues().slice(0, 100)) {
+  const drawn = visibleIssues().slice(0, 100);
+  const keys = markKeys(drawn);
+  const now = performance.now();
+  onScreen.marks = new Map(
+    keys.map((key) => [key, onScreen.marks.get(key) ?? now]),
+  );
+  for (const [n, issue] of drawn.entries()) {
     // Click the native text, not an overlay covering it. Expand partial-word
     // diagnoses (e.g. a lowercase first letter) to the whole word for hit testing.
     let start = issue.offset,
@@ -1279,6 +1395,10 @@ function position() {
       );
       line.style.cssText = `left:${x}px;top:${y - 3}px;width:${right - x}px;border-color:var(--${issue.category})`;
       line.dataset.issueId = issue.id;
+      play(line, "fresh", onScreen.marks.get(keys[n]) ?? 0);
+      // Draw in the direction the text is written.
+      if (rightToLeft(session.editor))
+        line.style.setProperty("--origin", "100%");
       marks.append(line);
     }
   }

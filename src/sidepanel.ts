@@ -10,7 +10,13 @@ import {
 } from "./shared";
 import type { Category, Issue } from "./engine";
 import type { RewriteStyle } from "./shared";
-import { rewritePane, translationPane, rewriteStyles } from "./rewrite-ui";
+import { lookalikeChange, type LetterKey } from "./lookalike";
+import {
+  rewritePane,
+  translationPane,
+  rewriteStyles,
+  tabPill,
+} from "./rewrite-ui";
 import { t } from "./i18n";
 const rewriteStyle = el("style");
 rewriteStyle.textContent = rewriteStyles;
@@ -78,6 +84,8 @@ async function rewriteAction(
     render();
   }
 }
+/** The tab shown last, for the sliding pill. */
+const pill = { tab: -1, from: -1, at: 0 };
 function render() {
   const control = undoButton(!!state?.canUndo, () => {
     void rewriteAction("UNDO");
@@ -105,6 +113,7 @@ function render() {
     tab.setAttribute("aria-selected", String(mode === option));
     tabs.append(tab);
   }
+  tabPill(tabs, ["suggestions", "rewrite", "translate"].indexOf(mode), pill);
   main.append(tabs);
   if (mode === "rewrite" || mode === "translate") {
     const callbacks = {
@@ -207,6 +216,24 @@ function render() {
         el("span", "new", issue.replacements[0] || t("sidepanel.remove")),
       );
     card.append(diff);
+    const letters = lookalikeChange(
+      issue.original,
+      issue.replacements[0] ?? "",
+    );
+    if (letters) {
+      const named = (keys: LetterKey[]) =>
+        keys.map((key) => t(`letter.${key}`)).join("، ");
+      card.append(
+        el(
+          "p",
+          "letters",
+          t("assistant.letters", {
+            from: named(letters.from),
+            to: named(letters.to),
+          }),
+        ),
+      );
+    }
     const actions = el("div", "actions");
     if (issue.replacements.length)
       actions.append(
