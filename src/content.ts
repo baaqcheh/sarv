@@ -14,6 +14,14 @@ import { styles } from "./content-style";
 import { themeStyles, resolvedTheme } from "./theme";
 import { lookalikeChange, type LetterKey } from "./lookalike";
 import { fontStack, loadFont } from "./fonts";
+import {
+  dictationPane,
+  dictationStyles,
+  updateMeter,
+  LEVEL_BARS,
+  MIC_ICON,
+  type DictationView,
+} from "./dictation-ui";
 import { shortcutLabels, shortcutAction } from "./shortcuts";
 import { editorText, editorRange, selectedOffsets } from "./editor-text";
 import {
@@ -58,7 +66,12 @@ let settings: Settings;
 let session: Session | null = null;
 let panelOpen = false;
 let compact = false;
-let panelMode: "suggestions" | "rewrite" | "translate" = "suggestions";
+let panelMode: "suggestions" | "rewrite" | "translate" | "voice" =
+  "suggestions";
+/** Dictation: what the voice pane shows, the meter, and where text goes. */
+let dictation: DictationView | null = null;
+let levels: number[] = [];
+let caret: { editor: Editor; text: string; offset: number } | null = null;
 let selection: {
   editor: Editor;
   text: string;
@@ -144,7 +157,7 @@ function notify(message: unknown) {
 const host = document.createElement("vira-assistant");
 const shadow = host.attachShadow({ mode: "open" });
 const style = el("style");
-style.textContent = themeStyles + styles + rewriteStyles;
+style.textContent = themeStyles + styles + rewriteStyles + dictationStyles;
 shadow.append(style);
 const marks = el("div");
 const ui = el("div");
@@ -327,6 +340,7 @@ function sendState() {
 }
 function deactivate() {
   checkRevision++;
+  cancelDictation(false);
   cancelRewrite(false);
   selection = null;
   selectionActions.replaceChildren();
@@ -636,6 +650,20 @@ function renderSurface() {
   logo.width = logo.height = 26;
   head.append(logo, el("span", "title", t("assistant.title")));
   const tools = el("div", "head-actions");
+  const mic = button(
+    "",
+    "icon mic-control",
+    () => {
+      if (dictation?.phase === "recording") void stopDictation();
+      else void startDictation();
+    },
+    dictation?.phase === "recording"
+      ? t("dictation.stop")
+      : t("dictation.start"),
+  );
+  mic.innerHTML = MIC_ICON;
+  mic.setAttribute("aria-pressed", String(dictation?.phase === "recording"));
+  tools.append(mic);
   tools.append(
     undoButton(!!undoState && read(session.editor) === undoState.after, () => {
       void undo();
@@ -682,6 +710,24 @@ function renderSurface() {
   } else panel.classList.add("compact");
   if (onScreen.mode !== panelMode) onScreen.modeAt = performance.now();
   onScreen.mode = panelMode;
+  if (panelMode === "voice" && dictation) {
+    panel.append(
+      dictationPane(
+        dictation,
+        {
+          download: () => void downloadSpeechModel(),
+          grant: () => notify({ type: "OPEN_VOICE_SETUP" }),
+          stop: () => void stopDictation(),
+          cancel: () => cancelDictation(),
+          retry: () => void startDictation(),
+        },
+        levels,
+      ),
+    );
+    panel.append(assistantFooter());
+    ui.append(panel);
+    return;
+  }
   if (panelMode === "rewrite" || panelMode === "translate") {
     const callbacks = {
       generate: startRewrite,
@@ -870,7 +916,130 @@ function renderSurface() {
   if (!compact) panel.append(assistantFooter());
   ui.append(panel);
 }
+// ---------- Dictation ----------
+async function speech(type: string): Promise<any> {
+  return (
+    (await context.call(() => chrome.runtime.sendMessage({ type }))) ?? {
+      ok: false,
+      error: "runtime",
+    }
+  );
+}
+function showDictation(view: DictationView) {
+  dictation = view;
+  panelMode = "voice";
+  panelOpen = true;
+  compact = false;
+  render();
+  position();
+}
+function speechError(code: string) {
+  return t(
+    code === "too-short"
+      ? "dictation.tooShort"
+      : code === "no-microphone"
+        ? "dictation.noMicrophone"
+        : code === "hash" || code === "size"
+          ? "dictation.badDownload"
+          : "dictation.failed",
+  );
+}
+async function startDictation() {
+  if (!session) return;
+  rememberSelection(false);
+  const status = await speech("SPEECH_STATUS");
+  if (!status.ok)
+    return showDictation({
+      phase: "error",
+      message: speechError(status.error),
+    });
+  if (!status.ready) return showDictation({ phase: "setup" });
+  if (status.microphone !== "granted")
+    return showDictation({
+      phase: "permission",
+      denied: status.microphone === "denied",
+    });
+  levels = [];
+  const started = await speech("SPEECH_START");
+  if (!started.ok)
+    return showDictation(
+      started.error === "mic-denied"
+        ? { phase: "permission", denied: true }
+        : { phase: "error", message: speechError(started.error) },
+    );
+  showDictation({ phase: "recording", seconds: 0 });
+}
+async function downloadSpeechModel() {
+  showDictation({ phase: "setup", downloading: 0 });
+  const result = await speech("SPEECH_DOWNLOAD");
+  if (!result.ok)
+    return showDictation({ phase: "setup", error: speechError(result.error) });
+  void startDictation();
+}
+async function stopDictation() {
+  if (dictation?.phase !== "recording") return;
+  showDictation({ phase: "transcribing" });
+  const result = await speech("SPEECH_STOP");
+  if ((dictation as DictationView | null)?.phase !== "transcribing") return;
+  if (!result.ok || !result.text)
+    return showDictation({
+      phase: "error",
+      message: speechError(result.ok ? "too-short" : result.error),
+    });
+  dictation = null;
+  panelMode = "suggestions";
+  await insertDictation(result.text);
+}
+function cancelDictation(show = true) {
+  if (!dictation) return;
+  const wasRecording = dictation.phase === "recording";
+  dictation = null;
+  if (wasRecording) void speech("SPEECH_CANCEL");
+  if (panelMode === "voice") panelMode = "suggestions";
+  if (show) {
+    render();
+    position();
+  }
+}
+/** Puts the words where the caret was, replacing a selection, undoably. */
+async function insertDictation(text: string) {
+  if (!session) return;
+  const editor = session.editor;
+  const current = read(editor);
+  const chosen =
+    selection?.editor === editor && selection.text === current
+      ? { offset: selection.offset, length: selection.length }
+      : caret?.editor === editor && caret.text === current
+        ? { offset: caret.offset, length: 0 }
+        : { offset: current.length, length: 0 };
+  const before = current.slice(0, chosen.offset);
+  const after = current.slice(chosen.offset + chosen.length);
+  const insert =
+    (before && !/\s$/.test(before) ? " " : "") +
+    text +
+    (after && !/^[\s.،؛:!؟?]/.test(after) ? " " : "");
+  const ok = await apply(
+    {
+      id: `dictation:${Date.now()}`,
+      ruleId: "dictation",
+      offset: chosen.offset,
+      length: chosen.length,
+      original: current.slice(chosen.offset, chosen.offset + chosen.length),
+      replacements: [insert],
+      message: "Dictation",
+      shortMessage: "Dictation",
+      category: "clarity",
+      kind: "style",
+    },
+    insert,
+  );
+  status = ok ? "dictation.inserted" : "assistant.status.couldNotApply";
+  render();
+  position();
+  editor.focus({ preventScroll: true });
+}
 function closePanel() {
+  cancelDictation(false);
   panelOpen = false;
   render();
   position();
@@ -1530,6 +1699,7 @@ function rememberSelection(updateToolbar = true) {
   ) {
     const start = editor.selectionStart ?? 0,
       end = editor.selectionEnd ?? 0;
+    caret = { editor, text: read(editor), offset: end };
     selection =
       end > start
         ? { editor, text: read(editor), offset: start, length: end - start }
@@ -1539,6 +1709,17 @@ function rememberSelection(updateToolbar = true) {
     const offsets = sel?.rangeCount
       ? selectedOffsets(editor, sel.getRangeAt(0))
       : null;
+    // Where the caret is, for dictation: the text from the start up to it.
+    if (sel?.rangeCount && sel.focusNode && editor.contains(sel.focusNode)) {
+      const before = document.createRange();
+      before.setStart(editor, 0);
+      before.setEnd(sel.focusNode, sel.focusOffset);
+      caret = {
+        editor,
+        text: read(editor),
+        offset: selectedOffsets(editor, before)?.length ?? 0,
+      };
+    }
     selection = offsets ? { editor, text: read(editor), ...offsets } : null;
   }
   if (
@@ -1997,7 +2178,7 @@ async function start() {
         const modes = ["suggestions", "rewrite", "translate"] as const;
         panelMode =
           modes[
-            (modes.indexOf(panelMode) +
+            (Math.max(0, modes.indexOf(panelMode as (typeof modes)[number])) +
               // Tabs run right to left in RTL, so the arrows swap meaning.
               ((event.key === "ArrowRight") !== (uiDirection() === "rtl")
                 ? 1
@@ -2069,6 +2250,26 @@ async function start() {
   });
   chrome.runtime.onMessage.addListener((m, _sender, respond) => {
     if (!context.available()) return;
+    if (m.type === "SPEECH_LEVEL" && dictation?.phase === "recording") {
+      levels = [...levels.slice(1 - LEVEL_BARS), m.level];
+      dictation.seconds = m.seconds;
+      updateMeter(shadow, levels, m.seconds);
+      if (m.full) void stopDictation();
+      return;
+    }
+    if (m.type === "SPEECH_PROGRESS" && dictation?.phase === "setup") {
+      dictation = { phase: "setup", downloading: m.loaded / m.total };
+      const bar = shadow.querySelector<HTMLElement>(".dictation-progress");
+      if (bar) {
+        bar.style.setProperty("--progress", String(dictation.downloading));
+        const note = bar.nextElementSibling;
+        if (note)
+          note.textContent = t("dictation.downloading", {
+            percent: formatNumber(Math.round(dictation.downloading! * 100)),
+          });
+      } else render();
+      return;
+    }
     if (m.type === "REQUEST_STATE") {
       sendState();
       respond({ ok: !!session });

@@ -14,6 +14,7 @@ await build({
     "src/help.ts",
     "src/grammar-worker.ts",
     "src/grammar-offscreen.ts",
+    "src/speech-worker.ts",
   ],
   outdir: "dist",
   bundle: true,
@@ -25,6 +26,13 @@ await build({
   sourcemap: true,
   legalComments: "none",
 });
+// ONNX Runtime Web's WebAssembly files (MIT) for on-device speech to text.
+await mkdir("dist/ort", { recursive: true });
+for (const file of [
+  "ort-wasm-simd-threaded.jsep.mjs",
+  "ort-wasm-simd-threaded.jsep.wasm",
+])
+  await cp(`node_modules/onnxruntime-web/dist/${file}`, `dist/ort/${file}`);
 const demo = await readFile("dist/demo.html", "utf8");
 await writeFile(
   "dist/demo.html",

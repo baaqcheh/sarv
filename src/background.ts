@@ -19,6 +19,7 @@ import { getApiKeys } from "./api-keys";
 import { findVerses } from "./ganjoor";
 import { providerErrorMessage } from "./provider-errors";
 import { allowOllamaRequests } from "./local-ai-origin";
+import { ensureOffscreen } from "./offscreen";
 import { baseUrlFor } from "./ai-providers";
 import type { TransformRequest } from "../native/prompts.mjs";
 
@@ -258,7 +259,76 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   } else if (message.type === "OPEN_SETTINGS") {
     chrome.runtime.openOptionsPage();
     respond({ ok: true });
+  } else if (
+    typeof message.type === "string" &&
+    message.type.startsWith("SPEECH_")
+  ) {
+    return speechMessage(message, tabId, respond);
+  } else if (message.type === "OPEN_VOICE_SETUP") {
+    chrome.tabs
+      .create({ url: chrome.runtime.getURL("options.html#voice") })
+      .then(
+        () => respond({ ok: true }),
+        () => respond({ ok: false }),
+      );
+    return true;
   }
+});
+
+// ---------- Speech to text ----------
+/** The tab dictating now, and the one that asked for the model download. */
+let speechTab: number | undefined;
+let downloadTab: number | undefined;
+function speechMessage(
+  message: { type: string; [key: string]: unknown },
+  tabId: number | undefined,
+  respond: (result: unknown) => void,
+) {
+  const offscreen = (op: string, extra: object = {}) =>
+    ensureOffscreen().then(() =>
+      chrome.runtime.sendMessage({ target: "speech-offscreen", op, ...extra }),
+    );
+  // Levels and download progress come from the hidden page: pass them on.
+  if (message.type === "SPEECH_LEVEL") {
+    if (typeof message.tabId === "number")
+      chrome.tabs.sendMessage(message.tabId, message).catch(() => {});
+    return false;
+  }
+  if (message.type === "SPEECH_PROGRESS") {
+    if (downloadTab !== undefined)
+      chrome.tabs.sendMessage(downloadTab, message).catch(() => {});
+    return false;
+  }
+  const op = {
+    SPEECH_STATUS: "status",
+    SPEECH_DOWNLOAD: "download",
+    SPEECH_DELETE: "delete",
+    SPEECH_START: "start",
+    SPEECH_STOP: "stop",
+    SPEECH_CANCEL: "cancel",
+  }[message.type];
+  if (!op) return false;
+  if (op === "download") downloadTab = tabId;
+  if (op === "start") speechTab = tabId;
+  if (op === "stop" || op === "cancel") speechTab = undefined;
+  offscreen(op, { tabId })
+    .then(respond)
+    .catch(() => respond({ ok: false, error: "runtime" }));
+  return true;
+}
+// A closed or reloaded tab never leaves the microphone on.
+function cancelSpeechFor(id: number) {
+  if (speechTab !== id) return;
+  speechTab = undefined;
+  void ensureOffscreen()
+    .then(() =>
+      chrome.runtime.sendMessage({ target: "speech-offscreen", op: "cancel" }),
+    )
+    .catch(() => {});
+}
+chrome.tabs.onRemoved.addListener(cancelSpeechFor);
+chrome.tabs.onUpdated.addListener((id, info) => {
+  if (info.status === "loading") cancelSpeechFor(id);
 });
 chrome.tabs.onRemoved.addListener((id) => snapshots.delete(id));
 chrome.tabs.onUpdated.addListener((id, info) => {

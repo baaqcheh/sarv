@@ -319,6 +319,59 @@
               Test the connection to check whether your AI tools are available.
             </div>
           </section>
+          <section
+            id="voice"
+            class="options-section"
+            aria-labelledby="voice-heading"
+          >
+            <h2 id="voice-heading" data-i18n="options.voice">Dictation</h2>
+            <p class="section-description" data-i18n="options.voiceHelp">
+              Speak Persian and Vira writes it.
+            </p>
+            <div class="setting-row voice-row">
+              <span class="setting-copy"
+                ><span class="setting-title" data-i18n="options.voiceModel"
+                  >Speech model</span
+                ><span id="voice-model-status" class="setting-help"></span
+              ></span>
+              <span class="voice-actions">
+                <button
+                  id="voice-download"
+                  class="button primary"
+                  type="button"
+                  data-i18n="options.voiceDownload"
+                >
+                  Download
+                </button>
+                <button
+                  id="voice-delete"
+                  class="button"
+                  type="button"
+                  data-i18n="options.voiceDelete"
+                >
+                  Delete
+                </button>
+              </span>
+            </div>
+            <div class="voice-progress" id="voice-progress" hidden>
+              <span></span>
+            </div>
+            <div class="setting-row voice-row">
+              <span class="setting-copy"
+                ><span class="setting-title" data-i18n="options.voiceMic"
+                  >Microphone</span
+                ><span id="voice-mic-status" class="setting-help"></span
+              ></span>
+              <button
+                id="voice-grant"
+                class="button"
+                type="button"
+                data-i18n="options.voiceGrant"
+              >
+                Allow microphone
+              </button>
+            </div>
+          </section>
           <section class="options-section" aria-labelledby="prompts-heading">
             <h2 id="prompts-heading" data-i18n="options.prompts">
               Your rewrite prompts

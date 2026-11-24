@@ -66,3 +66,174 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
   }
   return true;
 });
+
+// ---------- Speech to text ----------
+// This hidden page records the microphone (Chrome allows one such page per
+// extension) and hands the audio to the speech worker. Audio stays in memory
+// and is dropped after transcription.
+let speechWorker: Worker | undefined;
+let speechSequence = 0;
+const speechPending = new Map<number, (result: any) => void>();
+function speech(message: object, transfer: Transferable[] = []) {
+  if (!speechWorker) {
+    speechWorker = new Worker("speech-worker.js");
+    speechWorker.onmessage = ({ data }) => {
+      if (data.type === "progress") {
+        chrome.runtime
+          .sendMessage({
+            type: "SPEECH_PROGRESS",
+            loaded: data.loaded,
+            total: data.total,
+          })
+          .catch(() => {});
+        return;
+      }
+      speechPending.get(data.id)?.(data);
+      speechPending.delete(data.id);
+    };
+    speechWorker.onerror = (event) => {
+      event.preventDefault();
+      for (const respond of speechPending.values())
+        respond({ ok: false, error: "runtime" });
+      speechPending.clear();
+      speechWorker = undefined;
+    };
+  }
+  const id = ++speechSequence;
+  return new Promise<any>((resolve) => {
+    speechPending.set(id, resolve);
+    speechWorker!.postMessage({ id, ...message }, transfer);
+  });
+}
+
+/** At most two minutes per recording. */
+const MAX_SECONDS = 120;
+let recording:
+  | {
+      stream: MediaStream;
+      context: AudioContext;
+      chunks: Float32Array[];
+      samples: number;
+      tabId?: number;
+    }
+  | undefined;
+function stopRecording() {
+  const current = recording;
+  recording = undefined;
+  current?.stream.getTracks().forEach((track) => track.stop());
+  void current?.context.close();
+  return current;
+}
+
+async function microphone(): Promise<PermissionState> {
+  try {
+    return (
+      await navigator.permissions.query({
+        name: "microphone" as PermissionName,
+      })
+    ).state;
+  } catch {
+    return "prompt";
+  }
+}
+
+async function startRecording(tabId?: number) {
+  stopRecording();
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+      },
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        (error as Error)?.name === "NotFoundError"
+          ? "no-microphone"
+          : "mic-denied",
+    };
+  }
+  // The browser resamples to the model's 16 kHz.
+  const context = new AudioContext({ sampleRate: 16000 });
+  const source = context.createMediaStreamSource(stream);
+  const processor = context.createScriptProcessor(4096, 1, 1);
+  const current = {
+    stream,
+    context,
+    chunks: [] as Float32Array[],
+    samples: 0,
+    tabId,
+  };
+  recording = current;
+  let lastLevel = 0;
+  processor.onaudioprocess = ({ inputBuffer }) => {
+    if (recording !== current) return;
+    const data = inputBuffer.getChannelData(0);
+    if (current.samples < MAX_SECONDS * 16000) {
+      current.chunks.push(new Float32Array(data));
+      current.samples += data.length;
+    }
+    const now = performance.now();
+    if (now - lastLevel < 90) return;
+    lastLevel = now;
+    let sum = 0;
+    for (const sample of data) sum += sample * sample;
+    chrome.runtime
+      .sendMessage({
+        type: "SPEECH_LEVEL",
+        tabId,
+        level: Math.min(1, Math.sqrt(sum / data.length) * 6),
+        seconds: current.samples / 16000,
+        full: current.samples >= MAX_SECONDS * 16000,
+      })
+      .catch(() => {});
+  };
+  source.connect(processor);
+  processor.connect(context.destination);
+  return { ok: true };
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+  if (message.target !== "speech-offscreen") return;
+  (async () => {
+    switch (message.op) {
+      case "status": {
+        const status = await speech({ type: "status" });
+        return {
+          ...status,
+          microphone: await microphone(),
+          recording: !!recording,
+        };
+      }
+      case "download":
+        return speech({ type: "download" });
+      case "delete":
+        return speech({ type: "delete" });
+      case "start":
+        return startRecording(message.tabId);
+      case "cancel":
+        stopRecording();
+        return { ok: true };
+      case "stop": {
+        const done = stopRecording();
+        if (!done || done.samples < 16000 * 0.3)
+          return { ok: false, error: "too-short" };
+        const audio = new Float32Array(done.samples);
+        let at = 0;
+        for (const chunk of done.chunks) {
+          audio.set(chunk.subarray(0, done.samples - at), at);
+          at += chunk.length;
+          if (at >= done.samples) break;
+        }
+        return speech({ type: "transcribe", audio }, [audio.buffer]);
+      }
+      default:
+        return { ok: false, error: "unknown" };
+    }
+  })().then(respond, () => respond({ ok: false, error: "runtime" }));
+  return true;
+});

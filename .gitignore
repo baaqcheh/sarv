@@ -26,3 +26,4 @@ bench/results/
 
 # Local design and debugging scripts
 scripts/*.local.mjs
+scripts/*.local.ts

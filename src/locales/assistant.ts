@@ -15,6 +15,33 @@ export const assistant = defineMessages(
     "assistant.title": "Vira",
     "assistant.openSettings": "Open settings",
     "assistant.close": "Close assistant",
+    "dictation.title": "Dictation",
+    "dictation.start": "Dictate",
+    "dictation.stop": "Finish and write",
+    "dictation.cancel": "Cancel",
+    "dictation.retry": "Try again",
+    "dictation.listening": "Listening…",
+    "dictation.transcribing": "Writing what you said…",
+    "dictation.private":
+      "Your voice is turned into text on this computer and is not sent anywhere.",
+    "dictation.inserted": "Your words were written. Undo is available.",
+    "dictation.setupTitle": "Persian dictation on your own computer",
+    "dictation.setupNote":
+      "Vira needs to download the Shenava speech model once (230 MB). After that, dictation works offline and your voice never leaves this computer.",
+    "dictation.download": "Download the model (230 MB)",
+    "dictation.downloading": "Downloading… {percent}%",
+    "dictation.permissionTitle": "Allow the microphone once",
+    "dictation.permissionNote":
+      "Chrome asks for microphone access on Vira's own page, once. After that you can dictate on any website.",
+    "dictation.permissionDenied":
+      "The microphone is blocked for Vira. Open Vira's page, allow the microphone, then try again.",
+    "dictation.grant": "Open the microphone page",
+    "dictation.tooShort":
+      "Nothing was heard. Speak a little longer and try again.",
+    "dictation.noMicrophone": "No microphone was found on this computer.",
+    "dictation.badDownload":
+      "The downloaded model did not match its fingerprint and was not used. Try again.",
+    "dictation.failed": "Dictation could not run. Try again.",
     "assistant.tools": "Writing tools",
     "assistant.tab.suggestions": "Suggestions",
     "assistant.tab.rewrite": "Rewrite",
@@ -218,6 +245,33 @@ export const assistant = defineMessages(
     "assistant.title": "ویرا",
     "assistant.openSettings": "باز کردن تنظیمات",
     "assistant.close": "بستن دستیار",
+    "dictation.title": "گفتار به نوشتار",
+    "dictation.start": "گفتار به نوشتار",
+    "dictation.stop": "پایان و نوشتن",
+    "dictation.cancel": "لغو",
+    "dictation.retry": "دوباره امتحان کنید",
+    "dictation.listening": "در حال شنیدن…",
+    "dictation.transcribing": "در حال نوشتن گفته‌های شما…",
+    "dictation.private":
+      "صدای شما روی همین رایانه به متن تبدیل می‌شود و به جایی فرستاده نمی‌شود.",
+    "dictation.inserted": "گفته‌هایتان نوشته شد. می‌توانید واگرد کنید.",
+    "dictation.setupTitle": "گفتار فارسی به نوشتار، روی رایانهٔ خودتان",
+    "dictation.setupNote":
+      "ویرا یک بار مدل گفتاری «شنوا» را بارگیری می‌کند (۲۳۰ مگابایت). پس از آن، تبدیل گفتار بدون اینترنت کار می‌کند و صدای شما از این رایانه بیرون نمی‌رود.",
+    "dictation.download": "بارگیری مدل (۲۳۰ مگابایت)",
+    "dictation.downloading": "در حال بارگیری… {percent}٪",
+    "dictation.permissionTitle": "یک بار اجازهٔ میکروفون بدهید",
+    "dictation.permissionNote":
+      "کروم یک بار، در صفحهٔ خود ویرا، اجازهٔ میکروفون را می‌پرسد. پس از آن در هر وب‌سایتی می‌توانید بگویید و بنویسید.",
+    "dictation.permissionDenied":
+      "میکروفون برای ویرا بسته است. صفحهٔ ویرا را باز کنید، اجازهٔ میکروفون بدهید و دوباره امتحان کنید.",
+    "dictation.grant": "باز کردن صفحهٔ میکروفون",
+    "dictation.tooShort":
+      "صدایی شنیده نشد. کمی بیشتر صحبت کنید و دوباره امتحان کنید.",
+    "dictation.noMicrophone": "میکروفونی روی این رایانه پیدا نشد.",
+    "dictation.badDownload":
+      "مدل بارگیری‌شده با اثر انگشتش جور نبود و استفاده نشد. دوباره امتحان کنید.",
+    "dictation.failed": "تبدیل گفتار انجام نشد. دوباره امتحان کنید.",
     "assistant.tools": "ابزارهای نوشتن",
     "assistant.tab.suggestions": "پیشنهادها",
     "assistant.tab.rewrite": "بازنویسی",

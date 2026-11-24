@@ -390,7 +390,7 @@ select {
   align-items: start;
 }
 .options-section {
-  scroll-margin-top: 24px;
+  scroll-margin-top: 96px;
   padding: 0 0 30px;
   margin-bottom: 30px;
   border-bottom: 1px solid var(--line);
@@ -1149,4 +1149,29 @@ textarea:focus {
 .font-choice small {
   color: var(--muted);
   font-size: 11px;
+}
+/* Dictation settings */
+.voice-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+.voice-progress {
+  position: relative;
+  height: 8px;
+  margin: 4px 0 8px;
+  border-radius: 999px;
+  background: var(--subtle);
+  overflow: hidden;
+}
+.voice-progress span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--saffron));
+  transform-origin: 0 50%;
+  transform: scaleX(var(--progress, 0));
+  transition: transform var(--mid) var(--ease);
+}
+[dir="rtl"] .voice-progress span {
+  transform-origin: 100% 50%;
 }

@@ -37,7 +37,8 @@ export const pages = defineMessages(
       "Choose how Vira checks your writing. Changes save automatically.",
     "options.preferences": "Writing preferences",
     "options.font": "Typeface",
-    "options.fontHelp": "The typeface of Vira's panels and settings. Your own text keeps the website's font.",
+    "options.fontHelp":
+      "The typeface of Vira's panels and settings. Your own text keeps the website's font.",
     "options.fontSample": "Write more clearly",
     "font.estedad": "Estedad",
     "font.estedadNote": "Modern and clear (default)",
@@ -66,9 +67,11 @@ export const pages = defineMessages(
     "options.persianRegisterAuto": "Automatic · match the text",
     "options.persianRegisterFormal": "Formal · رسمی",
     "options.persianRegisterCasual": "Casual · محاوره",
-    "options.help.correctness": "Spelling, half-spaces, Persian letters, punctuation and grammar.",
+    "options.help.correctness":
+      "Spelling, half-spaces, Persian letters, punctuation and grammar.",
     "options.help.clarity": "Consistent spelling and spacing in your text.",
-    "options.help.delivery": "Colloquial words in formal writing, following your Persian writing style.",
+    "options.help.delivery":
+      "Colloquial words in formal writing, following your Persian writing style.",
     "options.shortcuts": "Keyboard shortcuts",
     "options.shortcutsNote":
       "Translate and Rewrite use your selection, or the whole field. Change browser shortcuts in your browser’s extension shortcuts settings.",
@@ -123,6 +126,24 @@ export const pages = defineMessages(
       "Vira is free. AI features use your own Claude Code or Codex account.",
     "options.aiSetupGuide": "Setup guide & copyable commands ↗",
     "options.aiTest": "Test AI connection",
+    "options.voice": "Dictation",
+    "options.voiceHelp":
+      "Speak Persian and Vira writes it into the text field. Press the microphone in Vira's panel. Speech is turned into text on this computer by the Shenava Koochik model; your voice is never sent anywhere.",
+    "options.voiceModel": "Speech model",
+    "options.voiceReady": "Ready. Works offline.",
+    "options.voiceMissing":
+      "Not downloaded. One download of 230 MB from Hugging Face.",
+    "options.voiceDownloading": "Downloading… {percent}%",
+    "options.voiceFailed":
+      "The download failed or did not match its fingerprint. Try again.",
+    "options.voiceDownload": "Download (230 MB)",
+    "options.voiceDelete": "Delete",
+    "options.voiceMic": "Microphone",
+    "options.voiceMicGranted": "Allowed for Vira.",
+    "options.voiceMicPrompt": "Not allowed yet. Chrome asks once.",
+    "options.voiceMicDenied":
+      "Blocked. Allow it from the icon in the address bar, then reload this page.",
+    "options.voiceGrant": "Allow microphone",
     "options.ganjoor": "Real verses from Ganjoor",
     "options.ganjoorHelp":
       "For the poetic tone, Vira looks up up to three key words of your text on ganjoor.net and lets the AI quote a real couplet with its poet, instead of inventing one.",
@@ -252,7 +273,8 @@ export const pages = defineMessages(
       "انتخاب کنید ویرا چطور نوشته‌هایتان را بررسی کند. تغییرات خودکار ذخیره می‌شوند.",
     "options.preferences": "ترجیحات نوشتن",
     "options.font": "قلم",
-    "options.fontHelp": "قلم پنجره‌ها و تنظیمات ویرا. متن خودتان با قلم همان وب‌سایت نمایش داده می‌شود.",
+    "options.fontHelp":
+      "قلم پنجره‌ها و تنظیمات ویرا. متن خودتان با قلم همان وب‌سایت نمایش داده می‌شود.",
     "options.fontSample": "روشن‌تر بنویسید",
     "font.estedad": "استعداد",
     "font.estedadNote": "امروزی و خوانا (پیش‌فرض)",
@@ -281,9 +303,11 @@ export const pages = defineMessages(
     "options.persianRegisterAuto": "خودکار · مطابق متن",
     "options.persianRegisterFormal": "رسمی",
     "options.persianRegisterCasual": "محاوره",
-    "options.help.correctness": "املا، نیم‌فاصله، حروف فارسی، نشانه‌گذاری و دستور زبان.",
+    "options.help.correctness":
+      "املا، نیم‌فاصله، حروف فارسی، نشانه‌گذاری و دستور زبان.",
     "options.help.clarity": "یکدستی املا و فاصله‌گذاری در متن.",
-    "options.help.delivery": "واژه‌های محاوره‌ای در نوشتهٔ رسمی، مطابق سبک نوشتن فارسی شما.",
+    "options.help.delivery":
+      "واژه‌های محاوره‌ای در نوشتهٔ رسمی، مطابق سبک نوشتن فارسی شما.",
     "options.shortcuts": "میان‌برهای صفحه‌کلید",
     "options.shortcutsNote":
       "ترجمه و بازنویسی روی متن انتخاب‌شده یا کل کادر انجام می‌شوند. میان‌برهای مرورگر را در تنظیمات میان‌برهای افزونه‌های مرورگرتان تغییر دهید.",
@@ -339,6 +363,24 @@ export const pages = defineMessages(
       "ویرا رایگان است. قابلیت‌های هوش مصنوعی از حساب Claude Code یا Codex خودتان استفاده می‌کنند.",
     "options.aiSetupGuide": "راهنمای راه‌اندازی و فرمان‌های آمادهٔ کپی ↗",
     "options.aiTest": "آزمایش اتصال هوش مصنوعی",
+    "options.voice": "گفتار به نوشتار",
+    "options.voiceHelp":
+      "فارسی بگویید تا ویرا آن را در کادر متن بنویسد. در پنجرهٔ ویرا روی میکروفون بزنید. صدای شما روی همین رایانه با مدل «شنوا کوچیک» به متن تبدیل می‌شود و به جایی فرستاده نمی‌شود.",
+    "options.voiceModel": "مدل گفتاری",
+    "options.voiceReady": "آماده است و بدون اینترنت کار می‌کند.",
+    "options.voiceMissing":
+      "بارگیری نشده است. یک بار ۲۳۰ مگابایت از هاگینگ‌فیس.",
+    "options.voiceDownloading": "در حال بارگیری… {percent}٪",
+    "options.voiceFailed":
+      "بارگیری نشد یا با اثر انگشت مدل جور نبود. دوباره امتحان کنید.",
+    "options.voiceDownload": "بارگیری (۲۳۰ مگابایت)",
+    "options.voiceDelete": "حذف",
+    "options.voiceMic": "میکروفون",
+    "options.voiceMicGranted": "برای ویرا مجاز است.",
+    "options.voiceMicPrompt": "هنوز اجازه داده نشده است. کروم یک بار می‌پرسد.",
+    "options.voiceMicDenied":
+      "بسته است. از نماد نوار نشانی اجازه بدهید و این صفحه را دوباره بارگذاری کنید.",
+    "options.voiceGrant": "اجازهٔ میکروفون",
     "options.ganjoor": "شعر واقعی از گنجور",
     "options.ganjoorHelp":
       "در لحن ادبی و شاعرانه، ویرا حداکثر سه واژهٔ کلیدی متن شما را در کتابخانهٔ شعر گنجور جستجو می‌کند تا هوش مصنوعی به جای ساختن شعر، بیتی واقعی را با نام شاعرش بیاورد.",

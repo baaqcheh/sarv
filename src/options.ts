@@ -4,7 +4,7 @@ import { FONTS, fontChoice, fontStack } from "./fonts";
 import { promptManager } from "./prompt-manager";
 import { rewriteStyles } from "./rewrite-ui";
 import { getSettings, updateSettings, type Settings } from "./shared";
-import { t, type MessageKey } from "./i18n";
+import { formatNumber, t, type MessageKey } from "./i18n";
 import {
   PROVIDERS,
   isApiProvider,
@@ -487,3 +487,79 @@ for (const [label, keys] of shortcutLabels()) {
 chrome.storage.onChanged.addListener(async (changes) => {
   if (changes.settings) settings = await getSettings();
 });
+
+// ---------- Dictation ----------
+const voiceModel = document.querySelector<HTMLElement>("#voice-model-status")!;
+const voiceMic = document.querySelector<HTMLElement>("#voice-mic-status")!;
+const voiceDownload =
+  document.querySelector<HTMLButtonElement>("#voice-download")!;
+const voiceDelete = document.querySelector<HTMLButtonElement>("#voice-delete")!;
+const voiceGrant = document.querySelector<HTMLButtonElement>("#voice-grant")!;
+const voiceProgress = document.querySelector<HTMLElement>("#voice-progress")!;
+async function microphoneState(): Promise<PermissionState> {
+  try {
+    return (
+      await navigator.permissions.query({
+        name: "microphone" as PermissionName,
+      })
+    ).state;
+  } catch {
+    return "prompt";
+  }
+}
+async function renderVoice() {
+  const status = await chrome.runtime
+    .sendMessage({ type: "SPEECH_STATUS" })
+    .catch(() => null);
+  const ready = !!status?.ready;
+  if (voiceProgress.hidden)
+    voiceModel.textContent = ready
+      ? t("options.voiceReady")
+      : t("options.voiceMissing");
+  voiceDownload.hidden = ready;
+  voiceDelete.hidden = !ready;
+  const mic = await microphoneState();
+  voiceMic.textContent = t(
+    mic === "granted"
+      ? "options.voiceMicGranted"
+      : mic === "denied"
+        ? "options.voiceMicDenied"
+        : "options.voiceMicPrompt",
+  );
+  voiceGrant.hidden = mic === "granted";
+}
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.type !== "SPEECH_PROGRESS" || voiceProgress.hidden) return;
+  const share = message.loaded / message.total;
+  voiceProgress.style.setProperty("--progress", String(share));
+  voiceModel.textContent = t("options.voiceDownloading", {
+    percent: formatNumber(Math.round(share * 100)),
+  });
+});
+voiceDownload.addEventListener("click", async () => {
+  voiceDownload.disabled = true;
+  voiceProgress.hidden = false;
+  voiceProgress.style.setProperty("--progress", "0");
+  const result = await chrome.runtime
+    .sendMessage({ type: "SPEECH_DOWNLOAD" })
+    .catch(() => null);
+  voiceProgress.hidden = true;
+  voiceDownload.disabled = false;
+  await renderVoice();
+  if (!result?.ok) voiceModel.textContent = t("options.voiceFailed");
+});
+voiceDelete.addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "SPEECH_DELETE" }).catch(() => {});
+  await renderVoice();
+});
+// Chrome only asks for the microphone on a visible page: ask here, once.
+voiceGrant.addEventListener("click", async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((track) => track.stop());
+  } catch {}
+  await renderVoice();
+});
+void renderVoice();
+if (location.hash === "#voice")
+  document.querySelector("#voice")?.scrollIntoView({ block: "start" });
