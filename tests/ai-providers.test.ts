@@ -227,4 +227,12 @@ test("replies lose reasoning, fences and wrapping quotes the source did not have
   assert.equal(cleanReply("```\nHello\n```", "سلام"), "Hello");
   assert.equal(cleanReply("«سلام»", "hi"), "سلام");
   assert.equal(cleanReply('"Hi"', '"سلام"'), '"Hi"');
+  // Small models copy the JSON escapes of the source: undo them.
+  assert.equal(
+    cleanReply("سلام\\n\\nبخش دو\\n«من صوفی هستم»", "یک\nدو"),
+    "سلام\n\nبخش دو\n«من صوفی هستم»",
+  );
+  assert.equal(cleanReply('"سلام\\nدو"', "یک\nدو"), "سلام\nدو");
+  // A source that really contains a backslash-n keeps it.
+  assert.equal(cleanReply("C:\\new", "C:\\new"), "C:\\new");
 });

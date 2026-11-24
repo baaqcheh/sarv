@@ -111,6 +111,20 @@ export function cleanReply(reply, source) {
     .trim();
   const fence = /^```[\w-]*\n([\s\S]*?)\n```$/.exec(text);
   if (fence && !source.trim().startsWith("```")) text = fence[1].trim();
+  // The source travels as a JSON string, so small models (Ollama's qwen)
+  // sometimes copy its escapes: a whole reply in JSON quotes, or literal
+  // "\n" for line breaks. Undo that unless the source itself had them.
+  if (/^"[\s\S]*"$/.test(text) && !source.trim().startsWith('"'))
+    try {
+      const parsed = JSON.parse(text);
+      if (typeof parsed === "string") text = parsed.trim();
+    } catch {}
+  if (/\\[nt"]/.test(text) && !/\\[nt"]/.test(source))
+    text = text
+      .replace(/(?:\\r)?\\n/g, "\n")
+      .replace(/\\t/g, "\t")
+      .replace(/\\"/g, '"')
+      .trim();
   for (const [open, close] of [
     ['"', '"'],
     ["“", "”"],
