@@ -110,6 +110,26 @@ test("English words in Persian text, in either alphabet, are left as written", a
     await fixes("یادت نره شارژرمو بیاری. یه کتاب خوب معرفی کنین.", "casual"),
     [],
   );
+  // Casual verb endings without a prefix are verbs, not typos (باشن ≠ باسن).
+  assert.deepEqual(
+    await fixes("نمی‌دونم کجا باشن، معلوم نیست چقدر طول می‌کشه.", "casual"),
+    [],
+  );
+  assert.deepEqual(await fixes("معلوم نیست آنها کجا باشن.", "formal"), [
+    ["باشن", "باشند"],
+  ]);
+  // Casual «است» on adjectives, and real words the verb table must not take.
+  for (const sentence of [
+    "این گوشی خیلی گرونه.",
+    "قیمتش ارزونه، بخرش.",
+    "غذاش خوشمزه‌س ولی یه کم گرونه.",
+    "کار سختیه ولی می‌شه انجامش داد.",
+  ])
+    assert.deepEqual(await fixes(sentence, "casual"), [], sentence);
+  assert.deepEqual(
+    await fixes("این کتاب بر اساس یک داستان واقعی نوشته شده است.", "formal"),
+    [],
+  );
   // A casual plural suffix written apart needs a half-space, not a new word.
   assert.deepEqual(await fixes("همیشه اول ویدئو هاش می‌گه.", "auto"), [
     ["ویدئو هاش", "ویدئو‌هاش"],

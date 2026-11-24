@@ -259,6 +259,9 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
 
   /** A colloquial form of a known word, or null. */
   const formalOf = (word: string): { formal: string; weak: boolean } | null => {
+    // «‌س» for «است»: خوشمزه‌س، خسته‌س.
+    if (word.endsWith(`${ZWNJ}س`) && morph(word.slice(0, -2)))
+      return { formal: `${word.slice(0, -2)} است`, weak: true };
     if (word.includes(ZWNJ)) {
       // خونه‌ی → خانه‌ی: convert the colloquial part, keep the rest.
       let weak = false;
@@ -293,7 +296,28 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
       if (word.endsWith("ین") && lookup(`${word.slice(0, -2)}ید`))
         return { formal: `${word.slice(0, -2)}ید`, weak: false };
     }
+    // The same endings on verbs without a prefix: باشن → باشند، باشه → باشد،
+    // دارن → دارند. A stem counts as a verb only when the dictionary has both
+    // its «ـد» and «ـند» forms, so nouns (باسن، بدن) are not taken for verbs.
+    const verb = (stem: string) => lookup(`${stem}د`) && lookup(`${stem}ند`);
+    if (word.length >= 3) {
+      if (word.endsWith("ین") && verb(word.slice(0, -2)))
+        return { formal: `${word.slice(0, -2)}ید`, weak: false };
+      if (word.endsWith("ن") && verb(word.slice(0, -1)))
+        return { formal: `${word.slice(0, -1)}ند`, weak: false };
+      if (word.endsWith("ه") && verb(word.slice(0, -1)))
+        return { formal: `${word.slice(0, -1)}د`, weak: false };
+    }
     const stem = word.slice(0, -1);
+    // «ـه» for «است» after a casual word: گرونه → گران است.
+    if (word.length > 3 && word.endsWith("ه") && !morph(stem)) {
+      const casual = /[اوه]$/.test(stem) ? null : formalOf(stem);
+      if (casual && !casual.formal.includes(" "))
+        return { formal: `${casual.formal} است`, weak: true };
+    }
+    // After «ی» too: کار سختیه → کار سختی است.
+    if (word.length > 4 && /ی$/.test(stem) && word.endsWith("ه") && morph(stem))
+      return { formal: `${stem} است`, weak: true };
     if (word.length > 3 && !/[اوهی]$/.test(stem) && morph(stem)) {
       // Attached object marker: کتابو → کتاب را.
       if (word.endsWith("و")) return { formal: `${stem} را`, weak: true };
@@ -392,6 +416,8 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
   };
 
   return {
+    /** Whether the dictionary knows the word as written. */
+    known: (word: string) => lookup(word.replace(/[\p{M}ـ\u200c]/gu, "")),
     /** Words are compared without short vowels or tatweel. */
     analyze(source: string): WordAnalysis {
       const word = source.replace(/[\p{M}ـ]/gu, "");

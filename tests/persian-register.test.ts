@@ -39,6 +39,7 @@ test("detects formal and colloquial Persian", () => {
 test("formal mode offers the formal form of colloquial words", () => {
   assert.deepEqual(fixes("می‌خوام برم خونه", "formal"), [
     [`می${ZWNJ}خوام`, `می${ZWNJ}خواهم`],
+    ["برم", "بروم"],
     ["خونه", "خانه"],
   ]);
   assert.deepEqual(fixes("نمیدونم چیه", "formal"), [
@@ -126,4 +127,38 @@ test("colloquial words are not misspellings, and register wins over the half-spa
     formal.map((issue) => [issue.ruleId, issue.replacements[0]]),
     [["fa-register-formal", `می${ZWNJ}خواهم`]],
   );
+});
+
+test("casual verbs from every stem, person and prefix are verbs, not typos", () => {
+  for (const sentence of [
+    "اگه بتونن حتماً میان.",
+    "اگه بدونن ناراحت می‌شن.",
+    "بذارش رو میز.",
+    "بیارش اینجا.",
+    "نذاشتم بره.",
+    "مترو خیلی شلوغ بود، نتونستم بشینم.",
+    "کلیدم کجاس؟",
+    "مرسی که اومدی.",
+    "این کتابو واسم بیار.",
+    "نمی‌دونم چی بگم.",
+  ])
+    assert.deepEqual(fixes(sentence, "casual"), [], sentence);
+  assert.deepEqual(fixes("باید زودتر آماده بشن.", "formal"), [
+    ["بشن", "بشوند"],
+  ]);
+  assert.deepEqual(fixes("اگر بتونین زودتر بیایید.", "formal"), [
+    ["بتونین", "بتوانید"],
+  ]);
+  assert.deepEqual(fixes("بره در دشت می‌چرخد.", "formal"), []);
+});
+
+test("casual «است», contractions and pronoun forms are accepted in casual text", () => {
+  for (const sentence of [
+    "هر جا باشین، میایم دنبالتون.",
+    "بهمون خبر بده وقتی رسیدی.",
+    "نمی‌دونم چرا اینترنت انقدر کنده امروز.",
+    "تو که می‌دونی من چقدر کار دارم.",
+    "رئیسم گفت جلسه رو بندازیم برای شنبه.",
+  ])
+    assert.deepEqual(fixes(sentence, "auto"), [], sentence);
 });

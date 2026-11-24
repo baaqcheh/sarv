@@ -8,7 +8,15 @@ import {
   persianSpellingIssues,
   type PersianDictionary,
 } from "./persian-spelling";
-import { detectPersianRegister } from "./persian-register";
+import { detectPersianRegister, useDictionary } from "./persian-register";
+
+/** The register rules ask the dictionary whether a generated form is a word. */
+function withDictionary<T extends { known(word: string): boolean }>(
+  speller: T,
+) {
+  useDictionary((word) => speller.known(word));
+  return speller;
+}
 
 /** Languages checked by the bundled LingoTweaker engine; English uses Harper. */
 export type LtLanguage = "fa";
@@ -90,7 +98,7 @@ export function createLtChecker(
       }
       return {
         instance,
-        speller: dictionary && createPersianSpeller(dictionary),
+        speller: dictionary && withDictionary(createPersianSpeller(dictionary)),
       };
     })().catch((error) => {
       loading = undefined;
