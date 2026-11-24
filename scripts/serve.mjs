@@ -18,7 +18,13 @@ export async function startServer(port = 4173) {
       const body = await readFile(file);
       res.setHeader(
         "Content-Type",
-        file.endsWith(".html") ? "text/html; charset=utf-8" : "text/plain",
+        {
+          ".html": "text/html; charset=utf-8",
+          ".css": "text/css",
+          ".woff2": "font/woff2",
+          ".png": "image/png",
+          ".svg": "image/svg+xml",
+        }[path.extname(file)] ?? "text/plain",
       );
       res.end(body);
     } catch {

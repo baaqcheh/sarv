@@ -1,5 +1,5 @@
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font, "Vira Dastkhat", Vazirmatn, sans-serif);
   color: var(--fg);
   background: var(--bg);
   font-synthesis: none;
@@ -8,7 +8,7 @@
 /* Persian interface: a Persian-first font stack, and no tight tracking,
    which breaks joined Persian letters apart. */
 :root:lang(fa) {
-  font-family: Vazirmatn, "Segoe UI", Tahoma, "Geeza Pro", sans-serif;
+  font-family: var(--font, "Vira Dastkhat", Vazirmatn, sans-serif);
 }
 :root:lang(fa) * {
   letter-spacing: normal !important;
@@ -817,4 +817,266 @@ button:active {
 }
 .language-hint[hidden] {
   display: none;
+}
+
+/* ---------- Fluid layer ----------
+   Soft shapes, the brand's teal and saffron, and motion that answers the
+   user: sections rise in on load, switches spring, buttons lift. All motion
+   uses the duration tokens, which drop to nothing under reduced motion. */
+body {
+  /* Chrome gives extension pages its own body font; use Vira's. */
+  font-family: var(--font, "Vira Dastkhat", Vazirmatn, sans-serif);
+  background:
+    radial-gradient(
+      60rem 26rem at 85% -8rem,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 22rem at 5% -6rem,
+      color-mix(in srgb, var(--saffron) 12%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+  background-attachment: fixed;
+}
+.app-header {
+  border-bottom-color: color-mix(in srgb, var(--line) 60%, transparent);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+}
+.options-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.brand {
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.brand-icon {
+  border-radius: 10px;
+  box-shadow: 0 6px 16px -8px #0d4237aa;
+  transition: transform var(--slow) var(--spring);
+}
+.brand:hover .brand-icon {
+  transform: rotate(-8deg) scale(1.08);
+}
+a {
+  color: var(--accent);
+}
+h1,
+.page-heading h1 {
+  letter-spacing: 0;
+}
+.page-heading h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 800;
+  background: linear-gradient(
+    100deg,
+    var(--fg) 30%,
+    color-mix(in srgb, var(--accent) 80%, var(--fg))
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.options-section {
+  padding: 26px 28px;
+  margin-bottom: 18px;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  box-shadow: 0 24px 50px -40px #12382c55;
+  transition:
+    border-color var(--mid) var(--ease),
+    box-shadow var(--slow) var(--ease);
+}
+.options-section:hover,
+.options-section:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+  box-shadow: 0 30px 60px -40px #12382c80;
+}
+.options-section,
+.page-heading,
+.local-note,
+.popup-main > *,
+.popup-footer {
+  animation: vira-rise var(--slow) var(--ease) both;
+}
+.page-heading {
+  animation-delay: 0ms;
+}
+.options-section:nth-of-type(1),
+.popup-main > :nth-child(1) {
+  animation-delay: 40ms;
+}
+.options-section:nth-of-type(2),
+.popup-main > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.options-section:nth-of-type(3),
+.popup-main > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.options-section:nth-of-type(4),
+.popup-main > :nth-child(4) {
+  animation-delay: 160ms;
+}
+.options-section:nth-of-type(n + 5),
+.popup-main > :nth-child(n + 5),
+.popup-footer {
+  animation-delay: 200ms;
+}
+.local-note {
+  animation-delay: 120ms;
+  border-inline-start: 0;
+  padding: 22px;
+  border-radius: 24px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent) 10%, var(--bg)),
+    color-mix(in srgb, var(--saffron) 8%, var(--bg))
+  );
+}
+@keyframes vira-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.setting-row {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 14px;
+  transition: background-color var(--fast) var(--ease);
+}
+.setting-row:hover {
+  background: color-mix(in srgb, var(--hover) 70%, transparent);
+}
+.setting-section {
+  border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+/* Switches: a pill that fills with teal and a knob that springs across. */
+.switch {
+  flex-basis: 40px;
+  width: 40px;
+  height: 24px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 35%, var(--line));
+  transition: background-color var(--mid) var(--ease);
+}
+.switch:before {
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  box-shadow: 0 2px 5px #0003;
+  transition:
+    transform var(--slow) var(--spring),
+    width var(--mid) var(--ease);
+}
+.switch:active:before {
+  width: 22px;
+}
+.switch:checked {
+  background: var(--accent);
+}
+.switch:checked:before {
+  transform: translateX(16px);
+}
+[dir="rtl"] .switch:checked:before {
+  transform: translateX(-16px);
+}
+[dir="rtl"] .switch:checked:active:before {
+  transform: translateX(-12px);
+}
+.switch:checked:active:before {
+  transform: translateX(12px);
+}
+.button {
+  border-radius: 999px;
+  padding-inline: 18px;
+  transition:
+    transform var(--mid) var(--spring),
+    box-shadow var(--mid) var(--ease),
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.button:hover {
+  transform: translateY(-1px);
+}
+.button:active,
+button:active {
+  transform: scale(0.96);
+}
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.button.primary:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+  box-shadow: 0 10px 22px -12px var(--accent);
+}
+select,
+.text-input,
+.dictionary-form input,
+textarea {
+  border-radius: 12px;
+  transition:
+    border-color var(--fast),
+    box-shadow var(--mid) var(--ease);
+}
+select:focus,
+.text-input:focus,
+.dictionary-form input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.word-list li {
+  border-radius: 999px;
+  padding-inline: 12px 4px;
+  background: var(--tint);
+  border-color: transparent;
+  animation: vira-rise var(--mid) var(--spring) both;
+}
+.remove-word {
+  border-radius: 999px;
+}
+.category-dot {
+  width: 9px;
+  height: 9px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, transparent);
+}
+.popup-footer {
+  background: transparent;
+  border-top-color: color-mix(in srgb, var(--line) 60%, transparent);
+}
+.local-badge > span {
+  background: var(--accent);
+  box-shadow: 0 0 0 0 var(--accent);
+  animation: vira-breathe 2.8s var(--ease) infinite;
+}
+@keyframes vira-breathe {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+  }
 }

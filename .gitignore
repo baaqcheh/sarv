@@ -23,3 +23,6 @@ awake/
 # Benchmark data downloaded by bench/fetch.mjs and run results.
 bench/data/
 bench/results/
+
+# Local design and debugging scripts
+scripts/*.local.mjs

@@ -1,0 +1,10 @@
+/* Dastkhat (SIL Open Font License 1.1, see licenses/dastkhat-OFL-1.1.txt),
+   by the Dastkhat Project Authors, based on Vazirmatn. One variable file
+   covers every weight. */
+@font-face {
+  font-family: "Vira Dastkhat";
+  src: url("fonts/Dastkhat-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
