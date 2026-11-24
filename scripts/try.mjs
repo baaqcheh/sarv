@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { startServer } from "./serve.mjs";
 
@@ -9,6 +9,13 @@ import { startServer } from "./serve.mjs";
 const extension = path.resolve("dist");
 const profile = path.resolve(".try-profile");
 await mkdir(profile, { recursive: true });
+// Chrome keeps the background script it compiled last time and, since the
+// version number does not change between builds, can go on running it after
+// a rebuild. Its service worker cache is dropped so every run uses this build.
+await rm(path.join(profile, "Default", "Service Worker"), {
+  recursive: true,
+  force: true,
+});
 const server = await startServer(0);
 const context = await chromium.launchPersistentContext(profile, {
   channel: "chromium",

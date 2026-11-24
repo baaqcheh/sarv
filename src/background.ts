@@ -42,7 +42,7 @@ async function apiRequest(
     if (provider === "ollama")
       await allowOllamaRequests(
         baseUrlFor({ provider, baseUrl: settings.aiBaseUrls[provider] }),
-      ).catch(() => {});
+      ).catch((error) => console.warn("Vira: Ollama rule", error));
     const text = await transform(
       {
         provider,
