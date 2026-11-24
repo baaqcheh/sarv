@@ -353,7 +353,13 @@ async function sentences(name: string, rows: Row[] | null) {
 
 // ── 3. Correct text: every flag is a false alarm ──────────────────────────
 async function cleanText() {
-  const sources: { name: string; file: string; register: Register }[] = [
+  const sources: {
+    name: string;
+    file: string;
+    register: Register;
+    /** Classical spelling is not modern Persian: shown, not counted. */
+    apart?: boolean;
+  }[] = [
     {
       name: "wikipedia (formal)",
       file: "bench/data/wikipedia-fa.txt",
@@ -375,6 +381,17 @@ async function cleanText() {
       register: "auto",
     },
   ];
+  // Prose from many fields: written for Vira (bench/domains) and real
+  // Wikipedia and Wikisource text (downloaded by bench/fetch.mjs).
+  for (const dir of ["bench/domains", "bench/data/domains"])
+    for (const file of (await readdir(dir).catch(() => [])).sort())
+      if (file.endsWith(".txt"))
+        sources.push({
+          name: `${dir === "bench/domains" ? "domain" : "real"}: ${file.replace(/\.txt$/, "")}`,
+          file: `${dir}/${file}`,
+          register: "auto",
+          apart: file.startsWith("classical-"),
+        });
   for (const file of await readdir("bench/clean").catch(() => []))
     if (file.endsWith(".txt"))
       sources.push({
@@ -411,8 +428,10 @@ async function cleanText() {
           );
       }
     }
-    allWords += words;
-    allFlags += flags;
+    if (!source.apart) {
+      allWords += words;
+      allFlags += flags;
+    }
     out[source.name] = {
       words,
       flags,

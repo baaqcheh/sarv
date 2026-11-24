@@ -100,6 +100,19 @@ test("English words in Persian text, in either alphabet, are left as written", a
     ["اسلا", "اصلا"],
   ]);
   assert.deepEqual(await fixes("کتابِ من اینجاست.", "formal"), []);
+  // «و» starting the second half of a compound is "and", not colloquial «ون».
+  assert.deepEqual(
+    await fixes("مرگ‌ومیرها در این دوره کاهش یافت.", "formal"),
+    [],
+  );
+  // Colloquial «آوردن» and compound verbs without a prefix.
+  assert.deepEqual(
+    await fixes("یادت نره شارژرمو بیاری. یه کتاب خوب معرفی کنین.", "casual"),
+    [],
+  );
+  assert.deepEqual(await fixes("لطفاً کتاب را بیاری.", "formal"), [
+    ["بیاری", "بیاوری"],
+  ]);
   for (const text of (
     await readFile("tests/fixtures/persian-mixed.txt", "utf8")
   ).split("\n"))

@@ -119,3 +119,77 @@ if (!(await exists("wikipedia-fa.txt"))) {
   );
   console.log(`saved bench/data/wikipedia-fa.txt (${words} words)`);
 }
+
+// Real prose from several fields, for false alarms by domain: the
+// introductions of Persian Wikipedia articles (CC BY-SA 4.0) and the preface
+// of Saadi's Golestan from Wikisource (public domain; classical spelling).
+const DOMAINS = new URL("./data/domains/", import.meta.url);
+await mkdir(DOMAINS, { recursive: true });
+const ARTICLES = {
+  medicine: ["دیابت", "فشار خون بالا"],
+  law: ["حقوق مدنی", "قرارداد"],
+  science: ["سیاه‌چاله", "فتوسنتز"],
+  technology: ["یادگیری ماشین", "اینترنت"],
+  economy: ["تورم", "بازار بورس"],
+  sport: ["فوتبال", "والیبال"],
+  literature: ["حافظ", "شاهنامه"],
+  food: ["قورمه‌سبزی", "آشپزی ایرانی"],
+  history: ["هخامنشیان", "جاده ابریشم"],
+  music: ["موسیقی سنتی ایرانی", "سه‌تار"],
+};
+const domainFile = (name) => new URL(`wiki-${name}.txt`, DOMAINS);
+for (const [domain, titles] of Object.entries(ARTICLES)) {
+  if (await access(domainFile(domain)).then(() => true, () => false)) continue;
+  const parts = [];
+  for (const title of titles) {
+    const url = new URL("https://fa.wikipedia.org/w/api.php");
+    for (const [k, v] of Object.entries({
+      action: "query",
+      format: "json",
+      prop: "extracts",
+      explaintext: "1",
+      exintro: "1",
+      redirects: "1",
+      titles: title,
+    }))
+      url.searchParams.set(k, v);
+    let response;
+    // Wikipedia asks automated clients to go slowly; wait and retry on 429.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 3000 * 2 ** attempt));
+      response = await fetch(url, { headers });
+      if (response.status !== 429) break;
+    }
+    if (!response.ok) throw new Error(`Wikipedia ${title}: ${response.status}`);
+    const page = Object.values((await response.json()).query?.pages ?? {})[0];
+    if (page?.extract) parts.push(page.extract.trim());
+  }
+  await writeFile(domainFile(domain), parts.join("\n\n") + "\n");
+  console.log(`saved bench/data/domains/wiki-${domain}.txt`);
+}
+const golestan = new URL("classical-golestan.txt", DOMAINS);
+if (!(await access(golestan).then(() => true, () => false))) {
+  const url = new URL("https://fa.wikisource.org/w/api.php");
+  url.searchParams.set("action", "parse");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("prop", "text");
+  url.searchParams.set("page", "کلیات سعدی/گلستان/دیباچه");
+  const response = await fetch(url, { headers });
+  if (!response.ok) throw new Error(`Wikisource: ${response.status}`);
+  const html = (await response.json()).parse.text["*"];
+  const text = html
+    .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/g, "")
+    .replace(/<sup[^>]*>[\s\S]*?<\/sup>/g, "")
+    .replace(/<br\s*\/?>|<\/p>|<\/div>/g, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+    .replace(/&amp;/g, "&")
+    .split("\n")
+    .map((line) => line.trim())
+    // Keep the text itself, not navigation and editor notes.
+    .filter((line) => line.split(/\s+/).length >= 4 && !/[←→]|مصحح/.test(line))
+    .join("\n");
+  await writeFile(golestan, text + "\n");
+  console.log("saved bench/data/domains/classical-golestan.txt");
+}

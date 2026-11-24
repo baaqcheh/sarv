@@ -31,7 +31,13 @@ details: misses, false alarms and examples.
    bound; lines garbled by a stray hamza are dropped.
 3. **Your sentences** (`bench/sentences.tsv`): real writing with mistakes and the
    corrected version, formal and casual. Each difference is one mistake.
-4. **Correct text**: every flag is a false alarm. A fixed sample of 25,000 words
+4. **Prose from many fields** (correct text, so every flag is a false alarm):
+   `bench/domains/` has short texts written for Vira in twelve domains (chat,
+   work email, software, legal, medical, news, academic, literary, recipe,
+   sport, finance, social media), and `bench/fetch.mjs` downloads real
+   Wikipedia introductions in ten fields plus the preface of Saadi's Golestan
+   (classical spelling, reported but not counted in the total).
+5. **Correct text**: every flag is a false alarm. A fixed sample of 25,000 words
    of Persian Wikipedia (CC BY-SA; downloaded), the test fixtures, and any
    `.txt` you put in `bench/clean/` (for example your own casual chats).
 

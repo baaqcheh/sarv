@@ -267,8 +267,9 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
     }
     // "ون" for "ان" and "وم" for "ام": بارون، خونه، کدوم، تموم.
     for (const [pattern, formal] of [
-      [/ون(?=[^ون]*$)/, "ان"],
-      [/وم(?=[^وم]*$)/, "ام"],
+      // Not at the start: there «و» is "and" (مرگ‌ومیر، گفت‌وگو).
+      [/(?<=.)ون(?=[^ون]*$)/u, "ان"],
+      [/(?<=.)وم(?=[^وم]*$)/u, "ام"],
     ] as const) {
       const candidate = word.replace(pattern, formal);
       if (candidate !== word && morph(candidate))
