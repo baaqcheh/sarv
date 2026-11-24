@@ -110,6 +110,11 @@ test("English words in Persian text, in either alphabet, are left as written", a
     await fixes("یادت نره شارژرمو بیاری. یه کتاب خوب معرفی کنین.", "casual"),
     [],
   );
+  // A casual plural suffix written apart needs a half-space, not a new word.
+  assert.deepEqual(await fixes("همیشه اول ویدئو هاش می‌گه.", "auto"), [
+    ["ویدئو هاش", "ویدئو‌هاش"],
+  ]);
+  assert.deepEqual(await fixes("همیشه اول ویدئوهاش می‌گه.", "auto"), []);
   assert.deepEqual(await fixes("لطفاً کتاب را بیاری.", "formal"), [
     ["بیاری", "بیاوری"],
   ]);

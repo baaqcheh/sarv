@@ -92,10 +92,11 @@ export function persianRuleIssues(
       "نیم‌فاصله",
       "grammar",
     );
-  // "کتاب ها", "بزرگ ترین": plural and superlative suffixes take a half-space.
+  // "کتاب ها", "بزرگ ترین", casual "ویدئو هاش": plural and superlative
+  // suffixes take a half-space.
   for (const match of prose.matchAll(
     new RegExp(
-      `(${PERSIAN}+) +(ها|های|هایی|هایم|هایت|هایش|هایمان|هایتان|هایشان|ترین)(?!${WORD})`,
+      `(${PERSIAN}+) +(ها|های|هایی|هایم|هایت|هایش|هایمان|هایتان|هایشان|ترین|هام|هات|هاش|هامون|هاتون|هاشون|هامو|هاتو|هاشو|هارو)(?!${WORD})`,
       "gu",
     ),
   )) {
