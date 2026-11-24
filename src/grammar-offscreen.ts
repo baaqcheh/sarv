@@ -108,6 +108,8 @@ function speech(message: object, transfer: Transferable[] = []) {
 
 /** At most two minutes per recording. */
 const MAX_SECONDS = 120;
+/** Audio kept after the cap until someone asks for it, then dropped. */
+const KEEP_MS = 60000;
 let recording:
   | {
       stream: MediaStream;
@@ -115,13 +117,23 @@ let recording:
       chunks: Float32Array[];
       samples: number;
       tabId?: number;
+      ended?: boolean;
+      discard?: ReturnType<typeof setTimeout>;
     }
   | undefined;
+/** Bumped by every start, stop and cancel: an older start drops its stream. */
+let startToken = 0;
+function release(current: NonNullable<typeof recording>) {
+  current.stream.getTracks().forEach((track) => track.stop());
+  void current.context.close().catch(() => {});
+}
 function stopRecording() {
   const current = recording;
   recording = undefined;
-  current?.stream.getTracks().forEach((track) => track.stop());
-  void current?.context.close();
+  if (current) {
+    clearTimeout(current.discard);
+    if (!current.ended) release(current);
+  }
   return current;
 }
 
@@ -139,6 +151,7 @@ async function microphone(): Promise<PermissionState> {
 
 async function startRecording(tabId?: number) {
   stopRecording();
+  const token = ++startToken;
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -157,38 +170,51 @@ async function startRecording(tabId?: number) {
           : "mic-denied",
     };
   }
+  // Stopped, cancelled or overtaken while the device was opening.
+  if (token !== startToken) {
+    stream.getTracks().forEach((track) => track.stop());
+    return { ok: false, error: "cancelled" };
+  }
+  stopRecording();
   // The browser resamples to the model's 16 kHz.
   const context = new AudioContext({ sampleRate: 16000 });
   const source = context.createMediaStreamSource(stream);
   const processor = context.createScriptProcessor(4096, 1, 1);
-  const current = {
+  const current: NonNullable<typeof recording> = {
     stream,
     context,
-    chunks: [] as Float32Array[],
+    chunks: [],
     samples: 0,
     tabId,
   };
   recording = current;
   let lastLevel = 0;
   processor.onaudioprocess = ({ inputBuffer }) => {
-    if (recording !== current) return;
+    if (recording !== current || current.ended) return;
     const data = inputBuffer.getChannelData(0);
-    if (current.samples < MAX_SECONDS * 16000) {
-      current.chunks.push(new Float32Array(data));
-      current.samples += data.length;
+    current.chunks.push(new Float32Array(data));
+    current.samples += data.length;
+    const full = current.samples >= MAX_SECONDS * 16000;
+    if (full) {
+      // The cap is kept here, not by the page: the microphone goes off even
+      // if the page that asked is gone. The audio waits briefly for a stop.
+      current.ended = true;
+      release(current);
+      current.discard = setTimeout(() => {
+        if (recording === current) recording = undefined;
+      }, KEEP_MS);
     }
     const now = performance.now();
-    if (now - lastLevel < 90) return;
+    if (now - lastLevel < 90 && !full) return;
     lastLevel = now;
     let sum = 0;
     for (const sample of data) sum += sample * sample;
     chrome.runtime
       .sendMessage({
         type: "SPEECH_LEVEL",
-        tabId,
         level: Math.min(1, Math.sqrt(sum / data.length) * 6),
         seconds: current.samples / 16000,
-        full: current.samples >= MAX_SECONDS * 16000,
+        full,
       })
       .catch(() => {});
   };
@@ -216,9 +242,11 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
       case "start":
         return startRecording(message.tabId);
       case "cancel":
+        startToken++;
         stopRecording();
         return { ok: true };
       case "stop": {
+        startToken++;
         const done = stopRecording();
         if (!done || done.samples < 16000 * 0.3)
           return { ok: false, error: "too-short" };

@@ -25,6 +25,31 @@
       >
     </header>
     <main class="popup-main">
+      <button id="dictate" class="dictate-button" type="button">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+        </svg>
+        <span class="dictate-copy"
+          ><strong data-i18n="popup.dictate">Speak instead of typing</strong
+          ><small
+            ><span id="dictate-help" data-i18n="popup.dictateHelp"
+              >Click in a text field first.</span
+            >
+            <kbd id="dictate-keys" dir="ltr">⌘⇧.</kbd></small
+          ></span
+        >
+      </button>
       <div class="section-heading">
         <h1 data-i18n="popup.heading">Settings</h1>
         <a href="options.html" target="_blank" data-i18n="popup.allSettings"

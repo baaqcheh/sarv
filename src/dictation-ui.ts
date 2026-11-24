@@ -6,7 +6,7 @@ export type DictationView =
   | { phase: "permission"; denied?: boolean }
   | { phase: "recording"; seconds: number }
   | { phase: "transcribing" }
-  | { phase: "error"; message: string };
+  | { phase: "error"; message: string; text?: string };
 
 export interface DictationCallbacks {
   download(): void;
@@ -14,6 +14,7 @@ export interface DictationCallbacks {
   stop(): void;
   cancel(): void;
   retry(): void;
+  copy(text: string): void;
 }
 
 /** Bars of the live level meter. */
@@ -32,7 +33,10 @@ const el = <K extends keyof HTMLElementTagNameMap>(
 const button = (label: string, className: string, onClick: () => void) => {
   const node = el("button", className, label);
   node.type = "button";
-  node.onclick = onClick;
+  // A page can click inside Vira's panel from script; only people count.
+  node.addEventListener("click", (event) => {
+    if (event.isTrusted) onClick();
+  });
   return node;
 };
 
@@ -127,9 +131,22 @@ export function dictationPane(
     );
     box.append(row, el("p", "dictation-note", t("dictation.private")));
   } else {
+    box.append(el("p", "dictation-error", view.message));
+    if (view.text) {
+      const text = view.text;
+      box.append(
+        el("p", "dictation-transcript", text),
+        button(t("dictation.copy"), "dictation-primary", () =>
+          callbacks.copy(text),
+        ),
+      );
+    }
     box.append(
-      el("p", "dictation-error", view.message),
-      button(t("dictation.retry"), "dictation-primary", callbacks.retry),
+      button(
+        t("dictation.retry"),
+        view.text ? "dictation-secondary" : "dictation-primary",
+        callbacks.retry,
+      ),
     );
   }
   return box;
@@ -157,7 +174,9 @@ export const dictationStyles = String.raw`
 .dictation-head{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.dictation-clock{margin-inline-start:auto;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;color:var(--fg);font-weight:600}.dictation-dot{width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 0 #e5484d88;animation:vira-pulse 1.4s var(--ease) infinite}
 @keyframes vira-pulse{70%{box-shadow:0 0 0 8px #e5484d00}100%{box-shadow:0 0 0 0 #e5484d00}}
 .dictation-meter{display:flex;align-items:center;justify-content:center;gap:3px;height:56px;padding:0 6px;border-radius:16px;background:linear-gradient(180deg,var(--tint),var(--subtle))}.dictation-bar{flex:1;max-width:6px;height:100%;border-radius:999px;background:linear-gradient(180deg,var(--saffron),var(--accent));transform:scaleY(calc(.08 + var(--level,0) * .92));transition:transform 110ms var(--ease)}
-.dictation-actions{display:flex;align-items:center;gap:14px}
+.dictation-actions{display:flex;align-items:center;gap:14px}.dictation-transcript{margin:0;padding:10px 12px;border-radius:12px;background:var(--subtle);font-size:14px;line-height:1.7;white-space:pre-wrap;unicode-bidi:plaintext;text-align:start;user-select:text}
+.field-mic{position:fixed;pointer-events:auto;display:inline-flex;align-items:center;gap:0;height:28px;min-width:28px;padding:0 6px;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));border-radius:999px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--accent);box-shadow:0 6px 16px -10px #12382c80;opacity:.82;transition:opacity var(--fast),gap var(--mid) var(--spring),box-shadow var(--mid) var(--ease),transform var(--mid) var(--spring),background-color var(--fast)}.field-mic.enter{animation:vira-open var(--mid) var(--spring) calc(0ms - var(--age,0ms)) both}.field-mic svg{flex:none}.field-mic-label{max-width:0;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:650;transition:max-width var(--mid) var(--ease)}.field-mic:hover,.field-mic:focus-visible{opacity:1;gap:5px;background:var(--tint);box-shadow:0 10px 22px -12px var(--accent)}.field-mic:not([aria-pressed=true]):hover .field-mic-label,.field-mic:not([aria-pressed=true]):focus-visible .field-mic-label{max-width:120px}.field-mic[aria-pressed=true]{opacity:1;gap:0;color:#fff;background:#e5484d;border-color:#e5484d;animation:vira-pulse-red 1.4s var(--ease) calc(0ms - var(--pulse-age,0ms)) infinite}.field-mic.active:not([aria-pressed=true]){opacity:1;background:var(--tint)}
+@keyframes vira-pulse-red{0%{box-shadow:0 0 0 0 #e5484d66}70%{box-shadow:0 0 0 8px #e5484d00}100%{box-shadow:0 0 0 0 #e5484d00}}
 .icon.mic-control[aria-pressed=true]{color:#e5484d;background:color-mix(in srgb,#e5484d 12%,transparent)}
-@media(prefers-reduced-motion:reduce){.dictation-dot{animation:none}.dictation-bar{transition:none}}
+@media(prefers-reduced-motion:reduce){.field-mic,.field-mic[aria-pressed=true]{animation:none}.dictation-dot{animation:none}.dictation-bar{transition:none}}
 `;

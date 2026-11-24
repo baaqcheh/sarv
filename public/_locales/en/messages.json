@@ -16,5 +16,8 @@
   },
   "commandRewrite": {
     "message": "Rewrite selected text with Vira"
+  },
+  "commandDictate": {
+    "message": "Speak Persian and Vira writes it"
   }
 }

@@ -148,7 +148,6 @@ function windows(audio: Float32Array): Float32Array[] {
   return out;
 }
 
-
 async function transcribe(audio: Float32Array) {
   const model = await getSession();
   const { filters, tokens, blank } = await loadSidecars();

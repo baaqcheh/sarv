@@ -92,3 +92,45 @@ document.querySelector<HTMLAnchorElement>("#writing-room")!.href =
 void initialize();
 
 void initializePageTheme();
+
+// Dictation in the page's text field: the popup closes so the page shows it.
+const dictate = document.querySelector<HTMLButtonElement>("#dictate")!;
+const dictateHelp = document.querySelector<HTMLElement>("#dictate-help")!;
+const dictateKeys = document.querySelector<HTMLElement>("#dictate-keys")!;
+// The shortcut as the user has it, which they may have changed or removed.
+chrome.commands
+  .getAll()
+  .then((commands) => {
+    const key = commands.find((c) => c.name === "dictate")?.shortcut;
+    if (key) dictateKeys.textContent = key;
+    else dictateKeys.hidden = true;
+  })
+  .catch(() => {});
+let reloadTab: number | undefined;
+dictate.addEventListener("click", async () => {
+  if (reloadTab !== undefined) {
+    await chrome.tabs.reload(reloadTab);
+    window.close();
+    return;
+  }
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const result = tab?.id
+    ? await chrome.runtime
+        .sendMessage({ type: "DICTATE_IN_TAB", tabId: tab.id })
+        .catch(() => null)
+    : null;
+  if (result?.ok) {
+    window.close();
+    return;
+  }
+  dictateKeys.hidden = true;
+  if (result?.error === "unavailable")
+    dictateHelp.textContent = t("popup.dictateUnavailable");
+  else if (result?.error === "reload" && tab?.id) {
+    // Pages open from before Vira was installed or updated have no Vira yet.
+    reloadTab = tab.id;
+    dictateHelp.textContent = t("popup.dictateReload");
+  } else dictateHelp.textContent = t("popup.dictateNoField");
+  dictate.classList.add("shake");
+  setTimeout(() => dictate.classList.remove("shake"), 500);
+});

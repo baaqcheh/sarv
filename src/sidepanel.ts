@@ -319,3 +319,28 @@ chrome.storage.onChanged.addListener(async (changes) => {
 void load();
 
 void initializePageTheme({ toggle: false });
+
+let reloadTab: number | undefined;
+document.querySelector("#dictate")?.addEventListener("click", async () => {
+  if (currentTab === undefined) return;
+  if (reloadTab === currentTab) {
+    reloadTab = undefined;
+    feedback = "";
+    await chrome.tabs.reload(currentTab);
+    return;
+  }
+  const result = await chrome.runtime
+    .sendMessage({ type: "DICTATE_IN_TAB", tabId: currentTab })
+    .catch(() => null);
+  if (!result?.ok) {
+    if (result?.error === "reload") reloadTab = currentTab;
+    feedback = t(
+      result?.error === "reload"
+        ? "popup.dictateReload"
+        : result?.error === "unavailable"
+          ? "popup.dictateUnavailable"
+          : "popup.dictateNoField",
+    );
+    render();
+  }
+});

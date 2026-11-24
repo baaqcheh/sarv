@@ -128,3 +128,22 @@ export function selectedOffsets(
     ? null
     : { offset: start, length: end - start };
 }
+/**
+ * The text offset of a caret, including carets on empty lines and between
+ * line breaks, where the caret sits on an element rather than in text.
+ * Walks the mapped text in document order and stops at the first piece that
+ * starts at or after the caret.
+ */
+export function caretOffset(root: HTMLElement, node: Node, offset: number) {
+  const { text, segments } = mapped(root);
+  if (!root.contains(node)) return text.length;
+  const caret = document.createRange();
+  caret.setStart(node, offset);
+  for (const s of segments) {
+    if (!s.lineBreak && s.node === node)
+      return s.start + Math.min(offset, s.end - s.start);
+    const [at, index] = s.lineBreak ? [s.parent!, s.index!] : [s.node, 0];
+    if (caret.comparePoint(at, index) >= 0) return s.start;
+  }
+  return text.length;
+}

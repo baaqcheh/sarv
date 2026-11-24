@@ -17,6 +17,14 @@ export const pages = defineMessages(
     // Popup
     "popup.heading": "Settings",
     "popup.allSettings": "All settings",
+    "popup.dictate": "Speak instead of typing",
+    "popup.dictateHelp": "Click in a text field, then press here or",
+    "popup.dictateNoField":
+      "First click in a text field on the page, then try again.",
+    "popup.dictateUnavailable":
+      "Vira does not run on this page (Chrome's own pages, the Web Store or a PDF). Open a website instead.",
+    "popup.dictateReload":
+      "This page was open before Vira was installed or updated. Press here to reload it, then click in a text field.",
     "popup.checking": "Checking",
     "popup.checkHelp": "Suggestions as you type",
     "popup.allowSite": "Allow on this website",
@@ -253,6 +261,15 @@ export const pages = defineMessages(
     // Popup
     "popup.heading": "تنظیمات",
     "popup.allSettings": "همهٔ تنظیمات",
+    "popup.dictate": "به جای نوشتن، بگویید",
+    "popup.dictateHelp":
+      "در یک کادر متن کلیک کنید، سپس اینجا یا این کلیدها را بزنید:",
+    "popup.dictateNoField":
+      "اول در یک کادر متن در صفحه کلیک کنید و دوباره امتحان کنید.",
+    "popup.dictateUnavailable":
+      "ویرا در این صفحه کار نمی‌کند (صفحه‌های خود کروم، فروشگاه وب یا فایل پی‌دی‌اف). یک وب‌سایت را باز کنید.",
+    "popup.dictateReload":
+      "این صفحه پیش از نصب یا به‌روزرسانی ویرا باز شده است. اینجا را بزنید تا دوباره بارگذاری شود، سپس در یک کادر متن کلیک کنید.",
     "popup.checking": "بررسی",
     "popup.checkHelp": "پیشنهاد هم‌زمان با نوشتن",
     "popup.allowSite": "فعال در این وب‌سایت",

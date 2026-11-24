@@ -17,6 +17,7 @@ export const assistant = defineMessages(
     "assistant.close": "Close assistant",
     "dictation.title": "Dictation",
     "dictation.start": "Dictate",
+    "dictation.short": "Speak",
     "dictation.stop": "Finish and write",
     "dictation.cancel": "Cancel",
     "dictation.retry": "Try again",
@@ -42,6 +43,10 @@ export const assistant = defineMessages(
     "dictation.badDownload":
       "The downloaded model did not match its fingerprint and was not used. Try again.",
     "dictation.failed": "Dictation could not run. Try again.",
+    "dictation.keep":
+      "The field could not take your words, so here they are to copy.",
+    "dictation.copy": "Copy the text",
+    "dictation.taken": "Dictation started somewhere else, so it stopped here.",
     "assistant.tools": "Writing tools",
     "assistant.tab.suggestions": "Suggestions",
     "assistant.tab.rewrite": "Rewrite",
@@ -174,6 +179,7 @@ export const assistant = defineMessages(
     "shortcut.translate": "Translate",
     "shortcut.rewrite": "Rewrite",
     "shortcut.assistant": "Open assistant",
+    "shortcut.dictate": "Dictate",
     "shortcut.navigate": "Next / previous correction",
     "shortcut.accept": "Accept correction",
     "shortcut.dismiss": "Dismiss correction",
@@ -247,6 +253,7 @@ export const assistant = defineMessages(
     "assistant.close": "بستن دستیار",
     "dictation.title": "گفتار به نوشتار",
     "dictation.start": "گفتار به نوشتار",
+    "dictation.short": "بگویید",
     "dictation.stop": "پایان و نوشتن",
     "dictation.cancel": "لغو",
     "dictation.retry": "دوباره امتحان کنید",
@@ -272,6 +279,10 @@ export const assistant = defineMessages(
     "dictation.badDownload":
       "مدل بارگیری‌شده با اثر انگشتش جور نبود و استفاده نشد. دوباره امتحان کنید.",
     "dictation.failed": "تبدیل گفتار انجام نشد. دوباره امتحان کنید.",
+    "dictation.keep":
+      "کادر متن گفته‌هایتان را نپذیرفت؛ متن اینجاست تا کپی کنید.",
+    "dictation.copy": "کپی متن",
+    "dictation.taken": "گفتار به نوشتار جای دیگری شروع شد و اینجا متوقف شد.",
     "assistant.tools": "ابزارهای نوشتن",
     "assistant.tab.suggestions": "پیشنهادها",
     "assistant.tab.rewrite": "بازنویسی",
@@ -398,6 +409,7 @@ export const assistant = defineMessages(
     "shortcut.translate": "ترجمه",
     "shortcut.rewrite": "بازنویسی",
     "shortcut.assistant": "باز کردن دستیار",
+    "shortcut.dictate": "گفتار به نوشتار",
     "shortcut.navigate": "اصلاح بعدی / قبلی",
     "shortcut.accept": "پذیرفتن اصلاح",
     "shortcut.dismiss": "نادیده گرفتن اصلاح",

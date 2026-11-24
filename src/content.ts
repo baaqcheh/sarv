@@ -23,7 +23,12 @@ import {
   type DictationView,
 } from "./dictation-ui";
 import { shortcutLabels, shortcutAction } from "./shortcuts";
-import { editorText, editorRange, selectedOffsets } from "./editor-text";
+import {
+  caretOffset,
+  editorText,
+  editorRange,
+  selectedOffsets,
+} from "./editor-text";
 import {
   rewritePane,
   translationPane,
@@ -202,6 +207,8 @@ const onScreen = {
   cardIndex: 0,
   mode: "",
   pill: { tab: -1, from: -1, at: 0 },
+  micEditor: null as Editor | null,
+  micAt: 0,
   cardFrom: "",
   modeAt: 0,
   /** When each underline first appeared. */
@@ -340,7 +347,9 @@ function sendState() {
 }
 function deactivate() {
   checkRevision++;
-  cancelDictation(false);
+  // Words already spoken are kept: a transcription in progress finishes and
+  // goes into its field, or is shown to copy if that field is gone.
+  if (dictation?.phase !== "transcribing") cancelDictation(false);
   cancelRewrite(false);
   selection = null;
   selectionActions.replaceChildren();
@@ -359,6 +368,9 @@ function activate(editor: Editor) {
     schedule();
     return;
   }
+  // Tell the background which frame the writer is in, for dictation started
+  // from the toolbar or shortcut.
+  notify({ type: "FRAME_ACTIVE" });
   let next = sessions.get(editor);
   if (!next) {
     next = {
@@ -540,7 +552,7 @@ async function run() {
 function button(
   label: string,
   cls: string,
-  action: () => void,
+  action: (event: MouseEvent) => void,
   title?: string,
 ) {
   const b = el("button", cls, label);
@@ -549,8 +561,8 @@ function button(
     b.title = title;
     b.setAttribute("aria-label", title);
   }
-  b.addEventListener("click", () => {
-    if (context.available()) action();
+  b.addEventListener("click", (event) => {
+    if (context.available()) action(event);
   });
   return b;
 }
@@ -618,6 +630,45 @@ function renderSurface() {
   if (!session || !enabled()) {
     selectionActions.replaceChildren();
     clearWordHover();
+    // Dictated words whose field went away stay on screen to copy.
+    if (dictation?.phase === "error" && dictation.text) {
+      ensureHost();
+      const panel = el("section", "panel standalone");
+      panel.setAttribute("aria-label", t("dictation.title"));
+      const head = el("div", "head");
+      head.append(
+        el("span", "title", t("dictation.title")),
+        button(
+          "×",
+          "icon",
+          () => {
+            dictation = null;
+            render();
+          },
+          t("assistant.close"),
+        ),
+      );
+      panel.append(
+        head,
+        dictationPane(
+          dictation,
+          {
+            download() {},
+            grant() {},
+            stop() {},
+            cancel() {},
+            retry() {
+              dictation = null;
+              render();
+            },
+            copy: (text) =>
+              void navigator.clipboard.writeText(text).catch(() => {}),
+          },
+          levels,
+        ),
+      );
+      ui.append(panel);
+    }
     return;
   }
   ensureHost();
@@ -653,7 +704,8 @@ function renderSurface() {
   const mic = button(
     "",
     "icon mic-control",
-    () => {
+    (event?: Event) => {
+      if (event && !event.isTrusted) return;
       if (dictation?.phase === "recording") void stopDictation();
       else void startDictation();
     },
@@ -719,7 +771,12 @@ function renderSurface() {
           grant: () => notify({ type: "OPEN_VOICE_SETUP" }),
           stop: () => void stopDictation(),
           cancel: () => cancelDictation(),
-          retry: () => void startDictation(),
+          retry: () => {
+            cancelDictation(false);
+            void startDictation();
+          },
+          copy: (text) =>
+            void navigator.clipboard.writeText(text).catch(() => {}),
         },
         levels,
       ),
@@ -917,6 +974,100 @@ function renderSurface() {
   ui.append(panel);
 }
 // ---------- Dictation ----------
+/**
+ * One dictation at a time, aimed at the field where it began. `generation`
+ * makes a start that was overtaken (cancel, a second click, another field)
+ * drop its result, and the port tells the background when this page or
+ * frame goes away so the microphone is released.
+ */
+interface DictationRun {
+  generation: number;
+  target: Editor;
+  at: number;
+  port?: chrome.runtime.Port;
+  /** Where the words go, as the field read when dictation began. */
+  anchor: { text: string; offset: number; length: number } | null;
+}
+let dictationRun: DictationRun | null = null;
+let dictationGeneration = 0;
+const measure = document.createElement("canvas").getContext("2d");
+/** Width of the text in a one-line field, in pixels. */
+function textWidth(editor: Editor) {
+  const style = getComputedStyle(editor);
+  const padding =
+    parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) || 0;
+  if (!(editor instanceof HTMLInputElement) || !measure)
+    return editor.scrollWidth - padding;
+  measure.font = style.font;
+  return measure.measureText(editor.value).width;
+}
+/**
+ * A small microphone inside the field, so dictation is one click away
+ * without knowing a shortcut. Shown while the writer is in the field (or
+ * dictating), at the end of the lines, clear of the corner resize handle. It
+ * stays out of the way: never outside the field, where sites put their own
+ * buttons, and hidden when text or the site's own controls reach its spot.
+ */
+function fieldMic(editor: Editor, rect: DOMRect) {
+  const busy = !!dictationRun && dictationRun.target === editor;
+  const focused =
+    document.activeElement === editor ||
+    editor.contains(document.activeElement) ||
+    (document.activeElement === host && !!session && session.editor === editor);
+  if (!busy && !focused) return null;
+  const rtl = rightToLeft(editor);
+  const small = rect.height < 56;
+  const size = 28;
+  const top = small
+    ? rect.top + (rect.height - size) / 2
+    : rect.bottom - size - 8;
+  // Lines end on the left in RTL and on the right in LTR; keep clear of the
+  // resize handle and scrollbar in that corner.
+  const inset = small ? 6 : 22;
+  const left = rtl ? rect.left + inset : rect.right - inset - size;
+  if (rect.width < 120 || top < 0 || top + size > innerHeight) return null;
+  // One-line fields: hide when the text runs under the microphone.
+  if (small && !busy && textWidth(editor) > rect.width - size - 24) return null;
+  // Something of the site's own (a clear or send button) sits there.
+  const there = document.elementFromPoint(left + size / 2, top + size / 2);
+  if (!busy && there && there !== editor && !editor.contains(there))
+    return null;
+  const recording = dictation?.phase === "recording" && busy;
+  const mic = el("button", "field-mic");
+  mic.type = "button";
+  mic.title = mic.ariaLabel = recording
+    ? t("dictation.stop")
+    : t("dictation.start");
+  mic.innerHTML = `${MIC_ICON}<span class="field-mic-label"></span>`;
+  mic.querySelector(".field-mic-label")!.textContent = recording
+    ? t("dictation.stop")
+    : t("dictation.short");
+  mic.setAttribute("aria-pressed", String(recording));
+  // Keep the caret and focus in the field, and act only on a real click.
+  mic.addEventListener("mousedown", (event) => event.preventDefault());
+  mic.addEventListener("click", (event) => {
+    if (!event.isTrusted) return;
+    if (dictation?.phase === "recording") void stopDictation();
+    else void startDictation();
+  });
+  mic.style.top = `${top}px`;
+  // Anchored at the line end so its label opens toward the field's inside.
+  if (rtl) mic.style.left = `${left}px`;
+  else mic.style.right = `${innerWidth - left - size}px`;
+  if (panelOpen && panelMode === "voice") mic.classList.add("active");
+  // Rebuilt on every scroll and check: resume the entrance, never replay it.
+  if (onScreen.micEditor !== editor) {
+    onScreen.micEditor = editor;
+    onScreen.micAt = performance.now();
+  }
+  play(mic, "enter", onScreen.micAt);
+  if (recording && dictationRun)
+    mic.style.setProperty(
+      "--pulse-age",
+      `${Math.round(performance.now() - dictationRun.at)}ms`,
+    );
+  return mic;
+}
 async function speech(type: string): Promise<any> {
   return (
     (await context.call(() => chrome.runtime.sendMessage({ type }))) ?? {
@@ -941,32 +1092,72 @@ function speechError(code: string) {
         ? "dictation.noMicrophone"
         : code === "hash" || code === "size"
           ? "dictation.badDownload"
-          : "dictation.failed",
+          : code === "taken"
+            ? "dictation.taken"
+            : "dictation.failed",
   );
 }
+function endRun() {
+  dictationRun?.port?.disconnect();
+  dictationRun = null;
+}
 async function startDictation() {
-  if (!session) return;
+  if (!session || dictationRun) return;
   rememberSelection(false);
+  const generation = ++dictationGeneration;
+  const target = session.editor;
+  const text = read(target);
+  const run: DictationRun = {
+    generation,
+    target,
+    at: performance.now(),
+    anchor:
+      selection?.editor === target && selection.text === text
+        ? { text, offset: selection.offset, length: selection.length }
+        : caret?.editor === target && caret.text === text
+          ? { text, offset: caret.offset, length: 0 }
+          : null,
+  };
+  dictationRun = run;
+  const current = () =>
+    dictationRun === run && generation === dictationGeneration;
   const status = await speech("SPEECH_STATUS");
-  if (!status.ok)
-    return showDictation({
-      phase: "error",
-      message: speechError(status.error),
-    });
-  if (!status.ready) return showDictation({ phase: "setup" });
-  if (status.microphone !== "granted")
+  if (!current()) return;
+  if (!status.ok || !status.ready || status.microphone !== "granted") {
+    endRun();
+    if (!status.ok)
+      return showDictation({
+        phase: "error",
+        message: speechError(status.error),
+      });
+    if (!status.ready) return showDictation({ phase: "setup" });
     return showDictation({
       phase: "permission",
       denied: status.microphone === "denied",
     });
+  }
   levels = [];
+  // Held open while dictating: if this page or frame goes away, the
+  // background sees the port close and turns the microphone off.
+  try {
+    if (context.available())
+      run.port = chrome.runtime.connect({ name: "dictation" });
+  } catch {
+    // The extension was reloaded: the start below fails and says so.
+  }
   const started = await speech("SPEECH_START");
-  if (!started.ok)
+  // Overtaken: cancelDictation already told the recorder, and a second
+  // cancel here could stop the next recording.
+  if (!current()) return;
+  if (!started.ok) {
+    endRun();
     return showDictation(
       started.error === "mic-denied"
         ? { phase: "permission", denied: true }
         : { phase: "error", message: speechError(started.error) },
     );
+  }
+  run.at = performance.now();
   showDictation({ phase: "recording", seconds: 0 });
 }
 async function downloadSpeechModel() {
@@ -977,41 +1168,59 @@ async function downloadSpeechModel() {
   void startDictation();
 }
 async function stopDictation() {
-  if (dictation?.phase !== "recording") return;
+  const run = dictationRun;
+  if (!run || dictation?.phase !== "recording") return;
   showDictation({ phase: "transcribing" });
   const result = await speech("SPEECH_STOP");
-  if ((dictation as DictationView | null)?.phase !== "transcribing") return;
+  if (dictationRun !== run || run.generation !== dictationGeneration) return;
+  endRun();
   if (!result.ok || !result.text)
     return showDictation({
       phase: "error",
       message: speechError(result.ok ? "too-short" : result.error),
     });
-  dictation = null;
-  panelMode = "suggestions";
-  await insertDictation(result.text);
+  await insertDictation(result.text, run.target, run.anchor);
 }
+/** Stops listening and forgets the recording, wherever it is. */
 function cancelDictation(show = true) {
-  if (!dictation) return;
-  const wasRecording = dictation.phase === "recording";
+  const run = dictationRun;
+  const had = !!dictation || !!run;
+  dictationGeneration++;
+  endRun();
+  if (run) void speech("SPEECH_CANCEL");
   dictation = null;
-  if (wasRecording) void speech("SPEECH_CANCEL");
   if (panelMode === "voice") panelMode = "suggestions";
-  if (show) {
+  if (had && show) {
     render();
     position();
   }
 }
-/** Puts the words where the caret was, replacing a selection, undoably. */
-async function insertDictation(text: string) {
-  if (!session) return;
-  const editor = session.editor;
-  const current = read(editor);
+/**
+ * Puts the words where the caret was in the field dictation began in,
+ * replacing a selection, undoably. If the field cannot take them, the
+ * words stay on screen to copy: speech is never thrown away.
+ */
+async function insertDictation(
+  text: string,
+  target: Editor,
+  anchor: DictationRun["anchor"] = null,
+) {
+  const keep = () =>
+    showDictation({ phase: "error", message: t("dictation.keep"), text });
+  if (!target.isConnected || !context.available()) return keep();
+  if (session?.editor !== target) activate(target);
+  if (!session || session.editor !== target) return keep();
+  const current = read(target);
+  // Typing after the last check: take the field as it is now.
+  if (session.text !== current && !composing) session.text = current;
   const chosen =
-    selection?.editor === editor && selection.text === current
-      ? { offset: selection.offset, length: selection.length }
-      : caret?.editor === editor && caret.text === current
-        ? { offset: caret.offset, length: 0 }
-        : { offset: current.length, length: 0 };
+    anchor && anchor.text === current
+      ? anchor
+      : selection?.editor === target && selection.text === current
+        ? { offset: selection.offset, length: selection.length }
+        : caret?.editor === target && caret.text === current
+          ? { offset: caret.offset, length: 0 }
+          : { offset: current.length, length: 0 };
   const before = current.slice(0, chosen.offset);
   const after = current.slice(chosen.offset + chosen.length);
   const insert =
@@ -1033,10 +1242,13 @@ async function insertDictation(text: string) {
     },
     insert,
   );
-  status = ok ? "dictation.inserted" : "assistant.status.couldNotApply";
+  if (!ok) return keep();
+  dictation = null;
+  panelMode = "suggestions";
+  status = "dictation.inserted";
   render();
   position();
-  editor.focus({ preventScroll: true });
+  target.focus({ preventScroll: true });
 }
 function closePanel() {
   cancelDictation(false);
@@ -1307,11 +1519,19 @@ async function replace(editor: Editor, issue: Issue, replacement: string) {
       if (!document.execCommand("insertText", false, replacement)) return false;
     }
   }
-  return (
-    read(editor) ===
+  const expected =
     before.slice(0, issue.offset) +
-      replacement +
-      before.slice(issue.offset + issue.length)
+    replacement +
+    before.slice(issue.offset + issue.length);
+  const now = read(editor);
+  if (now === expected) return true;
+  // Rich editors drop the page's invisible indentation and lay out new lines
+  // as their own paragraphs: what the reader sees is what counts there.
+  const visible = (text: string) => text.replace(/\s+/g, " ").trim();
+  return (
+    !(editor instanceof HTMLTextAreaElement) &&
+    !(editor instanceof HTMLInputElement) &&
+    visible(now) === visible(expected)
   );
 }
 async function apply(issue: Issue, replacement: string) {
@@ -1436,6 +1656,8 @@ function position() {
     clearWordHover();
     return;
   }
+  const mic = fieldMic(editor, rect);
+  if (mic) marks.append(mic);
   if (
     editor instanceof HTMLTextAreaElement ||
     editor instanceof HTMLInputElement
@@ -1710,16 +1932,12 @@ function rememberSelection(updateToolbar = true) {
       ? selectedOffsets(editor, sel.getRangeAt(0))
       : null;
     // Where the caret is, for dictation: the text from the start up to it.
-    if (sel?.rangeCount && sel.focusNode && editor.contains(sel.focusNode)) {
-      const before = document.createRange();
-      before.setStart(editor, 0);
-      before.setEnd(sel.focusNode, sel.focusOffset);
+    if (sel?.rangeCount && sel.focusNode && editor.contains(sel.focusNode))
       caret = {
         editor,
         text: read(editor),
-        offset: selectedOffsets(editor, before)?.length ?? 0,
+        offset: caretOffset(editor, sel.focusNode, sel.focusOffset),
       };
-    }
     selection = offsets ? { editor, text: read(editor), ...offsets } : null;
   }
   if (
@@ -2026,6 +2244,17 @@ async function start() {
         selection = null;
         positionSelectionActions();
       }
+      // Field microphone shows only while a field has focus.
+      if (session && !field) requestAnimationFrame(() => position());
+    },
+    true,
+  );
+  listen(
+    document,
+    "focusout",
+    () => {
+      // After focus has moved: hide the field microphone when it leaves.
+      if (session) setTimeout(() => context.available() && position());
     },
     true,
   );
@@ -2126,8 +2355,10 @@ async function start() {
       const editingPrompt =
         ownControl && shadow.activeElement?.closest(".prompt-manager");
       const field = fieldFrom(event.target);
+      // Only the writer's own keys: a page cannot press Vira's shortcuts
+      // with synthetic events (to start the microphone, for one).
       const action =
-        !editingPrompt && !composing && (field || ownControl)
+        event.isTrusted && !editingPrompt && !composing && (field || ownControl)
           ? shortcutAction(event)
           : null;
       if (action && session && enabled() && isField(session.editor)) {
@@ -2146,6 +2377,10 @@ async function start() {
           render();
           position();
           shadow.querySelector<HTMLElement>(".rewrite-choice")?.focus();
+        }
+        if (action === "dictate") {
+          if (dictation?.phase === "recording") void stopDictation();
+          else void startDictation();
         }
         if (action === "assistant") {
           panelOpen = !panelOpen;
@@ -2206,6 +2441,7 @@ async function start() {
         clearWordHover();
       }
       if (event.key === "Escape" && panelOpen) {
+        cancelDictation(false);
         panelOpen = false;
         render();
         position();
@@ -2250,6 +2486,13 @@ async function start() {
   });
   chrome.runtime.onMessage.addListener((m, _sender, respond) => {
     if (!context.available()) return;
+    if (m.type === "SPEECH_ENDED") {
+      if (dictationRun) {
+        cancelDictation(false);
+        showDictation({ phase: "error", message: speechError("taken") });
+      }
+      return;
+    }
     if (m.type === "SPEECH_LEVEL" && dictation?.phase === "recording") {
       levels = [...levels.slice(1 - LEVEL_BARS), m.level];
       dictation.seconds = m.seconds;
@@ -2297,6 +2540,14 @@ async function start() {
         }
       }
       respond({ ok: !!session });
+      return;
+    }
+    if (m.type === "START_DICTATION") {
+      if (session && enabled() && isField(session.editor)) {
+        if (dictation?.phase === "recording") void stopDictation();
+        else void startDictation();
+        respond({ ok: true });
+      } else respond({ ok: false });
       return;
     }
     if (m.type === "TOGGLE_PANEL") {

@@ -263,7 +263,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     typeof message.type === "string" &&
     message.type.startsWith("SPEECH_")
   ) {
-    return speechMessage(message, tabId, respond);
+    return speechMessage(message, sender, respond);
+  } else if (message.type === "FRAME_ACTIVE") {
+    if (tabId !== undefined) void rememberFrame(tabId, sender.frameId ?? 0);
+    return false;
+  } else if (message.type === "DICTATE_IN_TAB") {
+    if (typeof message.tabId !== "number" || sender.tab) return false;
+    void dictateInTab(message.tabId).then(respond);
+    return true;
   } else if (message.type === "OPEN_VOICE_SETUP") {
     chrome.tabs
       .create({ url: chrome.runtime.getURL("options.html#voice") })
@@ -276,27 +283,51 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 });
 
 // ---------- Speech to text ----------
-/** The tab dictating now, and the one that asked for the model download. */
-let speechTab: number | undefined;
-let downloadTab: number | undefined;
+/**
+ * The one place recording now, by tab and frame. Only it may stop or cancel,
+ * only it hears the levels, and a new start elsewhere tells it it has ended.
+ */
+let owner: { tabId?: number; frameId: number } | undefined;
+let downloadTab: { tabId: number; frameId: number } | undefined;
+const sameOwner = (tabId: number | undefined, frameId: number) =>
+  !!owner && owner.tabId === tabId && owner.frameId === frameId;
+function offscreen(op: string, extra: object = {}) {
+  return ensureOffscreen().then(() =>
+    chrome.runtime.sendMessage({ target: "speech-offscreen", op, ...extra }),
+  );
+}
+function tellOwner(message: object) {
+  if (owner?.tabId !== undefined)
+    chrome.tabs
+      .sendMessage(owner.tabId, message, { frameId: owner.frameId })
+      .catch(() => {});
+}
+function releaseSpeech() {
+  owner = undefined;
+  void offscreen("cancel").catch(() => {});
+}
 function speechMessage(
   message: { type: string; [key: string]: unknown },
-  tabId: number | undefined,
+  sender: chrome.runtime.MessageSender,
   respond: (result: unknown) => void,
 ) {
-  const offscreen = (op: string, extra: object = {}) =>
-    ensureOffscreen().then(() =>
-      chrome.runtime.sendMessage({ target: "speech-offscreen", op, ...extra }),
-    );
-  // Levels and download progress come from the hidden page: pass them on.
+  const tabId = sender.tab?.id;
+  const frameId = sender.frameId ?? 0;
+  // Levels and download progress come from the hidden page: pass them on,
+  // to the recording frame only.
   if (message.type === "SPEECH_LEVEL") {
-    if (typeof message.tabId === "number")
-      chrome.tabs.sendMessage(message.tabId, message).catch(() => {});
+    if (sender.tab) return false;
+    tellOwner(message);
     return false;
   }
   if (message.type === "SPEECH_PROGRESS") {
-    if (downloadTab !== undefined)
-      chrome.tabs.sendMessage(downloadTab, message).catch(() => {});
+    if (sender.tab) return false;
+    if (downloadTab)
+      chrome.tabs
+        .sendMessage(downloadTab.tabId, message, {
+          frameId: downloadTab.frameId,
+        })
+        .catch(() => {});
     return false;
   }
   const op = {
@@ -308,40 +339,110 @@ function speechMessage(
     SPEECH_CANCEL: "cancel",
   }[message.type];
   if (!op) return false;
-  if (op === "download") downloadTab = tabId;
-  if (op === "start") speechTab = tabId;
-  if (op === "stop" || op === "cancel") speechTab = undefined;
+  if (op === "download")
+    downloadTab = tabId === undefined ? undefined : { tabId, frameId };
+  if (op === "start") {
+    if (owner && !sameOwner(tabId, frameId))
+      tellOwner({ type: "SPEECH_ENDED" });
+    owner = { tabId, frameId };
+  }
+  if (op === "stop" || op === "cancel") {
+    // Another tab or frame cannot end, or take, this recording.
+    if (!sameOwner(tabId, frameId)) {
+      respond({ ok: false, error: "not-owner" });
+      return false;
+    }
+    owner = undefined;
+  }
   offscreen(op, { tabId })
     .then(respond)
     .catch(() => respond({ ok: false, error: "runtime" }));
   return true;
 }
-// A closed or reloaded tab never leaves the microphone on.
+// The page or frame that is dictating holds a port open; when it goes away
+// (closed, reloaded, navigated, removed) the microphone is turned off.
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "dictation") return;
+  const tabId = port.sender?.tab?.id;
+  const frameId = port.sender?.frameId ?? 0;
+  port.onDisconnect.addListener(() => {
+    if (sameOwner(tabId, frameId)) releaseSpeech();
+  });
+});
 function cancelSpeechFor(id: number) {
-  if (speechTab !== id) return;
-  speechTab = undefined;
-  void ensureOffscreen()
-    .then(() =>
-      chrome.runtime.sendMessage({ target: "speech-offscreen", op: "cancel" }),
-    )
-    .catch(() => {});
+  if (owner?.tabId === id) releaseSpeech();
 }
 chrome.tabs.onRemoved.addListener(cancelSpeechFor);
 chrome.tabs.onUpdated.addListener((id, info) => {
   if (info.status === "loading") cancelSpeechFor(id);
 });
+/**
+ * Dictation from the toolbar window, side panel or shortcut goes to the
+ * frame the writer was last typing in, not to every frame of the tab.
+ */
+async function dictateInTab(tabId: number) {
+  // Chrome's own pages, the Web Store and the PDF viewer never run Vira.
+  // Chrome shows the address only with access to the tab: judge when known.
+  const tab = await chrome.tabs.get(tabId).catch(() => undefined);
+  const url = tab?.url || tab?.pendingUrl;
+  if (url && !/^(?:https?|file):/.test(url))
+    return { ok: false, error: "unavailable" };
+  // The frame last typed in: kept in session storage, which outlives this
+  // worker's pauses, unlike the snapshots in memory.
+  const activeFrames = await savedFrames();
+  const frames = [
+    ...new Set([snapshots.get(tabId)?.frameId ?? activeFrames[tabId] ?? 0, 0]),
+  ];
+  let reached = false;
+  for (const frameId of frames) {
+    try {
+      const result = await chrome.tabs.sendMessage(
+        tabId,
+        { type: "START_DICTATION" },
+        { frameId },
+      );
+      reached = true;
+      if (result?.ok) return { ok: true };
+    } catch {
+      // That frame is gone or has no Vira: try the page itself.
+    }
+  }
+  // No Vira in the page: it was open before Vira was installed or updated.
+  return { ok: false, error: reached ? "no-field" : "reload" };
+}
+async function savedFrames(): Promise<Record<string, number>> {
+  const stored = await chrome.storage.session
+    .get("activeFrames")
+    .catch(() => ({}));
+  return ((stored as { activeFrames?: Record<string, number> }).activeFrames ??
+    {}) as Record<string, number>;
+}
+async function rememberFrame(tabId: number, frameId: number) {
+  const activeFrames = await savedFrames();
+  await chrome.storage.session
+    .set({ activeFrames: { ...activeFrames, [tabId]: frameId } })
+    .catch(() => {});
+}
+
 chrome.tabs.onRemoved.addListener((id) => snapshots.delete(id));
 chrome.tabs.onUpdated.addListener((id, info) => {
   if (info.status === "loading") snapshots.delete(id);
 });
 chrome.commands.onCommand.addListener(async (command) => {
   if (
-    !["open-assistant", "translate-selection", "rewrite-selection"].includes(
-      command,
-    )
+    ![
+      "open-assistant",
+      "translate-selection",
+      "rewrite-selection",
+      "dictate",
+    ].includes(command)
   )
     return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id && command === "dictate") {
+    await dictateInTab(tab.id);
+    return;
+  }
   if (tab?.id)
     await chrome.tabs
       .sendMessage(

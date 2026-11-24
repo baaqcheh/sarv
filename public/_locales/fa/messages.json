@@ -16,5 +16,8 @@
   },
   "commandRewrite": {
     "message": "بازنویسی متن انتخاب‌شده با ویرا"
+  },
+  "commandDictate": {
+    "message": "گفتار به نوشتار با ویرا"
   }
 }

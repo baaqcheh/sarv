@@ -66,6 +66,13 @@
         "mac": "Command+Shift+K"
       },
       "description": "__MSG_commandRewrite__"
+    },
+    "dictate": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Period",
+        "mac": "Command+Shift+Period"
+      },
+      "description": "__MSG_commandDictate__"
     }
   },
   "content_security_policy": {

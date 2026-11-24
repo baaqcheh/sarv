@@ -27,7 +27,7 @@ button{transition:background-color var(--fast) var(--ease),color var(--fast),tra
 .card h3{font-weight:700}.replacement{background:var(--tint);color:var(--accent);border-radius:9px;padding:2px 9px;font-weight:700}.old{text-decoration-color:var(--correctness);text-decoration-thickness:1.5px}
 .accept{border-radius:999px;padding:8px 18px;font-weight:650}.accept:hover{background:var(--green-dark);transform:translateY(-1px);box-shadow:0 8px 18px -10px var(--accent)}.accept:active{transform:scale(.95)}
 .list-item{border-radius:12px;transition:background-color var(--fast),border-color var(--fast),transform var(--mid) var(--spring)}.list-item:hover{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 30%,var(--line));transform:translateX(calc(2px * var(--flip,1)))}.list-item:dir(rtl){--flip:-1}
-.letters{margin:-8px 0 12px;font-size:12px;color:var(--accent);background:var(--tint);border-radius:999px;padding:3px 10px;width:fit-content}.foot{border-top-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.letters{margin:-8px 0 12px;font-size:12px;color:var(--accent);background:var(--tint);border-radius:999px;padding:3px 10px;width:fit-content}.panel.standalone{left:auto;inset-inline-end:16px;bottom:16px;top:auto}.panel.standalone .head{justify-content:space-between}.foot{border-top-color:color-mix(in srgb,var(--line) 70%,transparent)}
 .underline{height:6px;border-bottom-width:2.5px;border-radius:0 0 2px 2px;transform-origin:var(--origin,0) 50%;transition:background-color var(--fast)}.underline:hover{background:color-mix(in srgb,currentColor 0%,transparent);border-bottom-width:3px}
 .underline.fresh{animation:vira-draw var(--slow) var(--ease) calc(0ms - var(--age,0ms)) both}
 @keyframes vira-draw{from{transform:scaleX(0);opacity:.2}}

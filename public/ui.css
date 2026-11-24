@@ -1175,3 +1175,71 @@ textarea:focus {
 [dir="rtl"] .voice-progress span {
   transform-origin: 100% 50%;
 }
+/* Dictate from the popup */
+.dictate-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    var(--tint),
+    color-mix(in srgb, var(--saffron) 10%, var(--bg))
+  );
+  color: var(--fg);
+  text-align: start;
+  transition:
+    transform var(--mid) var(--spring),
+    box-shadow var(--mid) var(--ease);
+  animation: vira-rise var(--slow) var(--ease) both;
+}
+.dictate-button svg {
+  flex: none;
+  padding: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.dictate-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -18px var(--accent);
+}
+.dictate-copy {
+  display: grid;
+  gap: 2px;
+}
+.dictate-copy strong {
+  font-size: 13px;
+}
+.dictate-copy small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.dictate-button.shake {
+  animation: vira-shake 0.4s var(--ease);
+}
+@keyframes vira-shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+.dictate-copy kbd {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  font: 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  unicode-bidi: isolate;
+}

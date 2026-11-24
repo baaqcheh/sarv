@@ -12,7 +12,10 @@ test("every message exists in both languages and keys are unique across areas", 
   for (const [area, { en, fa }] of Object.entries(areas)) {
     assert.deepEqual(Object.keys(fa).sort(), Object.keys(en).sort(), area);
     for (const key of Object.keys(en)) {
-      assert(!seen.has(key), `${key} is defined in ${seen.get(key)} and ${area}`);
+      assert(
+        !seen.has(key),
+        `${key} is defined in ${seen.get(key)} and ${area}`,
+      );
       seen.set(key, area);
     }
   }
