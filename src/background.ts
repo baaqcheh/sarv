@@ -18,6 +18,8 @@ import {
 import { getApiKeys } from "./api-keys";
 import { findVerses } from "./ganjoor";
 import { providerErrorMessage } from "./provider-errors";
+import { allowOllamaRequests } from "./local-ai-origin";
+import { baseUrlFor } from "./ai-providers";
 import type { TransformRequest } from "../native/prompts.mjs";
 
 /** In-flight API requests, cancellable from the tab that started them. */
@@ -37,6 +39,10 @@ async function apiRequest(
     const [settings, keys] = await Promise.all([getSettings(), getApiKeys()]);
     const model =
       settings.aiModels[provider]?.trim() || PROVIDERS[provider].defaultModel;
+    if (provider === "ollama")
+      await allowOllamaRequests(
+        baseUrlFor({ provider, baseUrl: settings.aiBaseUrls[provider] }),
+      ).catch(() => {});
     const text = await transform(
       {
         provider,
