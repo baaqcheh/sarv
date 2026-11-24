@@ -25,3 +25,14 @@ Other rule resources retain their upstream licenses.
 See lingotweaker-THIRD_PARTY_NOTICES.md for full attributions and provenance,
 lingotweaker-LGPL-2.1.txt for the engine license, and persian-data/ for the
 data pack's manifest.
+
+Speech to text (dictation): Shenava Koochik v1.0 by Reza2kn (Apache-2.0; see
+shenava-koochik-APACHE-2.0.txt), browser export pinned to revision
+9c0d63563596d2fdd071554c0b0c5807c6ac448c of
+https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-ONNX-fp16
+and downloaded only when the user asks. It is fine-tuned from NVIDIA's
+stt_fa_fastconformer_hybrid_large, "Persian FastConformer Hybrid Large" by
+NVIDIA, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/),
+https://huggingface.co/nvidia/stt_fa_fastconformer_hybrid_large ; Shenava's
+changes are its own fine-tuning and export. The speech model runs with ONNX
+Runtime Web (MIT, Microsoft; see onnxruntime-web-MIT.txt).
