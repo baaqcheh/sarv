@@ -5,6 +5,7 @@
 //   npx tsx scripts/bench.ts --baseline     # score bare Hunspell (dictionary-fa)
 //   npx tsx scripts/bench.ts --src DIR --label NAME   # score another checkout
 //   npx tsx scripts/bench.ts --split test   # the held-out sentences
+//   npx tsx scripts/bench.ts --no-context-model   # without tinyfix-fa
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import path from "node:path";
@@ -19,6 +20,7 @@ const { values: args } = parseArgs({
     baseline: { type: "boolean", default: false },
     split: { type: "string", default: "dev" },
     quiet: { type: "boolean", default: false },
+    "no-context-model": { type: "boolean", default: false },
   },
 });
 const ROOT = process.cwd();
@@ -55,11 +57,22 @@ async function viraChecker(src: string): Promise<Check> {
   const { createLtChecker } = await import(
     pathToFileURL(path.resolve(src, "src/lt-engine.ts")).href
   );
-  const checker = createLtChecker("fa", async () => ({
-    wasm: Uint8Array.from(wasm).buffer,
-    pack: gunzipSync(pack),
-    dictionary: { aff, dic },
-  }));
+  // The context model, when that checkout has one (see scripts/wrong-word-node.ts).
+  const loadWrongWords = args["no-context-model"]
+    ? undefined
+    : await import(pathToFileURL(path.resolve(src, "scripts/wrong-word-node.ts")).href).then(
+        (module) => module.loadWrongWords,
+        () => undefined,
+      );
+  const checker = createLtChecker(
+    "fa",
+    async () => ({
+      wasm: Uint8Array.from(wasm).buffer,
+      pack: gunzipSync(pack),
+      dictionary: { aff, dic },
+    }),
+    loadWrongWords,
+  );
   return (text, register) => checker.check(text, { persianRegister: register });
 }
 

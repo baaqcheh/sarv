@@ -1,0 +1,12 @@
+{
+  "documents": 136766,
+  "held_out_documents": 1433,
+  "dropped": 127,
+  "train_tokens": 72140231,
+  "test_tokens": 772472,
+  "types": 460008,
+  "sources": [
+    "pes_Arab_1_train-00000-of-00241.parquet",
+    "pes_Arab_1_train-00001-of-00241.parquet"
+  ]
+}

@@ -1,0 +1,10 @@
+[project]
+name = "tinyfix-fa"
+version = "0.1.0"
+description = "A small context model that fixes Persian real-word slips (a port of tinyfix-ar)"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["numpy", "torch", "pyarrow", "onnx", "onnxruntime"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

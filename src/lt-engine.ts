@@ -8,7 +8,81 @@ import {
   persianSpellingIssues,
   type PersianDictionary,
 } from "./persian-spelling";
-import { detectPersianRegister, useDictionary } from "./persian-register";
+import {
+  colloquialEntry,
+  detectPersianRegister,
+  useDictionary,
+} from "./persian-register";
+import { normalizeWord, wordKey, type WrongWord } from "./wrong-word";
+
+/** Finds real words in the wrong place (see wrong-word.ts). */
+export type WrongWordFinder = (text: string) => Promise<WrongWord[]>;
+
+/** How long the other cards wait for the context model once they are ready.
+ * A model still loading or scoring keeps going, and later checks use it. */
+export const WRONG_WORD_WAIT_MS = 2000;
+
+/**
+ * Adds the context model's picks as cards. A word another rule already
+ * reports keeps that card: a misspelling gets the pick as its first
+ * suggestion, and register, spacing and letter rules win outright. Words in
+ * technical content, the user's dictionary and listed colloquial words are
+ * left alone.
+ */
+export function withWrongWords(
+  text: string,
+  issues: Issue[],
+  found: WrongWord[],
+  options: EngineOptions = {},
+): Issue[] {
+  if (options.categories?.correctness === false || !found.length) return issues;
+  // Read as the model reads words: without marks, tatweel or half-spaces.
+  const dictionary = new Set((options.dictionary ?? []).map(wordKey));
+  const prose = proseMask(text);
+  const result = [...issues];
+  for (const word of found) {
+    const end = word.offset + word.length;
+    if (
+      prose.slice(word.offset, end) !== word.original ||
+      dictionary.has(wordKey(word.original)) ||
+      colloquialEntry(word.original) ||
+      colloquialEntry(normalizeWord(word.original))
+    )
+      continue;
+    const overlapping = result.findIndex(
+      (issue) => word.offset < issue.offset + issue.length && end > issue.offset,
+    );
+    if (overlapping >= 0) {
+      const issue = result[overlapping];
+      if (
+        issue.ruleId === "fa-spelling" &&
+        issue.offset === word.offset &&
+        issue.length === word.length
+      )
+        result[overlapping] = {
+          ...issue,
+          replacements: [
+            word.replacement,
+            ...issue.replacements.filter((r) => r !== word.replacement),
+          ],
+        };
+      continue;
+    }
+    result.push({
+      id: `fa-wrong-word:${word.offset}:${word.original}`,
+      ruleId: "fa-wrong-word",
+      offset: word.offset,
+      length: word.length,
+      original: word.original,
+      replacements: [word.replacement],
+      message: `در این جمله «${word.replacement}» درست‌تر به نظر می‌رسد.`,
+      shortMessage: "کلمهٔ نابه‌جا",
+      category: "correctness",
+      kind: "spelling",
+    });
+  }
+  return result.sort((a, b) => a.offset - b.offset);
+}
 
 /** The register rules ask the dictionary whether a generated form is a word. */
 function withDictionary<T extends { known(word: string): boolean }>(
@@ -70,6 +144,8 @@ export function createLtChecker(
     /** The engine's Persian rules have no spelling; Hunspell supplies it. */
     dictionary?: PersianDictionary;
   }>,
+  /** Optional: when it fails, the other checks still return. */
+  loadWrongWords?: () => Promise<WrongWordFinder>,
 ) {
   let loading:
     | Promise<{
@@ -107,6 +183,12 @@ export function createLtChecker(
   return {
     async check(text: string, options: EngineOptions = {}): Promise<Issue[]> {
       if (!text.trim()) return [];
+      const wrongWords =
+        options.categories?.correctness === false || !loadWrongWords
+          ? undefined
+          : loadWrongWords()
+              .then((find) => find(text))
+              .catch(() => [] as WrongWord[]);
       const { instance, speller } = await engine();
       const prose = proseMask(text);
       // Arabic yeh/kaf are reported by Vira itself (see persian.ts); the engine
@@ -125,13 +207,23 @@ export function createLtChecker(
               text,
               speller ? colloquialWordCount(text, speller) : 0,
             );
-      return persianIssues(
+      const issues = persianIssues(
         text,
         matches,
         options,
         speller ? persianSpellingIssues(text, speller, options, register) : [],
         register,
       );
+      if (!wrongWords) return issues;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const found = await Promise.race([
+        wrongWords,
+        new Promise<WrongWord[]>((resolve) => {
+          timer = setTimeout(() => resolve([]), WRONG_WORD_WAIT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+      return withWrongWords(text, issues, found, options);
     },
   };
 }

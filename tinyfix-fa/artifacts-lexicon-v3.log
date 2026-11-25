@@ -1,0 +1,14 @@
+{
+  "vocabulary": 100000,
+  "suggestable": 70312,
+  "suspects": 29525,
+  "never_suggest_in_vocabulary": 18,
+  "untrusted": 8193,
+  "untrusted_rare_rows": 95992,
+  "protected": 2416,
+  "vocabulary_with_candidates": 62877,
+  "rare_rows": 159858,
+  "slip_rows": 235004,
+  "words_with_slips": 59598,
+  "token_coverage": 0.9883
+}

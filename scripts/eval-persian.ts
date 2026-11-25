@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import path from "node:path";
 import { createLtChecker } from "../src/lt-engine";
+import { loadWrongWords } from "./wrong-word-node";
 import type { Issue } from "../src/engine";
 
 const args = process.argv.slice(2);
@@ -26,7 +27,7 @@ const checker = createLtChecker("fa", async () => ({
   wasm: Uint8Array.from(wasm).buffer,
   pack: gunzipSync(pack),
   dictionary: { aff, dic },
-}));
+}), process.argv.includes("--no-context-model") ? undefined : loadWrongWords);
 
 const byRule = new Map<string, { count: number; samples: string[] }>();
 let words = 0;

@@ -1,0 +1,48 @@
+# Words the model never offers as a correction, and whose density marks a document as explicit.
+# A writer may type these; Vira will not put them in someone's text. One word per line.
+# Words with an ordinary meaning too (کس in هیچ‌کس, کون in کون و مکان) are left out on purpose.
+# Marked suggest-only: never suggested, but not counted when deciding a document is explicit.
+کیر
+کیرم
+کیرت
+کیرش
+کیری
+کیرمو
+کسکش
+کس‌کش
+کسخل
+کس‌خل
+کسشر
+کس‌شر
+کصشر
+کسخول
+کونی
+کونده
+کونیه
+جنده
+جنده‌ها
+سکس
+سکسی
+گاییدن
+گاییدم
+گایید
+گاییده
+بگام
+بگا
+میگام
+می‌گام
+حشری  # suggest-only: also in ordinary formal prose
+لاشی
+جاکش
+جاکشی
+قرمساق  # suggest-only: also in ordinary formal prose
+دیوث  # suggest-only: also in ordinary formal prose
+حرومزاده
+حرامزاده  # suggest-only: also in ordinary formal prose
+پفیوز  # suggest-only: also in ordinary formal prose
+خایه
+خایه‌مال
+تخمی  # suggest-only: also in ordinary formal prose
+ممه
+ممه‌هاش
+شهوانی  # suggest-only: also in ordinary formal prose
