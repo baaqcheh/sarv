@@ -65,11 +65,63 @@ Open, for the owner:
   for the Government of Iran (which includes state universities and state
   media).
 
+## Turkey: testers there, and the server there
+
+Researched 24 November 2026 (sources in the session notes; have a lawyer
+confirm the legal points).
+
+**Testers living in Turkey (including Iranians settled there): a good early
+group.**
+
+- Anthropic, OpenAI and Google all list Türkiye as supported. Anthropic's test
+  is where the person is physically, not their nationality, so testers in
+  Turkey can have AI rewriting and translation.
+- US sanctions turn on being "located in" or "ordinarily resident in" Iran,
+  which OFAC does not define for software. An Iranian living in Turkey with a
+  residence permit is generally not an Iran case. A visitor from Iran is a
+  grey zone: give that tester no AI and put the question to the lawyer.
+- The region flag follows where the tester lives and says they are
+  (`iran` / `outside`), not their IP. People in Turkey often use VPNs, and
+  people in Iran often exit through Turkish servers, so a Turkish IP proves
+  nothing. Still screen every invitee against the SDN list.
+- Turkey blocks sites and VPNs on a large scale (about 1.5 million domains by
+  the end of 2025) and throttled social media in Istanbul during the March and
+  September 2025 protests. That targeted named platforms, not small sites.
+  Self-hosted assets and resumable downloads help here too.
+- Reaching testers in Iran has been fragile all year (an 88-day shutdown
+  ending in late May 2026, then allowlists and unstable connections). Starting
+  the pilot with testers in Turkey and outside Iran, and adding Iran once the
+  reachability spike passes, lowers the risk.
+
+**The server in Turkey: not as the main host.**
+
+- **Latency:** measured from Tehran datacenters (not homes or phones), Istanbul
+  was faster on five or six of nine networks (about 44–58 ms against 69–81 ms
+  for Germany) and no faster on the rest. Both were reachable on 24 November.
+  For an editor that downloads its model once, this gain hardly matters.
+- **Visitor logs:** Turkish law (Law 5651) makes hosting providers keep
+  visitor traffic records (IP, time, URL, ports) for one to two years and hand
+  them over on request. That breaks the promise to keep IPs only a few days.
+- **Government powers:** since July 2026 the Cybersecurity Presidency can order
+  hosting providers to act within two hours, and Turkish data-protection law
+  (KVKK) adds paperwork for sending data abroad, such as to the AI provider.
+- **Sanctions:** where the server sits does not change the US sanctions
+  analysis. Those rules bind the owner wherever the server is.
+- **Next step:** add one cheap Istanbul server next to the EU server in the
+  reachability spike, and switch only if testers on home and mobile connections
+  see a clear gain.
+
+**Host terms matter more than the country.** Hetzner's terms for US customers
+(section 19) forbid serving countries under US embargo, so as written they rule
+Hetzner out for Iran accounts. Before buying, choose a provider whose terms allow
+services authorised by § 560.540, or get the provider's written OK, and check
+the same for any Istanbul provider.
+
 ## Recommended stack
 
 | Part | Choice | Why |
 |---|---|---|
-| Server | One VPS in the EU (Hetzner or OVH, Germany, Finland or France), a new neutral `.com` from a mainstream registrar | Not behind Cloudflare by default; Cloudflare's proxy can be switched on per pilot results. Plain IPv4, TLS 1.2/1.3, HTTP/1.1 and 2. A static status page elsewhere (GitHub Pages). About €5–15 a month. |
+| Server | One VPS in the EU (Germany, Finland or France) from a provider whose terms allow serving Iran under § 560.540 (Hetzner's US-customer terms do not; check OVH and others), a new neutral `.com` from a mainstream registrar | Not behind Cloudflare by default; Cloudflare's proxy can be switched on per pilot results. Plain IPv4, TLS 1.2/1.3, HTTP/1.1 and 2. A static status page elsewhere (GitHub Pages). About €5–15 a month. |
 | Login | Single-use invite code from the owner, then username and password (argon2id), optional authenticator-app code (TOTP); resets by the owner | No email or SMS, which are unreliable in and out of Iran. Each account carries a region (`iran` / `outside`), set by the owner from the tester's attestation. |
 | AI proxy | `/api/ai` on the same server: checks the session, the region and a daily quota, forwards with the owner's key, streams back, never logs text | Refuses every AI route for Iran accounts or Iranian IP addresses (a local GeoIP database), and the editor hides those features. A capped provider workspace as backstop. |
 | Editor | Tiptap 3 on ProseMirror, MIT packages only | Underlines drawn without changing the text, moving with edits; RTL and auto direction per paragraph; Markdown. Avoid Tiptap's paid packages (licence conflict). |
@@ -94,7 +146,8 @@ transport, microphone). The extension keeps passing its tests.
 1. **Reachability from Iran (first).** A bare page, a login form and a 50 MB
    download in 5 MB pieces on the new server. Two or three testers in Iran try
    it on a home line (TCI) and mobile (MCI or Irancell), with the server direct
-   and then through Cloudflare, and run an OONI test on the domain. Pass: loads
+   and then through Cloudflare, plus a second small server in Istanbul for
+   comparison, and run an OONI test on the domain. Pass: loads
    and downloads complete without a VPN, or with the VPN they already use.
 2. **Persian typing in the editor.** Underlines on mixed Persian and English
    with half-spaces, lists and headings. Pass: offsets map correctly; typing,
@@ -180,6 +233,8 @@ the apps come; it does not affect the website.
    contracts with the AI provider, the VPS host and Cloudflare.
 6. The owner's own status (citizenship, university affiliation), what to keep
    on file, and how to wind down if § 560.540 is suspended.
+7. Iranian nationals in Turkey: does a residence permit settle it, and what
+   about visitors from Iran? Can they have the AI features?
 
 ## Risks
 
@@ -194,7 +249,8 @@ the apps come; it does not affect the website.
 
 ## What the owner sets up
 
-1. A VPS in the EU and a neutral `.com` domain (about €5–15 a month).
+1. A VPS in the EU whose terms allow the Iran use, and a neutral `.com` domain
+   (about €5–15 a month); for the spike only, a small Istanbul server.
 2. An AI key (Anthropic or OpenAI) in a dedicated workspace with a monthly
    spend limit.
 3. The tester list: pseudonymous usernames, region, SDN screening, signed
