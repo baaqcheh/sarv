@@ -1,0 +1,1266 @@
+/**
+ * Vira, the app: one code base for the website and the iOS and Android apps.
+ * A Persian editor with Vira's checker, rewriting, dictation and export.
+ */
+import { Editor, createDocument } from "@tiptap/core";
+import { EditorState, type Transaction } from "@tiptap/pm/state";
+import StarterKit from "@tiptap/starter-kit";
+import { Placeholder, CharacterCount } from "@tiptap/extensions";
+import { Mapping } from "@tiptap/pm/transform";
+import { getSettings, updateSettings, type Settings } from "../../src/shared";
+import { setUiLanguage, t } from "../../src/i18n";
+import { themeStyles, resolvedTheme } from "../../src/theme";
+import { FONTS, fontStack } from "../../src/fonts";
+import { api, errorMessage, isNative, onSignedOut, type User } from "./api";
+import { check } from "./checker";
+import { Issues, issueState, issuesKey, locate, type Located } from "./issues";
+import { textMap } from "./text-map";
+import {
+  createDoc,
+  deleteDoc,
+  exportAll,
+  importAll,
+  keepStorage,
+  listDocs,
+  loadDoc,
+  saveDoc,
+  titleOf,
+} from "./docs";
+import { fileName, saveFile, toDocx, toMarkdown, toText } from "./export";
+import { modelOnServer, record, speech, type Recording } from "./dictation";
+import { loginView } from "./login-view";
+import { el, iconButton, ICONS, toast } from "./dom";
+
+setUiLanguage("fa");
+document.documentElement.lang = "fa";
+document.documentElement.dir = "rtl";
+const themeStyle = el("style", {}, themeStyles);
+document.head.append(themeStyle);
+
+let settings: Settings;
+let user: User | null = null;
+let editor: Editor | null = null;
+let currentId = "";
+/** The document now in the editor; empty while one is being opened. */
+let loadedId = "";
+const ignored = new Set<string>();
+
+const root = el("div", { id: "app" });
+document.body.append(root);
+
+function applyLook() {
+  document.documentElement.dataset.theme = resolvedTheme(settings.theme);
+  document.documentElement.style.setProperty(
+    "--font",
+    fontStack(settings.font),
+  );
+}
+
+async function start() {
+  settings = await getSettings();
+  applyLook();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener(
+    "change",
+    applyLook,
+  );
+  onSignedOut(() => showLogin());
+  keepStorage();
+  try {
+    user = await api.me();
+    showEditor();
+  } catch {
+    showLogin();
+  }
+}
+
+function showLogin() {
+  cancelDictation();
+  flushSave();
+  loadedId = "";
+  editor?.destroy();
+  editor = null;
+  user = null;
+  root.replaceChildren(
+    loginView((signedIn) => {
+      user = signedIn;
+      showEditor();
+    }),
+  );
+}
+
+// ---------- Layout ----------
+
+const status = el("span", { className: "status", "aria-live": "polite" });
+const docTitle = el("span", { className: "doc-title" });
+const docList = el("nav", { className: "doc-list", "aria-label": "نوشته‌ها" });
+const panel = el("aside", { className: "panel", "aria-label": "پیشنهادها" });
+const sheet = el("div", { className: "sheet-layer", hidden: true });
+
+function showEditor() {
+  const sidebar = el(
+    "div",
+    { className: "sidebar" },
+    el(
+      "div",
+      { className: "sidebar-head" },
+      el("img", { src: "brand/logo.svg", alt: "", className: "brand" }),
+      el("strong", {}, "ویرا"),
+      iconButton("plus", "نوشتهٔ تازه", () => openDoc(createDoc()), "icon"),
+    ),
+    docList,
+  );
+  const menu = iconButton("menu", "نوشته‌ها", () =>
+    root.classList.toggle("show-docs"),
+  );
+  menu.classList.add("only-narrow");
+  const mic = iconButton(
+    "mic",
+    "نوشتن با صدا",
+    () => void dictate(),
+    "icon mic",
+  );
+  const header = el(
+    "header",
+    { className: "topbar" },
+    menu,
+    docTitle,
+    status,
+    el(
+      "div",
+      { className: "actions" },
+      mic,
+      iconButton("sparkle", "بازنویسی و ترجمه", () => openRewrite()),
+      iconButton("download", "خروجی", () => openExport()),
+      iconButton("gear", "تنظیمات", () => openSettings()),
+    ),
+  );
+  const toolbar = formatBar();
+  const surface = el("div", { className: "surface" });
+  const suggestionsToggle = el(
+    "button",
+    { type: "button", className: "suggestions-toggle only-narrow" },
+    "پیشنهادها",
+  );
+  suggestionsToggle.onclick = () => root.classList.toggle("show-panel");
+  root.replaceChildren(
+    sidebar,
+    el(
+      "main",
+      { className: "workspace" },
+      header,
+      toolbar,
+      el("div", { className: "page" }, surface),
+      suggestionsToggle,
+    ),
+    panel,
+    sheet,
+  );
+  root.onclick = (event) => {
+    if ((event.target as HTMLElement).closest(".sidebar a"))
+      root.classList.remove("show-docs");
+  };
+  const docs = listDocs();
+  currentId = docs[0]?.id ?? createDoc();
+  mountEditor(surface);
+  openDoc(currentId);
+}
+
+function renderDocList() {
+  const docs = listDocs();
+  docList.replaceChildren(
+    ...docs.map((doc) => {
+      const link = el(
+        "a",
+        {
+          href: "#",
+          className: doc.id === currentId ? "current" : "",
+          "aria-current": doc.id === currentId ? "page" : undefined,
+        },
+        el("span", {}, doc.title || "بی‌عنوان"),
+        el("small", {}, new Date(doc.updated).toLocaleDateString("fa-IR")),
+      );
+      link.onclick = (event) => {
+        event.preventDefault();
+        openDoc(doc.id);
+      };
+      const remove = iconButton("trash", "پاک کردن", () => {
+        if (!confirm(`«${doc.title || "بی‌عنوان"}» پاک شود؟ برگرداندنی نیست.`))
+          return;
+        if (doc.id === loadedId) loadedId = "";
+        deleteDoc(doc.id);
+        if (doc.id === currentId) openDoc(listDocs()[0]?.id ?? createDoc());
+        else renderDocList();
+      });
+      return el("div", { className: "doc-item" }, link, remove);
+    }),
+  );
+}
+
+function formatBar() {
+  const button = (label: string, title: string, run: () => void) => {
+    const node = el(
+      "button",
+      { type: "button", title, "aria-label": title },
+      label,
+    );
+    node.onmousedown = (event) => event.preventDefault();
+    node.onclick = run;
+    return node;
+  };
+  const chain = () => editor!.chain().focus();
+  return el(
+    "div",
+    { className: "format-bar", role: "toolbar", "aria-label": "قالب‌بندی" },
+    button("ب", "پررنگ", () => chain().toggleBold().run()),
+    button("خ", "کج", () => chain().toggleItalic().run()),
+    button("ع۱", "عنوان", () => chain().toggleHeading({ level: 2 }).run()),
+    button("•", "فهرست", () => chain().toggleBulletList().run()),
+    button("۱.", "فهرست شماره‌دار", () => chain().toggleOrderedList().run()),
+    button("«»", "نقل‌قول", () => chain().toggleBlockquote().run()),
+  );
+}
+
+// ---------- Editor ----------
+
+let checkTimer: ReturnType<typeof setTimeout> | undefined;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let pendingMapping: Mapping | null = null;
+let checkRun = 0;
+
+function mountEditor(surface: HTMLElement) {
+  editor = new Editor({
+    element: surface,
+    textDirection: "auto",
+    extensions: [
+      StarterKit.configure({ link: { openOnClick: false } }),
+      Placeholder.configure({ placeholder: "بنویسید یا بچسبانید…" }),
+      CharacterCount,
+      Issues,
+    ],
+    editorProps: {
+      attributes: {
+        class: "editor",
+        spellcheck: "false",
+        autocorrect: "off",
+        autocapitalize: "off",
+        "aria-label": "متن",
+      },
+      handleClick(view, pos, event) {
+        const target = (event.target as HTMLElement).closest<HTMLElement>(
+          "[data-issue]",
+        );
+        setActive(target?.dataset.issue ?? null, !!target);
+        return false;
+      },
+    },
+    onUpdate: () => {
+      scheduleCheck();
+      scheduleSave();
+    },
+    onTransaction: ({ transaction }) => {
+      if (pendingMapping && transaction.docChanged)
+        pendingMapping.appendMapping(transaction.mapping);
+      // Redraw cards only when the findings change; a new active card only
+      // moves a class, so a card under the pointer is never replaced.
+      const { issues, active } = issueState(editor!.state);
+      if (issues !== shownIssues) renderPanel();
+      else if (active !== shownActive) markActive(active);
+    },
+  });
+}
+
+function openDoc(id: string) {
+  if (!editor) return;
+  flushSave();
+  // Nothing is saved until this document is in the editor.
+  loadedId = "";
+  currentId = id;
+  const content = loadDoc(id) ?? {
+    type: "doc",
+    content: [{ type: "paragraph" }],
+  };
+  // A fresh editor state: undo never reaches into another document.
+  editor.view.updateState(
+    EditorState.create({
+      doc: createDocument(content, editor.schema),
+      plugins: editor.state.plugins,
+    }),
+  );
+  loadedId = id;
+  dirty = false;
+  ignored.clear();
+  renderDocList();
+  docTitle.textContent =
+    listDocs().find((doc) => doc.id === id)?.title || "بی‌عنوان";
+  root.classList.remove("show-docs");
+  void runCheck();
+}
+
+/** Unsaved edits in the open document. */
+let dirty = false;
+
+function scheduleSave() {
+  dirty = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 500);
+}
+
+function flushSave() {
+  clearTimeout(saveTimer);
+  if (!editor || !loadedId || !dirty) return;
+  dirty = false;
+  const title = titleOf(editor.getText({ blockSeparator: "\n" }));
+  try {
+    saveDoc(loadedId, editor.getJSON(), title);
+  } catch {
+    toast(
+      "جای ذخیره پر است. از نوشته‌ها پشتیبان بگیرید و چند نوشته را پاک کنید.",
+    );
+  }
+  docTitle.textContent = title || "بی‌عنوان";
+  renderDocList();
+}
+addEventListener("pagehide", flushSave);
+// The apps can be closed from the background without a pagehide.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flushSave();
+});
+// Another tab or window changed the documents.
+addEventListener("storage", (event) => {
+  if (!editor) return;
+  if (event.key === "vira.docs") renderDocList();
+  if (!loadedId || event.key !== `vira.doc.${loadedId}`) return;
+  if (event.newValue === null) {
+    loadedId = "";
+    clearTimeout(saveTimer);
+    toast("این نوشته در پنجرهٔ دیگری پاک شد.");
+    openDoc(listDocs()[0]?.id ?? createDoc());
+  } else if (!dirty) openDoc(loadedId);
+  else
+    toast(
+      "این نوشته در پنجرهٔ دیگری هم تغییر کرد؛ نسخهٔ این پنجره ذخیره می‌شود.",
+    );
+});
+
+/** Asks left while the context model is still scoring the document. */
+let pendingTries = 10;
+
+function scheduleCheck() {
+  clearTimeout(checkTimer);
+  pendingTries = 10;
+  checkTimer = setTimeout(() => void runCheck(), 700);
+}
+
+async function runCheck() {
+  if (!editor) return;
+  const run = ++checkRun;
+  const doc = editor.state.doc;
+  const map = textMap(doc);
+  pendingMapping = new Mapping();
+  const mapping = pendingMapping;
+  if (!map.text.trim()) {
+    editor.view.dispatch(editor.state.tr.setMeta(issuesKey, { issues: [] }));
+    status.textContent = "";
+    return;
+  }
+  status.textContent = "در حال بررسی…";
+  try {
+    const { issues: found, pending } = await check(
+      map.text,
+      {
+        dictionary: settings.dictionary,
+        categories: settings.categories,
+        persianRegister: settings.persianRegister,
+        englishInLatin: settings.englishInLatin,
+      },
+      () => run === checkRun,
+    );
+    if (run !== checkRun || !editor) return;
+    const located = locate(doc, found, mapping, editor.state.doc).filter(
+      (issue) => !ignored.has(ignoreKey(issue)),
+    );
+    editor.view.dispatch(
+      editor.state.tr.setMeta(issuesKey, { issues: located }),
+    );
+    // The context model was still scoring: its cards come with a later check.
+    // Editing schedules a fresh check and resets the count.
+    if (pending && pendingTries-- > 0) {
+      clearTimeout(checkTimer);
+      checkTimer = setTimeout(() => void runCheck(), 1000);
+    }
+  } catch {
+    if (run === checkRun) status.textContent = "بررسی متن شروع نشد.";
+  } finally {
+    if (pendingMapping === mapping) pendingMapping = null;
+  }
+}
+
+const ignoreKey = (issue: Located) => `${issue.ruleId}|${issue.original}`;
+
+// ---------- Suggestions ----------
+
+let filter: string = "all";
+
+function setActive(key: string | null, reveal = false) {
+  if (!editor) return;
+  editor.view.dispatch(editor.state.tr.setMeta(issuesKey, { active: key }));
+  if (key && reveal) {
+    root.classList.add("show-panel");
+    panel
+      .querySelector(`[data-key="${CSS.escape(key)}"]`)
+      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
+
+function apply(issue: Located, replacement: string) {
+  if (!editor) return;
+  const { state } = editor;
+  if (state.doc.textBetween(issue.from, issue.to) !== issue.original) return;
+  editor.view.dispatch(state.tr.insertText(replacement, issue.from, issue.to));
+  editor.commands.focus();
+}
+
+let shownIssues: Located[] | null = null;
+let shownActive: string | null = null;
+
+function markActive(active: string | null) {
+  shownActive = active;
+  for (const card of panel.querySelectorAll<HTMLElement>(".card"))
+    card.classList.toggle("active", card.dataset.key === active);
+}
+
+function renderPanel() {
+  if (!editor) return;
+  const { issues, active } = issueState(editor.state);
+  shownIssues = issues;
+  shownActive = active;
+  const counts: Record<string, number> = { all: issues.length };
+  for (const issue of issues)
+    counts[issue.category] = (counts[issue.category] ?? 0) + 1;
+  const words = editor.storage.characterCount?.words?.() ?? 0;
+  status.textContent = issues.length
+    ? `${issues.length.toLocaleString("fa-IR")} پیشنهاد`
+    : words
+      ? "پیشنهادی نیست"
+      : "";
+  const tabs = el(
+    "div",
+    { className: "tabs", role: "tablist" },
+    ...["all", "correctness", "clarity", "engagement", "delivery"].map(
+      (category) => {
+        const tab = el(
+          "button",
+          {
+            type: "button",
+            role: "tab",
+            className: category === filter ? "on" : "",
+            "aria-selected": String(category === filter),
+          },
+          t(`category.${category}` as any),
+          el("b", {}, (counts[category] ?? 0).toLocaleString("fa-IR")),
+        );
+        tab.onclick = () => {
+          filter = category;
+          renderPanel();
+        };
+        return tab;
+      },
+    ),
+  );
+  const shown = issues.filter(
+    (issue) => filter === "all" || issue.category === filter,
+  );
+  const cards = shown.map((issue) => {
+    const replacements = issue.replacements.slice(0, 4).map((replacement) => {
+      const button = el(
+        "button",
+        { type: "button", className: "replacement" },
+        replacement || "(پاک کردن)",
+      );
+      button.onclick = (event) => {
+        event.stopPropagation();
+        apply(issue, replacement);
+      };
+      return button;
+    });
+    const ignore = el(
+      "button",
+      { type: "button", className: "link" },
+      "نادیده بگیر",
+    );
+    ignore.onclick = (event) => {
+      event.stopPropagation();
+      ignored.add(ignoreKey(issue));
+      editor!.view.dispatch(
+        editor!.state.tr.setMeta(issuesKey, {
+          issues: issueState(editor!.state).issues.filter(
+            (item) => ignoreKey(item) !== ignoreKey(issue),
+          ),
+        }),
+      );
+    };
+    const learn =
+      issue.kind === "spelling"
+        ? el(
+            "button",
+            { type: "button", className: "link" },
+            "افزودن به واژه‌نامه",
+          )
+        : null;
+    if (learn)
+      learn.onclick = async (event) => {
+        event.stopPropagation();
+        settings = await updateSettings({
+          dictionary: [...new Set([...settings.dictionary, issue.original])],
+        });
+        void runCheck();
+      };
+    const card = el(
+      "article",
+      {
+        className: `card vira-${issue.category}${issue.key === active ? " active" : ""}`,
+        tabIndex: 0,
+        "data-key": issue.key,
+      },
+      el("p", { className: "card-title" }, issue.shortMessage || issue.message),
+      issue.shortMessage && issue.message !== issue.shortMessage
+        ? el("p", { className: "card-detail" }, issue.message)
+        : null,
+      el(
+        "div",
+        { className: "card-row" },
+        el("span", { className: "original" }, issue.original),
+        replacements.length ? el("span", { className: "arrow" }, "←") : null,
+        ...replacements,
+      ),
+      el("div", { className: "card-actions" }, ignore, learn),
+    );
+    card.onmouseenter = () => {
+      if (issueState(editor!.state).active !== issue.key) setActive(issue.key);
+    };
+    card.onclick = () => {
+      editor!.commands.setTextSelection({ from: issue.from, to: issue.to });
+      editor!.commands.scrollIntoView();
+    };
+    return card;
+  });
+  const close = iconButton("close", "بستن", () =>
+    root.classList.remove("show-panel"),
+  );
+  close.classList.add("only-narrow");
+  panel.replaceChildren(
+    el("div", { className: "panel-head" }, el("h2", {}, "پیشنهادها"), close),
+    tabs,
+    cards.length
+      ? el("div", { className: "cards" }, ...cards)
+      : el(
+          "p",
+          { className: "empty" },
+          issues.length
+            ? "در این دسته پیشنهادی نیست."
+            : "متن شما پیشنهادی ندارد.",
+        ),
+  );
+}
+
+// ---------- Sheets ----------
+
+function openSheet(title: string, ...content: (Node | null)[]) {
+  const close = iconButton("close", "بستن", closeSheet);
+  const box = el(
+    "section",
+    {
+      className: "sheet",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-label": title,
+    },
+    el("div", { className: "sheet-head" }, el("h2", {}, title), close),
+    ...content,
+  );
+  sheet.replaceChildren(box);
+  sheet.hidden = false;
+  sheet.onclick = (event) => {
+    if (event.target === sheet) closeSheet();
+  };
+  box.querySelector<HTMLElement>("button, select, input")?.focus();
+}
+
+function closeSheet() {
+  sheet.hidden = true;
+  sheet.replaceChildren();
+  sheetClosed?.();
+  sheetClosed = undefined;
+}
+let sheetClosed: (() => void) | undefined;
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && event.isTrusted && !sheet.hidden) closeSheet();
+});
+
+// ---------- Rewrite and translate ----------
+
+const TONES = [
+  "improve",
+  "fix",
+  "formal",
+  "colloquial",
+  "polite",
+  "official",
+  "friendly",
+  "concise",
+  "simple",
+  "rephrase",
+  "poetic",
+];
+
+function selectedRange() {
+  const { state } = editor!;
+  let { from, to } = state.selection;
+  if (from === to) {
+    // No selection: the paragraph around the cursor.
+    const $from = state.selection.$from;
+    from = $from.start();
+    to = $from.end();
+  }
+  return { from, to, text: textOf(state.doc, from, to) };
+}
+
+/** Text of a range, with line breaks as "\n" (Tiptap gives them no text). */
+function textOf(doc: EditorState["doc"], from: number, to: number) {
+  return doc.textBetween(from, to, "\n", (node) =>
+    node.type.name === "hardBreak" ? "\n" : "",
+  );
+}
+
+function openRewrite() {
+  if (!editor || !user) return;
+  if (!user.ai) {
+    openSheet(
+      "بازنویسی و ترجمه",
+      el(
+        "p",
+        { className: "note" },
+        user.region === "iran"
+          ? "سرویس‌های هوش مصنوعی استفاده از ایران را مجاز نمی‌دانند، پس بازنویسی و ترجمه برای این حساب خاموش است. بررسی متن، نوشتن با صدا و خروجی گرفتن کار می‌کنند."
+          : "بازنویسی با هوش مصنوعی فعلاً روی این سرور روشن نیست.",
+      ),
+    );
+    return;
+  }
+  const range = selectedRange();
+  if (!range.text.trim()) {
+    toast("متنی را انتخاب کنید یا مکان‌نما را در یک بند بگذارید.");
+    return;
+  }
+  let controller: AbortController | undefined;
+  let lastRequest: Parameters<typeof api.ai>[0] | undefined;
+  const result = el("div", { className: "result", dir: "auto" });
+  const actions = el("div", { className: "result-actions", hidden: true });
+  const left = el("p", { className: "muted small" });
+  const run = async (request: Parameters<typeof api.ai>[0]) => {
+    controller?.abort();
+    controller = new AbortController();
+    lastRequest = request;
+    actions.hidden = true;
+    result.className = "result busy";
+    result.textContent =
+      request.operation === "translate"
+        ? t("rewrite.translating")
+        : t("rewrite.rewriting");
+    try {
+      const reply = await api.ai(request, controller.signal);
+      result.className = "result";
+      result.textContent = reply.text;
+      actions.hidden = false;
+      left.textContent = `${reply.aiLeft.toLocaleString("fa-IR")} درخواست دیگر تا فردا`;
+    } catch (error) {
+      if ((error as Error).name === "AbortError") return;
+      result.className = "result error";
+      result.textContent = errorMessage(error);
+    }
+  };
+  const tones = el(
+    "div",
+    { className: "chips" },
+    ...TONES.map((style) => {
+      const chip = el(
+        "button",
+        { type: "button", className: "chip" },
+        t(`rewrite.${style}` as any),
+      );
+      chip.onclick = () =>
+        run({
+          operation: "rewrite",
+          text: range.text,
+          style,
+          register: settings.persianRegister,
+          ...(settings.englishInLatin ? { englishInLatin: true } : {}),
+        });
+      return chip;
+    }),
+  );
+  const translate = el(
+    "div",
+    { className: "chips" },
+    ...(["en", "fa"] as const).map((target) => {
+      const chip = el(
+        "button",
+        { type: "button", className: "chip" },
+        target === "en" ? "ترجمه به انگلیسی" : "ترجمه به فارسی",
+      );
+      chip.onclick = () =>
+        run({
+          operation: "translate",
+          text: range.text,
+          targetLanguage: target,
+        });
+      return chip;
+    }),
+  );
+  const use = el(
+    "button",
+    { type: "button", className: "primary" },
+    "جایگزین کن",
+  );
+  use.onclick = () => {
+    const { state } = editor!;
+    if (textOf(state.doc, range.from, range.to) !== range.text) {
+      toast("متن در این میان تغییر کرد. دوباره انتخاب کنید.");
+      return;
+    }
+    const lines = (result.textContent ?? "").split("\n");
+    const words = (line: string) =>
+      line ? [{ type: "text", text: line }] : [];
+    // Within one paragraph, lines become line breaks; across paragraphs,
+    // each line becomes its own paragraph, so blocks are not merged.
+    const $from = state.doc.resolve(range.from);
+    const oneBlock =
+      $from.parent.isTextblock && $from.sameParent(state.doc.resolve(range.to));
+    editor!
+      .chain()
+      .focus()
+      .insertContentAt(
+        { from: range.from, to: range.to },
+        oneBlock
+          ? lines.flatMap((line, index) =>
+              index ? [{ type: "hardBreak" }, ...words(line)] : words(line),
+            )
+          : lines.map((line) => ({ type: "paragraph", content: words(line) })),
+      )
+      .run();
+    closeSheet();
+  };
+  const again = el("button", { type: "button" }, t("rewrite.anotherVersion"));
+  again.onclick = () => lastRequest && run(lastRequest);
+  const copy = el("button", { type: "button" }, "رونوشت");
+  copy.onclick = () =>
+    void navigator.clipboard?.writeText(result.textContent ?? "");
+  actions.append(use, again, copy);
+  sheetClosed = () => controller?.abort();
+  openSheet(
+    "بازنویسی و ترجمه",
+    el("blockquote", { className: "source", dir: "auto" }, range.text),
+    el("h3", {}, "لحن"),
+    tones,
+    el("h3", {}, "ترجمه"),
+    translate,
+    result,
+    actions,
+    left,
+  );
+}
+
+// ---------- Dictation ----------
+
+let recording: Recording | null = null;
+
+let starting = false;
+
+async function dictate() {
+  if (!editor) return;
+  if (recording) return stopDictation();
+  // A second tap while the microphone is starting does nothing.
+  if (starting) return;
+  starting = true;
+  try {
+    await startDictation(editor);
+  } finally {
+    starting = false;
+  }
+}
+
+async function startDictation(target: Editor) {
+  let state: { ready: boolean };
+  try {
+    state = await speech.status();
+  } catch {
+    toast("نوشتن با صدا در این مرورگر کار نمی‌کند.");
+    return;
+  }
+  if (!state.ready) return offerModel();
+  // Where the text goes: follows edits made while recording, and only in
+  // the document that was open when recording started.
+  const docId = loadedId;
+  let { from, to } = target.state.selection;
+  const follow = ({ transaction }: { transaction: Transaction }) => {
+    from = transaction.mapping.map(from, -1);
+    to = transaction.mapping.map(to, 1);
+  };
+  const meter = el(
+    "span",
+    { className: "meter" },
+    ...Array.from({ length: 5 }, () => el("i")),
+  );
+  const clock = el("span", { className: "clock" }, "۰:۰۰");
+  const stop = iconButton(
+    "stop",
+    "پایان و نوشتن",
+    () => void stopDictation(),
+    "icon stop",
+  );
+  const cancel = el("button", { type: "button", className: "link" }, "لغو");
+  const pill = el(
+    "div",
+    { className: "dictation", role: "status" },
+    el("span", { className: "dot" }),
+    meter,
+    clock,
+    stop,
+    cancel,
+  );
+  let tick: ReturnType<typeof setInterval> | undefined;
+  let active: Recording;
+  try {
+    active = await record(
+      (level) => {
+        meter.querySelectorAll("i").forEach((bar, index) => {
+          (bar as HTMLElement).style.transform =
+            `scaleY(${Math.max(0.15, Math.min(1, level * (1.4 - Math.abs(index - 2) * 0.25)))})`;
+        });
+      },
+      () => {
+        toast("دو دقیقه شد؛ ضبط تمام شد.");
+        void stopDictation();
+      },
+    );
+  } catch {
+    toast(
+      "ویرا به میکروفون دسترسی ندارد. دسترسی را در تنظیمات دستگاه یا مرورگر بدهید.",
+    );
+    return;
+  }
+  recording = active;
+  target.on("transaction", follow);
+  const finish = () => {
+    clearInterval(tick);
+    target.off("transaction", follow);
+    pill.remove();
+    if (recording === active) recording = null;
+    document.querySelector(".mic")?.classList.remove("on");
+    stopDictation = async () => {};
+    cancelDictation = () => {};
+  };
+  cancelDictation = () => {
+    active.cancel();
+    finish();
+  };
+  cancel.onclick = () => cancelDictation();
+  const started = Date.now();
+  tick = setInterval(() => {
+    const seconds = Math.floor((Date.now() - started) / 1000);
+    clock.textContent = `${Math.floor(seconds / 60).toLocaleString("fa-IR")}:${String(
+      seconds % 60,
+    )
+      .padStart(2, "0")
+      .replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d])}`;
+  }, 250);
+  document.querySelector(".mic")?.classList.add("on");
+  document.body.append(pill);
+  stopDictation = async () => {
+    stopDictation = async () => {};
+    pill.classList.add("busy");
+    clock.textContent = "در حال نوشتن…";
+    stop.disabled = true;
+    const audio = await active.stop();
+    try {
+      if (audio.length < 16000 / 2) throw new Error("short");
+      const { text } = await speech.transcribe(audio, settings.englishInLatin);
+      if (!text) toast("چیزی شنیده نشد.");
+      else if (editor !== target || loadedId !== docId) {
+        // The document changed: keep the words rather than misplace them.
+        await navigator.clipboard?.writeText(text).catch(() => {});
+        toast(`نوشته عوض شد؛ متن در حافظهٔ موقت است: ${text}`, 9000);
+      } else {
+        const size = target.state.doc.content.size;
+        const at = { from: Math.min(from, size), to: Math.min(to, size) };
+        const before = target.state.doc.textBetween(
+          Math.max(0, at.from - 1),
+          at.from,
+        );
+        const spaced = before && !/\s/.test(before) ? ` ${text}` : text;
+        target.chain().focus().insertContentAt(at, spaced).run();
+      }
+    } catch (error) {
+      toast(
+        (error as Error).message === "short"
+          ? "ضبط خیلی کوتاه بود."
+          : "تبدیل صدا به متن انجام نشد.",
+      );
+    } finally {
+      finish();
+    }
+  };
+}
+let stopDictation: () => Promise<void> = async () => {};
+let cancelDictation: () => void = () => {};
+// Leaving the page or the app ends a recording and frees the microphone.
+addEventListener("pagehide", () => cancelDictation());
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && recording) void stopDictation();
+});
+
+function offerModel() {
+  const progress = el("progress", { max: 1, value: 0, hidden: true });
+  const start = el(
+    "button",
+    { type: "button", className: "primary" },
+    "دانلود مدل (۲۳۰ مگابایت)",
+  );
+  const note = el("p", { className: "muted small" });
+  start.onclick = async () => {
+    start.disabled = true;
+    if (!(await modelOnServer())) {
+      note.textContent =
+        "مدل گفتار هنوز روی سرور ویرا نیست. به مدیر آزمایش خبر بدهید.";
+      start.disabled = false;
+      return;
+    }
+    progress.hidden = false;
+    try {
+      await speech.download((loaded, total) => {
+        progress.value = loaded / total;
+        note.textContent = `${Math.round((100 * loaded) / total).toLocaleString("fa-IR")}٪`;
+      });
+      closeSheet();
+      toast("مدل آماده است. دوباره روی میکروفون بزنید.");
+    } catch {
+      note.textContent =
+        "دانلود کامل نشد. اتصال را بررسی کنید و دوباره امتحان کنید.";
+      start.disabled = false;
+    }
+  };
+  openSheet(
+    "نوشتن با صدا",
+    el(
+      "p",
+      {},
+      "ویرا گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا به هیچ‌جا فرستاده نمی‌شود. برای این کار یک بار باید مدل گفتار (شنوا کوچیک، ۲۳۰ مگابایت) دانلود شود.",
+    ),
+    start,
+    progress,
+    note,
+  );
+}
+
+// ---------- Export ----------
+
+function openExport() {
+  if (!editor) return;
+  const json = editor.getJSON();
+  const title = titleOf(editor.getText({ blockSeparator: "\n" }));
+  const option = (
+    label: string,
+    hint: string,
+    run: () => Promise<void> | void,
+  ) => {
+    const button = el(
+      "button",
+      { type: "button", className: "option" },
+      el("strong", {}, label),
+      el("small", {}, hint),
+    );
+    button.onclick = async () => {
+      try {
+        await run();
+        closeSheet();
+      } catch {
+        toast("خروجی ساخته نشد.");
+      }
+    };
+    return button;
+  };
+  openSheet(
+    "خروجی",
+    el(
+      "div",
+      { className: "options" },
+      option("Word (.docx)", "برای Word و Google Docs", async () =>
+        saveFile(await toDocx(json), fileName(title, "docx")),
+      ),
+      // The app views have no print dialog: PDF is made on the website.
+      isNative
+        ? null
+        : option("PDF", "از پنجرهٔ چاپ، «ذخیره به‌صورت PDF»", () => {
+            closeSheet();
+            setTimeout(() => print(), 50);
+          }),
+      option("Markdown (.md)", "نیم‌فاصله‌ها حفظ می‌شوند", () =>
+        saveFile(
+          new Blob([toMarkdown(json)], { type: "text/markdown" }),
+          fileName(title, "md"),
+        ),
+      ),
+      option("متن ساده (.txt)", "", () =>
+        saveFile(
+          new Blob([toText(json)], { type: "text/plain" }),
+          fileName(title, "txt"),
+        ),
+      ),
+      option("رونوشت", "کل متن در حافظهٔ موقت", async () => {
+        await navigator.clipboard.writeText(toText(json));
+        toast("رونوشت شد.");
+      }),
+    ),
+  );
+}
+
+// ---------- Settings ----------
+
+function select<T extends string>(
+  label: string,
+  value: T,
+  options: [T, string][],
+  change: (value: T) => void,
+) {
+  const node = el(
+    "select",
+    {},
+    ...options.map(([key, text]) =>
+      el("option", { value: key, selected: key === value }, text),
+    ),
+  );
+  node.onchange = () => change(node.value as T);
+  return el("label", { className: "field" }, el("span", {}, label), node);
+}
+
+async function openSettings() {
+  if (!user) return;
+  const save = async (patch: Partial<Settings>) => {
+    settings = await updateSettings(patch);
+    applyLook();
+    void runCheck();
+  };
+  const categories = el(
+    "div",
+    { className: "checks" },
+    ...(["correctness", "clarity", "engagement", "delivery"] as const).map(
+      (category) => {
+        const box = el("input", {
+          type: "checkbox",
+          checked: settings.categories[category],
+        });
+        box.onchange = () =>
+          save({
+            categories: { ...settings.categories, [category]: box.checked },
+          });
+        return el("label", {}, box, t(`category.${category}` as any));
+      },
+    ),
+  );
+  const dictionary = el(
+    "div",
+    { className: "words" },
+    ...(settings.dictionary.length
+      ? settings.dictionary.map((word) => {
+          const remove = iconButton("close", `برداشتن ${word}`, async () => {
+            await save({
+              dictionary: settings.dictionary.filter((item) => item !== word),
+            });
+            void openSettings();
+          });
+          return el("span", { className: "word" }, word, remove);
+        })
+      : [el("p", { className: "muted small" }, "هنوز واژه‌ای نیفزوده‌اید.")]),
+  );
+  const speechState = el("p", { className: "muted small" }, "…");
+  const speechButton = el("button", { type: "button" });
+  void speech
+    .status()
+    .then((state) => {
+      speechState.textContent = state.ready
+        ? "مدل گفتار روی این دستگاه است."
+        : "مدل گفتار دانلود نشده است.";
+      speechButton.textContent = state.ready
+        ? "پاک کردن مدل (۲۳۰ مگابایت)"
+        : "دانلود مدل";
+      speechButton.onclick = async () => {
+        if (state.ready) {
+          await speech.remove();
+          void openSettings();
+        } else offerModel();
+      };
+    })
+    .catch(() => {
+      speechState.textContent = "نوشتن با صدا در این مرورگر کار نمی‌کند.";
+      speechButton.hidden = true;
+    });
+  const backup = el("button", { type: "button" }, "پشتیبان از همهٔ نوشته‌ها");
+  backup.onclick = () =>
+    saveFile(
+      new Blob([JSON.stringify(exportAll())], { type: "application/json" }),
+      `vira-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    );
+  const restore = el("input", {
+    type: "file",
+    accept: ".json,.md,.txt",
+    hidden: true,
+  });
+  const restoreButton = el("button", { type: "button" }, "آوردن فایل");
+  restoreButton.onclick = () => restore.click();
+  restore.onchange = async () => {
+    const file = restore.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      if (file.name.endsWith(".json"))
+        toast(
+          `${importAll(JSON.parse(text)).toLocaleString("fa-IR")} نوشته آمد.`,
+        );
+      else {
+        const id = createDoc(textToDoc(text), titleOf(text));
+        closeSheet();
+        openDoc(id);
+      }
+      renderDocList();
+    } catch {
+      toast("این فایل خوانده نشد.");
+    }
+  };
+  const signOut = el("button", { type: "button" }, "خروج از حساب");
+  signOut.onclick = async () => {
+    flushSave();
+    await api.logout().catch(() => {});
+    closeSheet();
+    showLogin();
+  };
+  openSheet(
+    "تنظیمات",
+    el("h3", {}, "نمایش"),
+    select(
+      "قلم",
+      settings.font,
+      FONTS.map(
+        (font) =>
+          [
+            font.id,
+            `${t(`font.${font.id}` as any)} · ${t(`font.${font.id}Note` as any)}`,
+          ] as [typeof font.id, string],
+      ),
+      (font) => save({ font }),
+    ),
+    select(
+      "پوسته",
+      settings.theme,
+      [
+        ["system", "مانند دستگاه"],
+        ["light", "روشن"],
+        ["dark", "تیره"],
+      ],
+      (theme) => save({ theme }),
+    ),
+    el("h3", {}, "بررسی متن"),
+    select(
+      "سبک نوشتن",
+      settings.persianRegister,
+      [
+        ["auto", "خودکار، از روی متن"],
+        ["formal", "رسمی (کتابی)"],
+        ["casual", "محاوره (شکسته)"],
+      ],
+      (persianRegister) => save({ persianRegister }),
+    ),
+    (() => {
+      const box = el("input", {
+        type: "checkbox",
+        checked: settings.englishInLatin,
+      });
+      box.onchange = () => save({ englishInLatin: box.checked });
+      return el(
+        "label",
+        { className: "checks" },
+        box,
+        "واژه‌های انگلیسیِ جانیفتاده با حروف انگلیسی (ریکامند ← recommend)",
+      );
+    })(),
+    categories,
+    el("h3", {}, "واژه‌نامهٔ شما"),
+    dictionary,
+    el("h3", {}, "نوشتن با صدا"),
+    speechState,
+    speechButton,
+    el("h3", {}, "نوشته‌ها"),
+    el(
+      "p",
+      { className: "muted small" },
+      "نوشته‌ها فقط روی همین دستگاه ذخیره می‌شوند و به سرور فرستاده نمی‌شوند. گاهی پشتیبان بگیرید.",
+    ),
+    el("div", { className: "row" }, backup, restoreButton, restore),
+    el("h3", {}, "حساب"),
+    el(
+      "p",
+      { className: "muted small" },
+      `${user.username} · ${user.ai ? `بازنویسی با هوش مصنوعی: ${user.aiLeft.toLocaleString("fa-IR")} درخواست امروز` : "بازنویسی با هوش مصنوعی خاموش"}`,
+    ),
+    el("div", { className: "row" }, signOut),
+    el(
+      "p",
+      { className: "muted small about" },
+      "ویرا نرم‌افزار آزاد است (GPL-3.0). ",
+      el("a", { href: "source.txt", target: "_blank" }, "کد منبع"),
+      " · ",
+      el(
+        "a",
+        { href: "licenses/vira-grammar.txt", target: "_blank" },
+        "مدل‌ها و داده‌ها",
+      ),
+      " · ",
+      el(
+        "a",
+        { href: "licenses/app-libraries.txt", target: "_blank" },
+        "کتابخانه‌ها",
+      ),
+    ),
+  );
+}
+
+function textToDoc(text: string) {
+  const blocks = text.replace(/\r\n?/g, "\n").split(/\n{2,}/);
+  return {
+    type: "doc",
+    content: blocks.map((block) => {
+      const heading = /^(#{1,4})\s+(.*)$/.exec(block.trim());
+      if (heading)
+        return {
+          type: "heading",
+          attrs: { level: Math.min(heading[1].length, 3) },
+          content: [{ type: "text", text: heading[2] }],
+        };
+      const lines = block.split("\n");
+      return {
+        type: "paragraph",
+        content: lines.flatMap((line, index) =>
+          index
+            ? [
+                { type: "hardBreak" },
+                ...(line ? [{ type: "text", text: line }] : []),
+              ]
+            : line
+              ? [{ type: "text", text: line }]
+              : [],
+        ),
+      };
+    }),
+  };
+}
+
+void start();

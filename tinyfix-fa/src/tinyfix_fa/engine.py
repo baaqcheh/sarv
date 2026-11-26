@@ -14,8 +14,8 @@ import numpy as np
 import torch
 
 from tinyfix_fa.lexicon import KIND_IDS, TYPED_KIND, Lexicon
-from tinyfix_fa.model import LEFT_WINDOW, RIGHT_WINDOW, WrongWordModel
-from tinyfix_fa.text import PAD, START, ZWNJ, tokenize
+from tinyfix_fa.model import LEFT_WINDOW, RIGHT_WINDOW, build_model
+from tinyfix_fa.text import PAD, START, ZWNJ, sentence_window, tokenize
 
 INPUTS = ("left", "right", "candidates", "kinds")
 
@@ -67,7 +67,7 @@ class Thresholds:
         return cls(decode(data["common"]), decode(data["rare"]), decode(data["inflected"]) if "inflected" in data else None)
 
 
-def torch_scorer(model: WrongWordModel) -> Scorer:
+def torch_scorer(model: torch.nn.Module) -> Scorer:
     model.eval()
 
     @torch.no_grad()
@@ -84,9 +84,9 @@ def onnx_scorer(path: Path) -> Scorer:
     return lambda inputs: session.run(None, inputs)[0]
 
 
-def load_model(run: Path, name: str = "model.pt") -> WrongWordModel:
+def load_model(run: Path, name: str = "model.pt") -> torch.nn.Module:
     config = json.loads((run / "config.json").read_text())
-    model = WrongWordModel(config["vocabulary_size"], config["embedding"], config["hidden"])
+    model = build_model(config)
     model.load_state_dict(torch.load(run / name, map_location="cpu"))
     return model
 
@@ -106,11 +106,8 @@ class Fixer:
         return cls(torch_scorer(load_model(run, name)), lexicon, **options)
 
     def context(self, token_ids: list[int], position: int) -> tuple[list[int], list[int]]:
-        left = [START, *token_ids][max(0, position + 1 - LEFT_WINDOW) : position + 1]
-        left = [PAD] * (LEFT_WINDOW - len(left)) + left
-        right = token_ids[position + 1 : position + 1 + min(self.visible_right, RIGHT_WINDOW)]
-        right = [PAD] * (RIGHT_WINDOW - len(right)) + right[::-1]
-        return left, right
+        """The sentence around the word (text.sentence_window)."""
+        return sentence_window(token_ids, position, LEFT_WINDOW, RIGHT_WINDOW, self.lexicon.sentence_end_ids, START, PAD, self.visible_right)
 
     def inputs(self, tokens: list[str], only: list[int] | None = None) -> tuple[list[int], list[bool], list[bool], dict[str, np.ndarray]]:
         """Model inputs for every judged word (or those at `only`), reading the words around it as typed."""

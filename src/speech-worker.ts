@@ -18,13 +18,25 @@ import {
   toHalf,
 } from "./speech-features";
 import { tidyTranscript } from "./speech-tidy";
+import { EnglishWords, latinTranscript } from "./english-words";
 
 const REVISION = "9c0d63563596d2fdd071554c0b0c5807c6ac448c";
-export const MODEL_URL = `https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-ONNX-fp16/resolve/${REVISION}/shenava_koochik_1_0_ctc_fixed2005_len_att70_13_fp16_full_io_embedded.onnx`;
+const HUGGING_FACE_URL = `https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-ONNX-fp16/resolve/${REVISION}/shenava_koochik_1_0_ctc_fixed2005_len_att70_13_fp16_full_io_embedded.onnx`;
+/** The apps fetch the same file from Vira's own server (`?model=`); the
+ * size and SHA-256 below are checked wherever it comes from. */
+const mirror =
+  typeof self !== "undefined" && "location" in self
+    ? new URL(self.location.href).searchParams.get("model")
+    : null;
+export const MODEL_URL = mirror
+  ? new URL(mirror, self.location.href).href
+  : HUGGING_FACE_URL;
 const MODEL_SHA256 =
   "17ed7b16604823bb0dcccb32363f4bd8a183fc57bfb67bca58be6603c44ef9de";
 const MODEL_BYTES = 230075609;
 const CACHE = "vira-speech-v1";
+/** Stored under one name wherever it came from (its hash is checked). */
+const CACHE_KEY = HUGGING_FACE_URL;
 
 const base = new URL("./", self.location.href).href;
 // The runtime's own files ship with Vira: the default is a CDN, which the
@@ -55,7 +67,7 @@ async function loadSidecars() {
 }
 
 async function cachedModel(): Promise<ArrayBuffer | undefined> {
-  const response = await (await caches.open(CACHE)).match(MODEL_URL);
+  const response = await (await caches.open(CACHE)).match(CACHE_KEY);
   return response ? response.arrayBuffer() : undefined;
 }
 
@@ -88,7 +100,7 @@ function download(progress: (loaded: number, total: number) => void) {
     await (
       await caches.open(CACHE)
     ).put(
-      MODEL_URL,
+      CACHE_KEY,
       new Response(bytes, {
         headers: { "Content-Type": "application/octet-stream" },
       }),
@@ -148,7 +160,22 @@ function windows(audio: Float32Array): Float32Array[] {
   return out;
 }
 
-async function transcribe(audio: Float32Array) {
+let english: Promise<EnglishWords> | undefined;
+/** English words in Persian letters (the englishInLatin setting). */
+function loadEnglish() {
+  return (english ??= fetch(`${base}tinyfix/english.tsv`)
+    .then((response) => {
+      if (!response.ok) throw new Error("Missing English word table.");
+      return response.text();
+    })
+    .then((table) => new EnglishWords(table))
+    .catch((error) => {
+      english = undefined;
+      throw error;
+    }));
+}
+
+async function transcribe(audio: Float32Array, englishInLatin = false) {
   const model = await getSession();
   const { filters, tokens, blank } = await loadSidecars();
   const parts: string[] = [];
@@ -175,7 +202,11 @@ async function transcribe(audio: Float32Array) {
     const data = await logits.getData();
     parts.push(ctcDecode(data as Uint16Array, usable, vocab, tokens, blank));
   }
-  return tidyTranscript(parts.filter(Boolean).join(" "));
+  const text = tidyTranscript(parts.filter(Boolean).join(" "));
+  if (!englishInLatin) return text;
+  // Without the table the words stay in Persian letters, as before.
+  const table = await loadEnglish().catch(() => undefined);
+  return table ? latinTranscript(text, table) : text;
 }
 
 self.onmessage = async ({ data }) => {
@@ -183,7 +214,7 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ id: data.id, ...message });
   try {
     if (data.type === "status") {
-      const model = await (await caches.open(CACHE)).match(MODEL_URL);
+      const model = await (await caches.open(CACHE)).match(CACHE_KEY);
       reply({ ok: true, ready: !!model, downloading: !!downloading, backend });
     } else if (data.type === "download") {
       await download((loaded, total) =>
@@ -197,7 +228,10 @@ self.onmessage = async ({ data }) => {
       reply({ ok: true });
     } else if (data.type === "transcribe") {
       const started = performance.now();
-      const text = await transcribe(data.audio as Float32Array);
+      const text = await transcribe(
+        data.audio as Float32Array,
+        data.englishInLatin === true,
+      );
       reply({
         ok: true,
         text,

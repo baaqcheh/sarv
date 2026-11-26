@@ -148,3 +148,39 @@ test("English words in Persian text, in either alphabet, are left as written", a
     [],
   );
 });
+
+test("a slow context model returns the other cards now and its own on a later check", async () => {
+  const [wasmFile, persianPack, aff, dic] = await Promise.all([
+    readFile("node_modules/lingotweaker-wasm/web/lt_wasm_bg.wasm"),
+    readFile("node_modules/lingotweaker-data-fa/packs/fa.pack.gz"),
+    readFile("node_modules/dictionary-fa/index.aff", "utf8"),
+    readFile("node_modules/dictionary-fa/index.dic", "utf8"),
+  ]);
+  const text = "دانشجویان دانشگاه تهرن در بازارر بودند";
+  let release!: () => void;
+  const scored = new Promise<void>((resolve) => (release = resolve));
+  let runs = 0;
+  const checker = createLtChecker(
+    "fa",
+    async () => ({
+      wasm: Uint8Array.from(wasmFile).buffer,
+      pack: gunzipSync(persianPack),
+      dictionary: { aff, dic },
+    }),
+    async () => async (draft: string) => {
+      runs++;
+      await scored;
+      const offset = draft.indexOf("تهرن");
+      return [{ offset, length: 4, original: "تهرن", replacement: "تهران", margin: 12, close: [] }];
+    },
+  );
+  const first = await checker.checkWithStatus(text);
+  assert.equal(first.pending, true);
+  assert(first.issues.some((issue) => issue.original === "بازارر"));
+  release();
+  const second = await checker.checkWithStatus(text);
+  assert.equal(second.pending, false);
+  assert.equal(second.issues.find((issue) => issue.original === "تهرن")?.replacements[0], "تهران");
+  // The retry waited for the scoring already under way.
+  assert.equal(runs, 1);
+});

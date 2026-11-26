@@ -5,6 +5,8 @@ export interface TransformRequest {
   instruction?: string;
   targetLanguage?: "en" | "fa";
   register?: "auto" | "formal" | "casual";
+  /** Write English words Persian has not adopted in English letters. */
+  englishInLatin?: boolean;
   /** Real couplets from Ganjoor for the poetic tone. */
   verses?: Verse[];
 }

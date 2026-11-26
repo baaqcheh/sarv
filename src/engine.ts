@@ -20,4 +20,6 @@ export interface EngineOptions {
   categories?: Partial<Record<Category, boolean>>;
   /** Formal or colloquial Persian; auto follows the text's own register. */
   persianRegister?: "auto" | "formal" | "casual";
+  /** Offer English spelling for English words Persian has not adopted. */
+  englishInLatin?: boolean;
 }

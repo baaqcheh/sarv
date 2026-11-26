@@ -14,6 +14,8 @@ import {
   useDictionary,
 } from "./persian-register";
 import { normalizeWord, wordKey, type WrongWord } from "./wrong-word";
+import { withEnglishWords, type EnglishWords } from "./english-words";
+import { LOANWORDS } from "./persian-loanwords";
 
 /** Finds real words in the wrong place (see wrong-word.ts). */
 export type WrongWordFinder = (text: string) => Promise<WrongWord[]>;
@@ -58,14 +60,23 @@ export function withWrongWords(
         issue.ruleId === "fa-spelling" &&
         issue.offset === word.offset &&
         issue.length === word.length
-      )
+      ) {
+        // The model's pick goes first, unless the dictionary's first
+        // suggestion scores about as well: اسابت is اصابت (a same-sound
+        // letter) before اسارت.
+        const first = word.close.includes(issue.replacements[0])
+          ? issue.replacements[0]
+          : word.replacement;
         result[overlapping] = {
           ...issue,
           replacements: [
-            word.replacement,
-            ...issue.replacements.filter((r) => r !== word.replacement),
+            first,
+            ...[word.replacement, ...issue.replacements].filter(
+              (r, i, all) => r !== first && all.indexOf(r) === i,
+            ),
           ],
         };
+      }
       continue;
     }
     result.push({
@@ -146,6 +157,8 @@ export function createLtChecker(
   }>,
   /** Optional: when it fails, the other checks still return. */
   loadWrongWords?: () => Promise<WrongWordFinder>,
+  /** Optional, for the englishInLatin setting; a failure leaves it out. */
+  loadEnglish?: () => Promise<EnglishWords>,
 ) {
   let loading:
     | Promise<{
@@ -180,15 +193,41 @@ export function createLtChecker(
       loading = undefined;
       throw error;
     }));
-  return {
+  // A repeated check of the same text (a retry while the model is still
+  // scoring) waits for the scoring already under way instead of starting over.
+  let inFlight: { text: string; found: Promise<WrongWord[]> } | undefined;
+  const findWrongWordsOnce = (text: string) => {
+    if (inFlight?.text === text) return inFlight.found;
+    const found = loadWrongWords!().then((find) => find(text));
+    const entry = { text, found };
+    inFlight = entry;
+    const done = () => {
+      if (inFlight === entry) inFlight = undefined;
+    };
+    found.then(done, done);
+    return found;
+  };
+  const checker = {
     async check(text: string, options: EngineOptions = {}): Promise<Issue[]> {
-      if (!text.trim()) return [];
+      return (await checker.checkWithStatus(text, options)).issues;
+    },
+    /**
+     * Issues, and whether the context model was still scoring when they were
+     * returned (it only gets WRONG_WORD_WAIT_MS): ask again for its cards.
+     */
+    async checkWithStatus(
+      text: string,
+      options: EngineOptions = {},
+    ): Promise<{ issues: Issue[]; pending: boolean }> {
+      if (!text.trim()) return { issues: [], pending: false };
+      const english =
+        options.englishInLatin && loadEnglish
+          ? loadEnglish().catch(() => undefined)
+          : undefined;
       const wrongWords =
         options.categories?.correctness === false || !loadWrongWords
           ? undefined
-          : loadWrongWords()
-              .then((find) => find(text))
-              .catch(() => [] as WrongWord[]);
+          : findWrongWordsOnce(text).catch(() => [] as WrongWord[]);
       const { instance, speller } = await engine();
       const prose = proseMask(text);
       // Arabic yeh/kaf are reported by Vira itself (see persian.ts); the engine
@@ -214,16 +253,31 @@ export function createLtChecker(
         speller ? persianSpellingIssues(text, speller, options, register) : [],
         register,
       );
-      if (!wrongWords) return issues;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const found = await Promise.race([
-        wrongWords,
-        new Promise<WrongWord[]>((resolve) => {
-          timer = setTimeout(() => resolve([]), WRONG_WORD_WAIT_MS);
-        }),
-      ]);
-      clearTimeout(timer);
-      return withWrongWords(text, issues, found, options);
+      let checked = issues;
+      let pending = false;
+      if (wrongWords) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const found = await Promise.race([
+          wrongWords,
+          new Promise<undefined>((resolve) => {
+            timer = setTimeout(() => resolve(undefined), WRONG_WORD_WAIT_MS);
+          }),
+        ]);
+        clearTimeout(timer);
+        pending = !found;
+        checked = withWrongWords(text, checked, found ?? [], options);
+      }
+      const table = await english;
+      if (!table) return { issues: checked, pending };
+      // A Persian word the dictionary knows stays Persian; listed loanwords
+      // count as English here (پرزنت, ریپورت are the writer's choice).
+      const known = (word: string) =>
+        !!speller?.known(word) && !LOANWORDS.has(normalizeWord(word));
+      return {
+        issues: withEnglishWords(text, checked, table, options, known),
+        pending,
+      };
     },
   };
+  return checker;
 }

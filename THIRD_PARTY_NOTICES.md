@@ -14,3 +14,13 @@ Vira is a fork of [grammai](https://github.com/zilvestro/grammai) by zilvestro. 
 A source release should include the pinned upstream LingoTweaker source archive alongside Vira's source and build instructions. Do not remove upstream notices when repackaging a release.
 
 Project names in these notices identify their respective projects; Vira is independent and is not endorsed by them.
+
+## Vira app (website, iOS, Android)
+
+- **Tiptap 3 and ProseMirror:** the editor, MIT. **docx:** Word export, MIT.
+  **linkifyjs, orderedmap, rope-sequence, w3c-keyname, is-buffer:** their
+  dependencies, MIT. The build lists every library bundled into the app's
+  scripts, with its licence text, in `licenses/app-libraries.txt`.
+- **Capacitor 8:** the iOS and Android shells (`app/ios`, `app/android`), MIT.
+- The app also ships the extension's checker, dictionaries, fonts, ONNX Runtime
+  and speech model credits listed above.

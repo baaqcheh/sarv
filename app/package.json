@@ -1,0 +1,16 @@
+{
+  "name": "vira-app",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "description": "Vira's iOS and Android shells (Capacitor). Dependencies live in the repository root.",
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2",
+    "@capacitor/filesystem": "8.1.5",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

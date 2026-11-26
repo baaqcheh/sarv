@@ -2,6 +2,7 @@
 // benchmark: the packaged bundle from public/tinyfix, scored by ONNX Runtime
 // Web's WebAssembly build, as in the browser.
 import { readFileSync } from "node:fs";
+import { EnglishWords } from "../src/english-words";
 import * as ort from "onnxruntime-web";
 import {
   BUNDLE_FILES,
@@ -13,7 +14,8 @@ import {
   type Scorer,
 } from "../src/wrong-word";
 
-const FOLDER = "public/tinyfix/";
+// TINYFIX_FOLDER: another bundle, to compare models.
+const FOLDER = process.env.TINYFIX_FOLDER ?? "public/tinyfix/";
 ort.env.wasm.numThreads = 1;
 
 function read(name: string) {
@@ -63,4 +65,10 @@ export function loadWrongWords() {
     const score = cachedScorer(await nodeScorer(), lexicon.manifest.candidates);
     return (text: string) => findWrongWords(lexicon, text, score);
   })());
+}
+
+let english: EnglishWords | undefined;
+/** For createLtChecker's fourth argument. */
+export async function loadEnglish() {
+  return (english ??= new EnglishWords(readFileSync(FOLDER + "english.tsv", "utf8")));
 }

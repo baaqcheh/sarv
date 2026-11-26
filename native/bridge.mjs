@@ -114,6 +114,7 @@ export function validateRequest(request) {
     style,
     model,
     register,
+    ...(request.englishInLatin === true ? { englishInLatin: true } : {}),
     ...(request.operation === "translate"
       ? { targetLanguage: request.targetLanguage }
       : {}),

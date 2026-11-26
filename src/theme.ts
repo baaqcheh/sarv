@@ -62,7 +62,7 @@ export async function initializePageTheme({ toggle = true } = {}) {
   };
   render();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-  chrome.storage.onChanged.addListener(async (changes) => {
+  globalThis.chrome?.storage?.onChanged.addListener(async (changes) => {
     if (changes.settings) {
       settings = await getSettings();
       if (setUiLanguage(settings.uiLanguage)) location.reload();

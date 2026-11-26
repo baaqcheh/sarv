@@ -66,6 +66,7 @@ class Sampler:
         self.neighbor_kinds = torch.from_numpy(lexicon.neighbor_kinds).to(device).long()
         self.has_neighbors = self.neighbors[:, 0] != PAD
         self.trusted = torch.from_numpy(lexicon.trusted).to(device)
+        self.sentence_ends = torch.tensor(sorted(lexicon.sentence_end_ids), dtype=torch.long, device=device)
         kind_weight = torch.zeros(KIND_COUNT, device=device)
         for kind, weight in options.kind_weights.items():
             kind_weight[KIND_IDS[kind]] = weight
@@ -141,12 +142,16 @@ class Sampler:
             left, right = self._noisy_context(left), self._noisy_context(right)
         left, right = self.model_id[left], self.model_id[right]
 
-        # A document start ends the context: nothing before <s> belongs to this document.
+        # The context is the sentence (text.sentence_window): a mark that ends the previous
+        # sentence reads as <s>, and nothing before <s> belongs to this sentence or document.
+        left = torch.where(torch.isin(left, self.sentence_ends), torch.full_like(left, START), left)
         starts = left == START
         after_start = starts.flip(1).cumsum(1).flip(1) - starts.long() > 0
         left = left.masked_fill(after_start, PAD)
         right_starts = (right == START).long().cumsum(1) > 0
         right = right.masked_fill(right_starts, PAD)
+        right_ends = torch.isin(right, self.sentence_ends).long()
+        right = right.masked_fill(right_ends.cumsum(1) - right_ends > 0, PAD)
 
         visible_right = torch.randint(0, RIGHT_WINDOW + 1, (count, 1), device=self.device)
         right = right.masked_fill(torch.arange(RIGHT_WINDOW, device=self.device).unsqueeze(0) >= visible_right, PAD).flip(1)

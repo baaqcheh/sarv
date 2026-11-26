@@ -59,6 +59,8 @@ interface Session {
   checkError?: string;
   language?: WritingLanguage;
   checkKey?: string;
+  /** Asks left while the context model is still scoring this text. */
+  pendingTries?: number;
   editing?: boolean;
   rewrite?: RewriteView & {
     requestId: string;
@@ -473,7 +475,8 @@ async function run() {
     position();
     return;
   }
-  if (text !== session.text) {
+  const changed = text !== session.text;
+  if (changed) {
     if (!undoState || undoState.after !== text) status = "";
     if (session.rewrite) {
       cancelRewrite(false);
@@ -490,9 +493,14 @@ async function run() {
   const current = session;
   current.checkKey = nextCheckKey;
   const revision = ++checkRevision;
-  current.issues = [];
+  // Asking again for the context model's cards keeps the cards already shown.
+  const refreshing = current.pendingTries !== undefined && !changed;
+  if (!refreshing) {
+    current.pendingTries = undefined;
+    current.issues = [];
+  }
   current.checkError = undefined;
-  current.checking = !!enabled();
+  current.checking = !!enabled() && !refreshing;
   sendState();
   render();
   position();
@@ -536,6 +544,14 @@ async function run() {
         throw new Error(result?.error || t("error.checkUnavailable"));
       current.issues = result.issues;
       current.language = result.language;
+      // The context model was still scoring a long draft: show these cards
+      // and ask again for its own. Typing replaces this timer.
+      const tries = current.pendingTries ?? 10;
+      if (result.pending && tries > 0) {
+        current.pendingTries = tries - 1;
+        current.checkKey = undefined;
+        timer = setTimeout(run, 1000);
+      } else current.pendingTries = undefined;
     } catch (error) {
       if (session !== current || revision !== checkRevision) return;
       current.checkError =

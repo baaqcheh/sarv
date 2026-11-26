@@ -17,7 +17,7 @@ from tinyfix_fa.benchmark import held_out_documents
 from tinyfix_fa.corpus import Corpus
 from tinyfix_fa.engine import INPUTS, Fixer, load_model, onnx_scorer
 from tinyfix_fa.lexicon import _INFLECTION_SUFFIXES, _VOWEL_ENDINGS, GUARDED_MIN_ROW, MIN_INFLECTED_STEM, STEM_MAX_ROW, Lexicon
-from tinyfix_fa.model import LEFT_WINDOW, RIGHT_WINDOW, WrongWordModel
+from tinyfix_fa.model import LEFT_WINDOW, RIGHT_WINDOW
 from tinyfix_fa.text import PAD
 
 
@@ -32,7 +32,7 @@ def margins(scores: np.ndarray, candidates: np.ndarray) -> np.ndarray:
     return scores[:, 1:].max(1) - scores[:, 0]
 
 
-def export_model(model: WrongWordModel, fixer: Fixer, corpus: Corpus, output: Path) -> dict:
+def export_model(model: torch.nn.Module, fixer: Fixer, corpus: Corpus, output: Path) -> dict:
     float_path, quantized_path = output / "model-fp32.onnx", output / "model.onnx"
     width = fixer.lexicon.neighbors.shape[1] + 1
     example = tuple(torch.ones(2, size, dtype=torch.long) for size in (LEFT_WINDOW, RIGHT_WINDOW, width, width))
@@ -46,7 +46,10 @@ def export_model(model: WrongWordModel, fixer: Fixer, corpus: Corpus, output: Pa
         opset_version=17,
         dynamo=False,
     )
-    quantize_dynamic(float_path, quantized_path, weight_type=QuantType.QUInt8, op_types_to_quantize=["MatMul", "Gather"])
+    # Only weights are quantized: attention multiplies two activations, which stay float.
+    quantize_dynamic(
+        float_path, quantized_path, weight_type=QuantType.QUInt8, op_types_to_quantize=["MatMul", "Gather"], extra_options={"MatMulConstBOnly": True}
+    )
 
     inputs = parity_inputs(fixer, corpus)
     reference = fixer.score(inputs)
@@ -93,6 +96,8 @@ def main() -> None:
         "candidates": fixer.lexicon.neighbors.shape[1] + 1,
         "vocabulary": len(fixer.lexicon.words),
         "kinds": json.loads((lexicon_folder / "kinds.json").read_text()),
+        # The context is the sentence (text.sentence_window): these ids end one.
+        "sentence_ends": sorted(fixer.lexicon.sentence_end_ids),
         "thresholds": json.loads(thresholds.read_text()) if thresholds.exists() else None,
         # For Lexicon.is_inflected, whose words use thresholds["inflected"]: the run-time port mirrors it.
         "inflections": {

@@ -17,6 +17,7 @@ export async function checkLocal(
       dictionary: options.dictionary,
       categories: options.categories,
       persianRegister: options.persianRegister,
+      englishInLatin: options.englishInLatin,
     },
   });
 }

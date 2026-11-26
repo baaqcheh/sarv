@@ -1,0 +1,11 @@
+{
+  "name": "ویرا",
+  "short_name": "ویرا",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fdfbf7",
+  "theme_color": "#17634f",
+  "icons": [{ "src": "brand/icon.png", "sizes": "512x512", "type": "image/png" }]
+}

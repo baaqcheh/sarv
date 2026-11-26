@@ -257,7 +257,14 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
           at += chunk.length;
           if (at >= done.samples) break;
         }
-        return speech({ type: "transcribe", audio }, [audio.buffer]);
+        return speech(
+          {
+            type: "transcribe",
+            audio,
+            englishInLatin: message.englishInLatin === true,
+          },
+          [audio.buffer],
+        );
       }
       default:
         return { ok: false, error: "unknown" };

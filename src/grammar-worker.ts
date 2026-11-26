@@ -7,6 +7,7 @@ import {
   type LtLanguage,
   type WrongWordFinder,
 } from "./lt-engine";
+import { EnglishWords } from "./english-words";
 import {
   BUNDLE_FILES,
   Lexicon,
@@ -94,6 +95,21 @@ function loadWrongWords() {
   }));
 }
 
+let english: Promise<EnglishWords> | undefined;
+/** English words in Persian letters, for the englishInLatin setting. */
+function loadEnglish() {
+  return (english ??= fetch("tinyfix/english.tsv")
+    .then((response) => {
+      if (!response.ok) throw new Error("Missing English word table.");
+      return response.text();
+    })
+    .then((table) => new EnglishWords(table))
+    .catch((error) => {
+      english = undefined;
+      throw error;
+    }));
+}
+
 const packs: Record<LtLanguage, string> = { fa: "persian.pack.gz" };
 const dictionaries: Record<LtLanguage, string> = { fa: "fa" };
 
@@ -151,7 +167,7 @@ function checkerFor(language: LtLanguage) {
         loadDictionary(language),
       ]);
       return { wasm: wasmBytes, pack, dictionary };
-    }, loadWrongWords);
+    }, loadWrongWords, loadEnglish);
     checkers.set(language, checker);
   }
   return checker;
@@ -163,11 +179,10 @@ self.onmessage = async ({ data }) => {
       throw new Error("Invalid draft length.");
     if (data.language !== "fa")
       throw new Error("Unsupported language.");
-    const issues = await checkerFor(data.language).check(
-      data.text,
-      data.options,
-    );
-    self.postMessage({ id: data.id, ok: true, issues });
+    const { issues, pending } = await checkerFor(
+      data.language,
+    ).checkWithStatus(data.text, data.options);
+    self.postMessage({ id: data.id, ok: true, issues, pending });
   } catch {
     self.postMessage({
       id: data.id,

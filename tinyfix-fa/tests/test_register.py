@@ -22,11 +22,12 @@ def test_explicit_by_host_or_density():
 
 
 def test_span_positions_cover_spans_and_respect_window():
-    length = 100
-    spans = np.array([[0, 30], [50, 60], [55, 70], [95, 100]])
+    w = LEFT_WINDOW
+    length = 4 * w + 40
+    spans = np.array([[0, w + 10], [w + 30, w + 40], [w + 35, w + 50], [length - 5, length]])
     positions = set(span_positions(spans, length).tolist())
-    assert 25 in positions and 65 in positions
-    assert 40 not in positions and 70 not in positions
+    assert w + 5 in positions and w + 45 in positions
+    assert w + 20 not in positions and w + 50 not in positions
     assert all(LEFT_WINDOW < p < length - RIGHT_WINDOW - 1 for p in positions)
 
 

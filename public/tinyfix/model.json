@@ -1,6 +1,6 @@
 {
-  "left_window": 16,
-  "right_window": 4,
+  "left_window": 32,
+  "right_window": 16,
   "candidates": 9,
   "vocabulary": 100000,
   "kinds": {
@@ -10,27 +10,33 @@
     "keyboard": 3,
     "typo": 4
   },
+  "sentence_ends": [
+    80,
+    93,
+    100,
+    135
+  ],
   "thresholds": {
     "common": {
       "default": null,
-      "dots": 6.93,
-      "keyboard": 6.5625,
-      "sound_alike": 6.0378,
-      "typo": 6.4525
+      "dots": 7.2435,
+      "keyboard": 6.5586,
+      "sound_alike": 6.1228,
+      "typo": 7.2087
     },
     "rare": {
       "default": null,
-      "dots": 14.2736,
-      "keyboard": 11.757,
-      "sound_alike": 9.6316,
-      "typo": 11.6646
+      "dots": 12.5528,
+      "keyboard": 12.3543,
+      "sound_alike": 10.5966,
+      "typo": 10.8756
     },
     "inflected": {
       "default": null,
       "dots": null,
-      "keyboard": 14.3066,
+      "keyboard": null,
       "sound_alike": null,
-      "typo": 13.9117
+      "typo": 15.5282
     }
   },
   "inflections": {
@@ -84,18 +90,18 @@
     "guarded_min_row": 20000
   },
   "export": {
-    "parity_cases": 101061,
+    "parity_cases": 101042,
     "model-fp32.onnx": {
-      "mb": 28.68,
+      "mb": 28.75,
       "max_score_difference": 0.0,
       "pick_agreement": 1.0,
       "mean_margin_difference": 0.0
     },
     "model.onnx": {
-      "mb": 7.31,
-      "max_score_difference": 1.0209,
-      "pick_agreement": 0.9945,
-      "mean_margin_difference": 0.1865
+      "mb": 7.51,
+      "max_score_difference": 1.2862,
+      "pick_agreement": 0.9935,
+      "mean_margin_difference": 0.2177
     }
   }
 }

@@ -156,6 +156,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
             ? { instruction: custom!.instruction }
             : {}),
           register: settings.persianRegister,
+          ...(settings.englishInLatin ? { englishInLatin: true } : {}),
           ...(isTranslation(message.style)
             ? {
                 targetLanguage: translationTarget(message.style, message.text),
@@ -354,7 +355,13 @@ function speechMessage(
     }
     owner = undefined;
   }
-  offscreen(op, { tabId })
+  // The hidden page cannot read settings: dictation's English setting travels with stop.
+  (op === "stop"
+    ? getSettings().then((settings) =>
+        offscreen(op, { tabId, englishInLatin: settings.englishInLatin }),
+      )
+    : offscreen(op, { tabId })
+  )
     .then(respond)
     .catch(() => respond({ ok: false, error: "runtime" }));
   return true;

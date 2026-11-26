@@ -1,0 +1,13 @@
+{
+  "appId": "app.vira.editor",
+  "appName": "ویرا",
+  "webDir": "www",
+  "backgroundColor": "#fdfbf7",
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

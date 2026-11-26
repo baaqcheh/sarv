@@ -27,3 +27,10 @@ bench/results/
 # Local design and debugging scripts
 scripts/*.local.mjs
 scripts/*.local.ts
+
+# Vira app builds and the test server's accounts
+app/www/
+app/server-dist/
+app/server/data/
+app/ios/App/App/public/
+app/android/app/src/main/assets/public/

@@ -31,7 +31,7 @@ import numpy as np
 from tinyfix_fa.corpus import Corpus
 from tinyfix_fa.orthography import DOT_PAIRS, KEYBOARD_PAIRS, SOUND_PAIRS, ErrorKind, NeighborIndex, classify
 from tinyfix_fa.register import NEVER_SUGGEST
-from tinyfix_fa.text import FOREIGN, NUMBER, PAD, PERSIAN_LETTERS, SPECIAL_TOKENS, START, UNK, ZWNJ, is_persian_word
+from tinyfix_fa.text import FOREIGN, NUMBER, PAD, PERSIAN_LETTERS, SENTENCE_ENDS, SPECIAL_TOKENS, START, UNK, ZWNJ, is_latin_word, is_persian_word
 
 MAX_NEIGHBORS = 8
 SLIPS_PER_WORD = 4
@@ -46,6 +46,9 @@ NOISE_MAX_COUNT = 50
 SUSPECT_KINDS = frozenset({ErrorKind.SOUND_ALIKE, ErrorKind.DOTS, ErrorKind.KEYBOARD, ErrorKind.TYPO})
 MIN_VERB_COUNT = 20
 MIN_PUNCTUATION_COUNT = 100
+# The commonest English words in the corpus get their own rows: read as context, never judged.
+MAX_LATIN_WORDS = 3000
+MIN_LATIN_COUNT = 50
 MIN_SLIP_SOURCE_COUNT = 30
 
 TYPED_KIND = 0
@@ -188,6 +191,10 @@ class Lexicon:
         return set(self.protected)
 
     @cached_property
+    def sentence_end_ids(self) -> set[int]:
+        return {self.ids[mark] for mark in SENTENCE_ENDS if mark in self.ids}
+
+    @cached_property
     def index(self) -> NeighborIndex:
         return NeighborIndex(self.words[index] for index in np.nonzero(self.suggestable)[0])
 
@@ -195,7 +202,9 @@ class Lexicon:
         """The id the model reads for a context word."""
         if token in self.ids:
             return self.ids[token]
-        return self.ids[unknown_class(token)] if is_persian_word(token) else UNK
+        if is_persian_word(token):
+            return self.ids[unknown_class(token)]
+        return FOREIGN if is_latin_word(token) else UNK
 
     def is_known_stem(self, word: str) -> bool:
         """A common vocabulary word that may be suggested, so not itself a likely slip (ابران)."""
@@ -262,7 +271,8 @@ def build(corpus: Corpus, size: int, protected_file: Path | None, seed: int) -> 
     counts = {token: int(count) for token, count in zip(corpus.types, corpus.counts.tolist(), strict=True) if count}
     ranked = sorted((token for token in counts if is_persian_word(token)), key=lambda token: (-counts[token], token))
     punctuation = sorted(token for token in counts if len(token) == 1 and not token.isalnum() and token != ZWNJ and counts[token] >= MIN_PUNCTUATION_COUNT)
-    reserved = SPECIAL_TOKENS + UNKNOWN_CLASSES + punctuation
+    latin = sorted((token for token in counts if is_latin_word(token) and counts[token] >= MIN_LATIN_COUNT), key=lambda token: (-counts[token], token))[:MAX_LATIN_WORDS]
+    reserved = SPECIAL_TOKENS + UNKNOWN_CLASSES + punctuation + latin
     words = reserved + ranked[: size - len(reserved)]
     ids = {word: index for index, word in enumerate(words)}
     protected = protected_words(counts, protected_file)

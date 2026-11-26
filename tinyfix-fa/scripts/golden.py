@@ -39,6 +39,15 @@ EDGE_CASES = [
     "Hello world, this is English only.",
     "\ufeffسلام دنیا، امروز هوا خوب است",
     "کتاب\ufeffها را آوردم\x1cو رفتم\x85بعد برگشتم",
+    # The context is the sentence: marks end it on both sides (text.sentence_window).
+    "هوا سرد بود. ما به بازار رفتیم! آیا نان خریدی؟ نه؛ فردا می‌خرم. شیر هم نداریم.",
+    "او گفت: «فردا میایم.» سپس رفت... و دیگر برنگشت؟! همه منتظر ماندند",
+    # Longer than the windows on both sides.
+    " ".join(["در این سال‌ها مردم شهر ما برای ساختن خانه‌های تازه و مدرسه‌های بزرگ"] * 6) + " و سرانجام کار تمام شد",
+    # English words: common ones have their own rows, others read as <lat>.
+    "ما تا information لازمه رو بررسی نکنیم نمیتونیم چیزی رو recommend کنیم",
+    "the meeting was about Python and machine learning در دانشگاه تهرن برگزار شد",
+    "رزمندگان به طور خسمانه‌ای مورد اسابت و حمله قرار گرفتند",
 ]
 
 

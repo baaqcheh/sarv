@@ -20,6 +20,9 @@ export interface Settings {
   persianRegister: "auto" | "formal" | "casual";
   /** The poetic tone looks up real couplets on Ganjoor. */
   ganjoor: boolean;
+  /** English words Persian has not adopted are written in English letters:
+   * a card when typed in Persian letters, and directly in dictation. */
+  englishInLatin: boolean;
   /** Vira's interface is Persian; "en" is a hidden setting for tests. */
   uiLanguage: UiLanguagePreference;
   categories: Record<Category, boolean>;
@@ -45,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dictionary: [],
   persianRegister: "auto",
   ganjoor: true,
+  englishInLatin: false,
   uiLanguage: "auto",
   categories: {
     correctness: true,
@@ -53,9 +57,28 @@ export const DEFAULT_SETTINGS: Settings = {
     delivery: true,
   },
 };
+/** Settings live in the extension's storage, or the page's in the apps. */
+const extensionStorage = () =>
+  typeof chrome !== "undefined" ? chrome.storage?.local : undefined;
+async function readStored(): Promise<Partial<Settings> | undefined> {
+  const storage = extensionStorage();
+  if (storage)
+    return (await storage.get("settings")).settings as Partial<Settings>;
+  try {
+    return (
+      JSON.parse(localStorage.getItem("vira.settings") ?? "null") ?? undefined
+    );
+  } catch {
+    return undefined;
+  }
+}
+async function writeStored(settings: Settings) {
+  const storage = extensionStorage();
+  if (storage) await storage.set({ settings });
+  else localStorage.setItem("vira.settings", JSON.stringify(settings));
+}
 export async function getSettings(): Promise<Settings> {
-  const stored = await chrome.storage.local.get("settings");
-  const settings = stored.settings as Partial<Settings> | undefined;
+  const settings = await readStored();
   return {
     ...DEFAULT_SETTINGS,
     ...settings,
@@ -66,7 +89,7 @@ export async function updateSettings(
   patch: Partial<Settings>,
 ): Promise<Settings> {
   const settings = { ...(await getSettings()), ...patch };
-  await chrome.storage.local.set({ settings });
+  await writeStored(settings);
   return settings;
 }
 export type RewriteStyle =

@@ -19,6 +19,8 @@ import { providerErrorMessage } from "./provider-errors";
 type Category = keyof Settings["categories"];
 const enabled = document.querySelector<HTMLInputElement>("#enabled")!;
 const ganjoor = document.querySelector<HTMLInputElement>("#ganjoor")!;
+const englishInLatin =
+  document.querySelector<HTMLInputElement>("#english-in-latin")!;
 const persianRegister =
   document.querySelector<HTMLSelectElement>("#persian-register")!;
 const aiProvider = document.querySelector<HTMLSelectElement>("#ai-provider")!;
@@ -193,6 +195,7 @@ function render(): void {
   enabled.checked = settings.enabled;
   persianRegister.value = settings.persianRegister;
   ganjoor.checked = settings.ganjoor;
+  englishInLatin.checked = settings.englishInLatin;
   aiProvider.value = settings.aiProvider;
   renderAi();
   for (const toggle of categoryToggles)
@@ -257,6 +260,9 @@ function render(): void {
 
 enabled.addEventListener("change", () => save({ enabled: enabled.checked }));
 ganjoor.addEventListener("change", () => save({ ganjoor: ganjoor.checked }));
+englishInLatin.addEventListener("change", () =>
+  save({ englishInLatin: englishInLatin.checked }),
+);
 persianRegister.addEventListener("change", () =>
   save({
     persianRegister: persianRegister.value as Settings["persianRegister"],

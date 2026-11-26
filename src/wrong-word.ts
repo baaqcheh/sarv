@@ -12,8 +12,9 @@
 export const PAD = 0;
 export const UNK = 1;
 const START = 3;
+/** Any Latin word without its own row (tinyfix-fa's <lat>). */
+const FOREIGN = 4;
 const NUMBER_TOKEN = "<num>";
-const FOREIGN_TOKEN = "<lat>";
 const ZWNJ = "‌";
 const TYPED_KIND = 0;
 
@@ -103,7 +104,7 @@ export function tokenize(text: string): Token[] {
     const text = /^\p{Nd}/u.test(raw)
       ? NUMBER_TOKEN
       : /^[A-Za-z]/.test(raw)
-        ? FOREIGN_TOKEN
+        ? raw.toLowerCase()
         : raw;
     tokens.push({ text, start, end });
   }
@@ -308,6 +309,8 @@ type Table = Record<string, number>;
 export interface Manifest {
   left_window: number;
   right_window: number;
+  /** Ids that end a sentence; the context stops at them (v3 and later). */
+  sentence_ends?: number[];
   candidates: number;
   vocabulary: number;
   thresholds: Record<"common" | "rare", Record<string, number | null>> & {
@@ -433,7 +436,9 @@ export class Lexicon {
   modelToken(token: string): number {
     const id = this.ids.get(token);
     if (id !== undefined) return id;
-    return isPersianWord(token) ? (this.ids.get(unknownClass(token)) ?? UNK) : UNK;
+    if (isPersianWord(token)) return this.ids.get(unknownClass(token)) ?? UNK;
+    // Common English words have rows of their own (since v3); others read as <lat>.
+    return /^[a-z]+$/.test(token) ? FOREIGN : UNK;
   }
 
   private isKnownStem(word: string): boolean {
@@ -600,23 +605,50 @@ export function inTypedForm(typed: string, best: string): string {
     : best;
 }
 
+/**
+ * The words around `position` within its sentence (tinyfix-fa text.sentence_window):
+ * up to `left` before, where a sentence start reads as <s>, and up to `right` after,
+ * through the mark that ends the sentence. Both are left-padded; the right side is
+ * reversed so the nearest word comes last. With no sentence marks it is a plain window.
+ */
+export function sentenceWindow(
+  ids: number[],
+  position: number,
+  left: number,
+  right: number,
+  ends: Set<number>,
+): [number[], number[]] {
+  let before = [START, ...ids]
+    .slice(Math.max(0, position + 1 - left), position + 1)
+    .map((id) => (ends.has(id) ? START : id));
+  const cut = before.lastIndexOf(START);
+  if (cut > 0) before = before.slice(cut);
+  let after = ids.slice(position + 1, position + 1 + right);
+  const end = after.findIndex((id) => ends.has(id));
+  if (end >= 0) after = after.slice(0, end + 1);
+  return [
+    [...Array(left - before.length).fill(PAD), ...before],
+    [...Array(right - after.length).fill(PAD), ...after.reverse()],
+  ];
+}
+
 /** Model inputs for every judged word, reading the words around it as typed. */
 export function modelInputs(lexicon: Lexicon, typed: string[]): Judged[] {
   const tokens = typed.map(modelForm);
   const { left_window: leftWindow, right_window: rightWindow } = lexicon.manifest;
   const ids = tokens.map((token) => lexicon.modelToken(token));
+  const ends = new Set(lexicon.manifest.sentence_ends ?? []);
   const judged: Judged[] = [];
   tokens.forEach((token, position) => {
     const found = lexicon.candidates(token);
     if (!found) return;
-    const left = [START, ...ids].slice(Math.max(0, position + 1 - leftWindow), position + 1);
-    const right = ids.slice(position + 1, position + 1 + rightWindow).reverse();
+    const [left, right] = sentenceWindow(ids, position, leftWindow, rightWindow, ends);
     judged.push({
       position,
       rare: !lexicon.ids.has(token),
       inflected: lexicon.isInflected(token),
-      left: [...Array(leftWindow - left.length).fill(PAD), ...left],
-      right: [...Array(rightWindow - right.length).fill(PAD), ...right],
+      left,
+      right,
       candidates: [found.typed, ...found.neighbors],
       kinds: [TYPED_KIND, ...found.kinds],
     });
@@ -631,7 +663,12 @@ export interface Judgement {
   margin: number;
   kind: string;
   changes: boolean;
+  /** Other candidates scored within NEAR_TIE of the best, best first. */
+  close: string[];
 }
+
+/** Candidates this close to the best are about as likely as it. */
+const NEAR_TIE = 1;
 
 /** How far the best neighbour beats the typed word, for every judged word. */
 export async function judge(
@@ -640,7 +677,15 @@ export async function judge(
   score: Scorer,
 ): Promise<Judgement[]> {
   tokens = tokens.map(modelForm);
-  const rows = modelInputs(lexicon, tokens);
+  return judgeRows(lexicon, tokens, modelInputs(lexicon, tokens), score);
+}
+
+async function judgeRows(
+  lexicon: Lexicon,
+  tokens: string[],
+  rows: Judged[],
+  score: Scorer,
+): Promise<Judgement[]> {
   if (!rows.length) return [];
   const width = lexicon.manifest.candidates;
   const scores = await score(rows);
@@ -659,6 +704,11 @@ export async function judge(
       margin,
       kind,
       changes: margin >= lexicon.threshold(kind, row.rare, row.inflected),
+      close: row.candidates
+        .map((id, c) => ({ id, c }))
+        .filter(({ id, c }) => c > 0 && id !== PAD && value(best) - value(c) < NEAR_TIE)
+        .sort((a, b) => value(b.c) - value(a.c))
+        .map(({ id }) => lexicon.words[id]),
     };
   });
 }
@@ -706,6 +756,29 @@ export interface WrongWord {
   original: string;
   replacement: string;
   margin: number;
+  /** Other replacements the model finds about as likely, best first. */
+  close: string[];
+}
+
+/** Endings written after a half-space (خصمانه‌ای، کتاب‌ها). */
+const HALF_SPACE_ENDINGS = new Set([
+  "ای", "ی", "ها", "های", "هایی", "هایش", "هایم", "هایت", "هایمان", "هایتان",
+  "هایشان", "ام", "ات", "اش", "ایم", "اید", "اند", "است", "تر", "ترین",
+]);
+
+/**
+ * The stem and ending of an unknown word written with a half-space before a
+ * common ending, when the stem is one the model judges. The model knows
+ * خصمانه far better than خصمانهای, so خسمانه‌ای is judged as خسمانه.
+ */
+function endingSplit(lexicon: Lexicon, token: string) {
+  const at = token.lastIndexOf(ZWNJ);
+  if (at <= 0) return;
+  const ending = token.slice(at + 1);
+  const stem = modelForm(token.slice(0, at));
+  if (!HALF_SPACE_ENDINGS.has(ending) || lexicon.ids.has(modelForm(token))) return;
+  if (!lexicon.candidates(stem)) return;
+  return { stem, ending };
 }
 
 /** Words the model would change, as ranges of the original text. */
@@ -715,11 +788,33 @@ export async function findWrongWords(
   score: Scorer,
 ): Promise<WrongWord[]> {
   const tokens = tokenize(text);
-  const judgements = await judge(
-    lexicon,
-    tokens.map((token) => token.text),
-    score,
+  const typed = tokens.map((token) => token.text);
+  const judgements = await judge(lexicon, typed, score);
+  // An unknown word with an ending is judged again by its stem, in the same
+  // place: the context is unchanged, only the candidates differ.
+  const splits = new Map(
+    typed.flatMap((token, position) => {
+      const split = endingSplit(lexicon, token);
+      return split ? [[position, split] as const] : [];
+    }),
   );
+  if (splits.size) {
+    const stems = typed.map((token, position) => splits.get(position)?.stem ?? modelForm(token));
+    const rows = modelInputs(lexicon, stems).filter((row) => splits.has(row.position));
+    const byStem = await judgeRows(lexicon, stems, rows, score);
+    for (const judgement of byStem) {
+      const { ending } = splits.get(judgement.position)!;
+      const index = judgements.findIndex((j) => j.position === judgement.position);
+      if (index >= 0 && judgements[index].changes) continue;
+      const withEnding = {
+        ...judgement,
+        best: judgement.best + ending,
+        close: judgement.close.map((word) => word + ending),
+      };
+      if (index >= 0) judgements[index] = withEnding;
+      else judgements.push(withEnding);
+    }
+  }
   // One presentation form can stand for several words (ﷺ): such a range is
   // never replaced by one of them.
   const spans = new Map<string, number>();
@@ -730,6 +825,7 @@ export async function findWrongWords(
       const { start, end } = tokens[judgement.position];
       return judgement.changes && spans.get(`${start}:${end}`) === 1;
     })
+    .sort((a, b) => a.position - b.position)
     .map((judgement) => {
       const { start, end } = tokens[judgement.position];
       const original = text.slice(start, end);
@@ -739,6 +835,7 @@ export async function findWrongWords(
         original,
         replacement: inTypedForm(original, judgement.best),
         margin: judgement.margin,
+        close: judgement.close.map((word) => inTypedForm(original, word)),
       };
     });
 }

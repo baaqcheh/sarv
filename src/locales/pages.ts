@@ -69,6 +69,9 @@ export const pages = defineMessages(
     "options.appearanceLight": "Light",
     "options.appearanceDark": "Dark",
     "options.checkHelp": "Show suggestions in supported text fields.",
+    "options.englishInLatin": "English words in English letters",
+    "options.englishInLatinHelp":
+      "English words Persian has not adopted, such as ریکامند, are written in English letters: a suggestion when typed, and directly in dictation. Words like کامپیوتر stay Persian.",
     "options.persianRegister": "Persian writing style",
     "options.persianRegisterHelp":
       "Formal or casual (colloquial) Persian. Automatic follows each text and flags casual words in formal writing.",
@@ -314,6 +317,9 @@ export const pages = defineMessages(
     "options.appearanceLight": "روشن",
     "options.appearanceDark": "تیره",
     "options.checkHelp": "نمایش پیشنهادها در کادرهای متنی پشتیبانی‌شده.",
+    "options.englishInLatin": "واژه‌های انگلیسی با حروف انگلیسی",
+    "options.englishInLatinHelp":
+      "واژه‌های انگلیسی‌ای که در فارسی جا نیفتاده‌اند، مثل ریکامند، با حروف انگلیسی نوشته می‌شوند: هنگام نوشتن به‌صورت پیشنهاد و در نوشتن با صدا به‌طور مستقیم. واژه‌هایی مثل کامپیوتر فارسی می‌مانند.",
     "options.persianRegister": "سبک نوشتن فارسی",
     "options.persianRegisterHelp":
       "فارسی رسمی یا محاوره. حالت خودکار از سبک هر متن پیروی می‌کند و واژه‌های محاوره‌ای را در نوشتهٔ رسمی نشان می‌دهد.",

@@ -287,13 +287,20 @@ def main() -> None:
         default="group",
         help="common words with a pronoun or casual ending: their own tuned threshold, never judged, or judged like any word",
     )
+    parser.add_argument("--windows", type=int, nargs=2, help="left and right window, for runs trained with other windows (v2: 16 4)")
     parser.add_argument("--output-suffix", default="", help="added to the report's file name, to keep runs side by side")
     args = parser.parse_args()
+    if args.windows:
+        from tinyfix_fa import engine
+
+        engine.LEFT_WINDOW, engine.RIGHT_WINDOW = args.windows
 
     rng = random.Random(args.seed)
     corpus = Corpus.load(args.corpus)
     counts = {token: int(count) for token, count in zip(corpus.types, corpus.counts.tolist(), strict=True) if count}
-    model_fixer = Fixer.load(args.run, name=args.checkpoint)
+    from tinyfix_fa import engine as engine_module
+
+    model_fixer = Fixer.load(args.run, name=args.checkpoint, visible_right=engine_module.RIGHT_WINDOW)
     lexicon = model_fixer.lexicon
     lexicon.guard_inflections = args.inflections == "skip"
     baseline = FrequencyFixer(lexicon, counts)

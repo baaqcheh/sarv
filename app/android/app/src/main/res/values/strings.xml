@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ویرا</string>
+    <string name="title_activity_main">ویرا</string>
+    <string name="package_name">app.vira.editor</string>
+    <string name="custom_url_scheme">app.vira.editor</string>
+</resources>

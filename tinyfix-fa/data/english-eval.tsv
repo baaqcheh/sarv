@@ -1,0 +1,118 @@
+# Persian-letter spellings of English words, as Persian writers use them, for testing
+# tinyfix_fa.english. Third column: "adopted" when the word is ordinary Persian now.
+ریکامند	recommend
+اینفورمیشن	information
+اینفرمیشن	information
+میتینگ	meeting	adopted
+ددلاین	deadline
+دیدلاین	deadline
+کنسل	cancel	adopted
+تسک	task	adopted
+ایمیل	email	adopted
+کامپیوتر	computer	adopted
+دانلود	download	adopted
+آپلود	upload	adopted
+آپدیت	update	adopted
+آنلاین	online	adopted
+آفیس	office
+اسپیکر	speaker	adopted
+استوری	story	adopted
+اسکرین	screen
+فیدبک	feedback
+ریپورت	report
+پرزنت	present
+ریکوئست	request
+ریکوست	request
+پرفورمنس	performance
+پرفرمنس	performance
+ریویو	review
+لینک	link	adopted
+اپلای	apply
+اینتراکشن	interaction
+تیم	team	adopted
+منیجر	manager
+اوکی	okay	adopted
+ساپورت	support
+سرور	server	adopted
+دیزاین	design
+بیزینس	business
+بیزنس	business
+مارکتینگ	marketing
+ایونت	event
+پرایوسی	privacy
+سکیوریتی	security
+پراسس	process
+پروسس	process
+ریکوایرمنت	requirement
+اکسپرینس	experience
+اکسپیرینس	experience
+اسکیل	skill
+اسکیلز	skills
+پلتفرم	platform
+پلتفورم	platform
+اپروچ	approach
+اپروو	approve
+ریسرچ	research
+کانتکست	context
+کانتنت	content
+کامیونیتی	community
+فیچر	feature
+ایشو	issue
+ریلیز	release
+دیپلوی	deploy
+تارگت	target
+پرامپت	prompt
+اسکوپ	scope
+استراتژی	strategy	adopted
+اکشن	action
+ریاکشن	reaction
+اینسایت	insight
+اینپوت	input
+اوتپوت	output
+پرفکت	perfect
+ایزی	easy
+بیوتیفول	beautiful
+اکچوالی	actually
+بیسیکلی	basically
+ریلی	really
+آپشن	option
+سولوشن	solution
+پرابلم	problem
+چلنج	challenge
+اپورچونیتی	opportunity
+میستیک	mistake
+ریمایندر	reminder
+اسکجول	schedule
+شدول	schedule
+اینوایت	invite
+کالیگ	colleague
+کولیگ	colleague
+ریسپانس	response
+ریکاوری	recovery
+بودجت	budget
+ورکشاپ	workshop
+ترینینگ	training
+کوچینگ	coaching
+منتور	mentor
+اینترویو	interview
+آفر	offer
+کانترکت	contract
+اسکیپ	skip
+چک	check	adopted
+هندل	handle
+اکسس	access
+فالوآپ	followup
+بریف	brief
+آپدیتد	updated
+لانچ	launch
+پروداکت	product
+کاستومر	customer
+یوزر	user	adopted
+اینترفیس	interface
+فرانت	front
+دیتا	data
+آنالیز	analyze	adopted
+ریزالت	result
+گراف	graph	adopted
+چارت	chart	adopted
+اسلاید	slide	adopted

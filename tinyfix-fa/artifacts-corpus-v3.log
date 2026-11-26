@@ -1,0 +1,21 @@
+{
+  "documents": 285418,
+  "casual_documents": 15126,
+  "held_out_documents": 2758,
+  "casual_held_out_documents": 787,
+  "dropped": 1033,
+  "explicit_dropped": 314,
+  "train_tokens": 219775219,
+  "casual_train_tokens": 22732874,
+  "test_tokens": 1919137,
+  "casual_test_tokens": 1113877,
+  "types": 1167171,
+  "sources": [
+    "pes_Arab_1_train-00000-of-00241.parquet",
+    "pes_Arab_1_train-00001-of-00241.parquet",
+    "pes_Arab_3_train-00000-of-00296.parquet",
+    "pes_Arab_3_train-00001-of-00296.parquet",
+    "pes_Arab_3_train-00002-of-00296.parquet",
+    "pes_Arab_3_train-00004-of-00296.parquet"
+  ]
+}
