@@ -144,6 +144,7 @@ const otherWords: [string, string][] = [
   ["بشم", "بشوم"],
   ["همش", "همه‌اش"],
   ["مرسی", "سپاسگزارم"],
+  ["ایول", "آفرین"],
   ["خیلیا", "خیلی‌ها"],
   ["کجاس", "کجاست"],
   ["انقدر", "آن‌قدر"],
@@ -168,6 +169,17 @@ const otherWords: [string, string][] = [
   ["واستون", "برایتان"],
   ["واسشون", "برایشان"],
 ];
+
+/** Casual plurals with «ـا» for «ـها» (روزا → روزها): nouns written this way
+ * at least 100 times in HPLT's Persian web text, picked by hand from those
+ * the dictionary does not know. A rule for every word ending in «ا» would
+ * also accept typos such as زبرا (زیرا) and قیلا (قبلا). */
+const casualPlurals = `
+روزا دخترا پسرا وقتا حرفا چیزا آدما ادما مردا عکسا قدیما روشا خبرا ابرا
+تیما خانما لباسا کتابا سوالا جوانا فیلما ساعتا قولا ماشینا درختا بزرگا
+دردا فکرا دستا کلاسا معلما آشغالا ظرفا چشما مریضا کاربرا بزرگترا مادرا
+بازیگرا برادرا نظرا
+`;
 
 /**
  * Casual verbs, generated: stems people say differently (بذار for بگذار,
@@ -323,6 +335,8 @@ function buildLexicon(): Map<string, Entry> {
     }
   }
   for (const [casual, formal] of otherWords) add([casual], formal);
+  for (const casual of casualPlurals.split(/\s+/).filter(Boolean))
+    add([casual], `${casual.slice(0, -1)}${ZWNJ}ها`);
   // Generated verbs never replace a hand-written entry.
   for (const [casual, formal] of verbForms()) {
     const key = plain(casual);

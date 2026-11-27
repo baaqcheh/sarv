@@ -3,6 +3,7 @@
 // Web's WebAssembly build, as in the browser.
 import { readFileSync } from "node:fs";
 import { EnglishWords } from "../src/english-words";
+import type { WrongWordFinder } from "../src/lt-engine";
 import * as ort from "onnxruntime-web";
 import {
   BUNDLE_FILES,
@@ -11,6 +12,7 @@ import {
   feeds,
   findWrongWords,
   readBundle,
+  wordKey,
   type Scorer,
 } from "../src/wrong-word";
 
@@ -20,7 +22,10 @@ ort.env.wasm.numThreads = 1;
 
 function read(name: string) {
   const bytes = readFileSync(FOLDER + name);
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  return bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  );
 }
 
 export function loadLexicon() {
@@ -47,7 +52,10 @@ export async function nodeScorer(batch = 256): Promise<Scorer> {
     for (let start = 0; start < rows.length; start += batch) {
       const inputs = Object.fromEntries(
         Object.entries(feeds(rows.slice(start, start + batch))).map(
-          ([name, { data, dims }]) => [name, new ort.Tensor("int64", data, dims)],
+          ([name, { data, dims }]) => [
+            name,
+            new ort.Tensor("int64", data, dims),
+          ],
         ),
       );
       const output = await session.run(inputs);
@@ -57,18 +65,23 @@ export async function nodeScorer(batch = 256): Promise<Scorer> {
   };
 }
 
-let finder: Promise<(text: string) => ReturnType<typeof findWrongWords>> | undefined;
+let finder: Promise<WrongWordFinder> | undefined;
 /** For createLtChecker's third argument. */
 export function loadWrongWords() {
   return (finder ??= (async () => {
     const lexicon = loadLexicon();
     const score = cachedScorer(await nodeScorer(), lexicon.manifest.candidates);
-    return (text: string) => findWrongWords(lexicon, text, score);
+    return Object.assign(
+      (text: string) => findWrongWords(lexicon, text, score),
+      { common: (word: string) => lexicon.ids.has(wordKey(word)) },
+    );
   })());
 }
 
 let english: EnglishWords | undefined;
 /** For createLtChecker's fourth argument. */
 export async function loadEnglish() {
-  return (english ??= new EnglishWords(readFileSync(FOLDER + "english.tsv", "utf8")));
+  return (english ??= new EnglishWords(
+    readFileSync(FOLDER + "english.tsv", "utf8"),
+  ));
 }

@@ -23,6 +23,9 @@ export interface Settings {
   /** English words Persian has not adopted are written in English letters:
    * a card when typed in Persian letters, and directly in dictation. */
   englishInLatin: boolean;
+  /** Typos Vira is sure of are fixed once the word is finished; each fix
+   * can be changed back. Everything else stays a card. */
+  fixAsYouType: boolean;
   /** Vira's interface is Persian; "en" is a hidden setting for tests. */
   uiLanguage: UiLanguagePreference;
   categories: Record<Category, boolean>;
@@ -49,6 +52,7 @@ export const DEFAULT_SETTINGS: Settings = {
   persianRegister: "auto",
   ganjoor: true,
   englishInLatin: false,
+  fixAsYouType: true,
   uiLanguage: "auto",
   categories: {
     correctness: true,

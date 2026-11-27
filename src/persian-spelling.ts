@@ -28,7 +28,12 @@ export type WordAnalysis =
       weak: boolean;
     }
   /** Probably a typo: close dictionary words exist. */
-  | { kind: "typo"; suggestions: string[] }
+  | {
+      kind: "typo";
+      suggestions: string[];
+      /** One suggestion is clearly closest: a candidate for fixing as you type. */
+      sure: boolean;
+    }
   /** Not in the dictionary and nothing close: likely a name or term. */
   | { kind: "unknown" };
 
@@ -410,14 +415,33 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
       return { kind: "known" };
     if (colloquial) return { kind: "colloquial", ...colloquial };
     const suggestions = ranked.map(({ candidate }) => candidate).slice(0, 5);
+    const sure =
+      ranked.length > 0 &&
+      length >= 4 &&
+      (ranked.length === 1 || ranked[1].distance > ranked[0].distance);
     return suggestions.length
-      ? { kind: "typo", suggestions }
+      ? { kind: "typo", suggestions, sure }
       : { kind: "unknown" };
   };
 
   return {
     /** Whether the dictionary knows the word as written. */
     known: (word: string) => lookup(word.replace(/[\p{M}ـ\u200c]/gu, "")),
+    /**
+     * Whether what follows «می» is surely a verb: it also takes «ن» and «ب»
+     * (or stands alone) as a verb does: خواهم (نخواهم، بخواهم). Names and
+     * loanwords (میکاپ، میلو), «می» as wine (می ناب) and «نمی» as moisture
+     * (نمی از) fail it; so do casual forms the dictionary lacks, which stay
+     * cards.
+     */
+    verbAfterMi: (rest: string) => {
+      const stem = rest.replace(/[\p{M}ـ]/gu, "");
+      return (
+        Array.from(stem).length >= 3 &&
+        lookup(`ن${stem}`) &&
+        (lookup(`ب${stem}`) || lookup(stem))
+      );
+    },
     /** Words are compared without short vowels or tatweel. */
     analyze(source: string): WordAnalysis {
       const word = source.replace(/[\p{M}ـ]/gu, "");
@@ -522,6 +546,7 @@ export function persianSpellingIssues(
         id: `fa-half-space:${offset}:${original}`,
         ruleId: "fa-half-space",
         replacements: [analysis.fix],
+        autoFix: true,
         message: "پیشوند «می» با نیم‌فاصله به فعل می‌چسبد.",
         shortMessage: "نیم‌فاصله",
         category: "correctness",
@@ -549,6 +574,7 @@ export function persianSpellingIssues(
         id: `fa-spelling:${offset}:${original}`,
         ruleId: "fa-spelling",
         replacements: analysis.suggestions,
+        ...(analysis.sure && { autoFix: true }),
         message: "این کلمه در واژه‌نامه نیست. شاید غلط املایی باشد.",
         shortMessage: "غلط املایی احتمالی",
         category: "correctness",

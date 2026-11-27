@@ -100,6 +100,7 @@ export const assistant = defineMessages(
     "assistant.status.couldNotApply":
       "This editor could not apply the suggestion.",
     "assistant.status.accepted": "Suggestion accepted",
+    "assistant.status.fixed": "Typo fixed as you typed",
     "assistant.status.changedSinceCorrection":
       "The draft changed since this correction.",
     "assistant.status.undone": "Correction undone",
@@ -334,6 +335,7 @@ export const assistant = defineMessages(
     "assistant.status.couldNotApply":
       "این ویرایشگر نتوانست پیشنهاد را اعمال کند.",
     "assistant.status.accepted": "پیشنهاد پذیرفته شد",
+    "assistant.status.fixed": "غلط تایپی درست شد",
     "assistant.status.changedSinceCorrection":
       "متن پس از این اصلاح تغییر کرده است.",
     "assistant.status.undone": "اصلاح واگرد شد",

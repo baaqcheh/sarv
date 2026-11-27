@@ -15,6 +15,7 @@ import {
   feeds,
   findWrongWords,
   readBundle,
+  wordKey,
   type Scorer,
 } from "./wrong-word";
 
@@ -43,18 +44,25 @@ function loadWrongWords() {
       if (!response.ok) throw new Error("Missing packaged context model.");
       return response.arrayBuffer();
     };
-    const [manifest, vocab, protectedWords, neighbors, neighborKinds, suggestable, model] =
-      await Promise.all(
-        [
-          BUNDLE_FILES.manifest,
-          BUNDLE_FILES.vocab,
-          BUNDLE_FILES.protected,
-          BUNDLE_FILES.neighbors,
-          BUNDLE_FILES.neighborKinds,
-          BUNDLE_FILES.suggestable,
-          BUNDLE_FILES.model,
-        ].map(fetchFile),
-      );
+    const [
+      manifest,
+      vocab,
+      protectedWords,
+      neighbors,
+      neighborKinds,
+      suggestable,
+      model,
+    ] = await Promise.all(
+      [
+        BUNDLE_FILES.manifest,
+        BUNDLE_FILES.vocab,
+        BUNDLE_FILES.protected,
+        BUNDLE_FILES.neighbors,
+        BUNDLE_FILES.neighborKinds,
+        BUNDLE_FILES.suggestable,
+        BUNDLE_FILES.model,
+      ].map(fetchFile),
+    );
     const lexicon = new Lexicon(
       readBundle({
         manifest,
@@ -87,7 +95,10 @@ function loadWrongWords() {
       return scores;
     };
     const cached = cachedScorer(score, width);
-    return (text: string) => findWrongWords(lexicon, text, cached);
+    return Object.assign(
+      (text: string) => findWrongWords(lexicon, text, cached),
+      { common: (word: string) => lexicon.ids.has(wordKey(word)) },
+    );
   })().catch((error) => {
     wrongWords = undefined;
     failedAt = performance.now();
@@ -160,14 +171,19 @@ const checkers = new Map<LtLanguage, ReturnType<typeof createLtChecker>>();
 function checkerFor(language: LtLanguage) {
   let checker = checkers.get(language);
   if (!checker) {
-    checker = createLtChecker(language, async () => {
-      const [wasmBytes, pack, dictionary] = await Promise.all([
-        loadWasm(),
-        loadPack(language),
-        loadDictionary(language),
-      ]);
-      return { wasm: wasmBytes, pack, dictionary };
-    }, loadWrongWords, loadEnglish);
+    checker = createLtChecker(
+      language,
+      async () => {
+        const [wasmBytes, pack, dictionary] = await Promise.all([
+          loadWasm(),
+          loadPack(language),
+          loadDictionary(language),
+        ]);
+        return { wasm: wasmBytes, pack, dictionary };
+      },
+      loadWrongWords,
+      loadEnglish,
+    );
     checkers.set(language, checker);
   }
   return checker;
@@ -177,11 +193,11 @@ self.onmessage = async ({ data }) => {
   try {
     if (typeof data.text !== "string" || data.text.length > 20000)
       throw new Error("Invalid draft length.");
-    if (data.language !== "fa")
-      throw new Error("Unsupported language.");
-    const { issues, pending } = await checkerFor(
-      data.language,
-    ).checkWithStatus(data.text, data.options);
+    if (data.language !== "fa") throw new Error("Unsupported language.");
+    const { issues, pending } = await checkerFor(data.language).checkWithStatus(
+      data.text,
+      data.options,
+    );
     self.postMessage({ id: data.id, ok: true, issues, pending });
   } catch {
     self.postMessage({

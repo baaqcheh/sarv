@@ -21,6 +21,8 @@ const enabled = document.querySelector<HTMLInputElement>("#enabled")!;
 const ganjoor = document.querySelector<HTMLInputElement>("#ganjoor")!;
 const englishInLatin =
   document.querySelector<HTMLInputElement>("#english-in-latin")!;
+const fixAsYouType =
+  document.querySelector<HTMLInputElement>("#fix-as-you-type")!;
 const persianRegister =
   document.querySelector<HTMLSelectElement>("#persian-register")!;
 const aiProvider = document.querySelector<HTMLSelectElement>("#ai-provider")!;
@@ -196,6 +198,7 @@ function render(): void {
   persianRegister.value = settings.persianRegister;
   ganjoor.checked = settings.ganjoor;
   englishInLatin.checked = settings.englishInLatin;
+  fixAsYouType.checked = settings.fixAsYouType;
   aiProvider.value = settings.aiProvider;
   renderAi();
   for (const toggle of categoryToggles)
@@ -260,6 +263,9 @@ function render(): void {
 
 enabled.addEventListener("change", () => save({ enabled: enabled.checked }));
 ganjoor.addEventListener("change", () => save({ ganjoor: ganjoor.checked }));
+fixAsYouType.addEventListener("change", () =>
+  save({ fixAsYouType: fixAsYouType.checked }),
+);
 englishInLatin.addEventListener("change", () =>
   save({ englishInLatin: englishInLatin.checked }),
 );

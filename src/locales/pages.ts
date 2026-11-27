@@ -69,6 +69,9 @@ export const pages = defineMessages(
     "options.appearanceLight": "Light",
     "options.appearanceDark": "Dark",
     "options.checkHelp": "Show suggestions in supported text fields.",
+    "options.fixAsYouType": "Fix typos as I type",
+    "options.fixAsYouTypeHelp":
+      "When a word is finished, typos Vira is sure of are fixed. Each fix stays marked so you can change it back.",
     "options.englishInLatin": "English words in English letters",
     "options.englishInLatinHelp":
       "English words Persian has not adopted, such as ریکامند, are written in English letters: a suggestion when typed, and directly in dictation. Words like کامپیوتر stay Persian.",
@@ -317,6 +320,9 @@ export const pages = defineMessages(
     "options.appearanceLight": "روشن",
     "options.appearanceDark": "تیره",
     "options.checkHelp": "نمایش پیشنهادها در کادرهای متنی پشتیبانی‌شده.",
+    "options.fixAsYouType": "درست کردن غلط‌ها هنگام نوشتن",
+    "options.fixAsYouTypeHelp":
+      "وقتی کلمه‌ای تمام می‌شود، غلط‌هایی که ویرا از آن‌ها مطمئن است درست می‌شوند. هر اصلاح علامت می‌خورد تا اگر خواستید برش گردانید.",
     "options.englishInLatin": "واژه‌های انگلیسی با حروف انگلیسی",
     "options.englishInLatinHelp":
       "واژه‌های انگلیسی‌ای که در فارسی جا نیفتاده‌اند، مثل ریکامند، با حروف انگلیسی نوشته می‌شوند: هنگام نوشتن به‌صورت پیشنهاد و در نوشتن با صدا به‌طور مستقیم. واژه‌هایی مثل کامپیوتر فارسی می‌مانند.",

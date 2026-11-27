@@ -24,6 +24,13 @@ import {
 } from "./dictation-ui";
 import { shortcutLabels, shortcutAction } from "./shortcuts";
 import {
+  fixesToMake,
+  followTyping,
+  madeFixCards,
+  type MadeFix,
+  type TypedSpan,
+} from "./fix-as-you-type";
+import {
   caretOffset,
   editorText,
   editorRange,
@@ -61,6 +68,16 @@ interface Session {
   checkKey?: string;
   /** Asks left while the context model is still scoring this text. */
   pendingTries?: number;
+  /** Fixing as the writer types: what they typed in one go, the caret
+   * before the current input, the fixes made, and words changed back. */
+  typed?: TypedSpan | null;
+  caretBefore?: number | null;
+  made: MadeFix[];
+  refused: Set<string>;
+  /** The last fix, while nothing has been typed since: Undo changes it back. */
+  lastFix?: MadeFix & { after: string };
+  /** The fix that Undo last changed back (a second Undo may restore it). */
+  changedBack?: MadeFix;
   editing?: boolean;
   rewrite?: RewriteView & {
     requestId: string;
@@ -382,9 +399,42 @@ function activate(editor: Editor) {
       text: "",
       issues: [],
       dismissed: new Set(),
+      made: [],
+      refused: new Set(),
     };
     sessions.set(editor, next);
-    listen(editor, "input", () => {
+    const own = next;
+    listen(editor, "beforeinput", () => {
+      if (!fixing) own.caretBefore = caretIn(editor);
+    });
+    listen(editor, "keydown", (event) => {
+      // The browser would undo the fix together with the word typed before
+      // it: Undo right after a fix changes only the fix back.
+      const undo =
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        !event.altKey &&
+        // By key position: a Persian layout gives «ظ» for Z.
+        (event.code === "KeyZ" || event.key.toLowerCase() === "z");
+      if (undo && changeBackLastFix(own)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    });
+    listen(editor, "input", (event) => {
+      if (!fixing) {
+        own.lastFix = undefined;
+        const type = (event as InputEvent).inputType ?? "";
+        own.typed = followTyping(
+          own.typed ?? null,
+          type,
+          own.caretBefore ?? null,
+          caretIn(editor),
+        );
+        own.caretBefore = undefined;
+        if (type === "historyUndo") noteChangedBack(own);
+        else own.changedBack = undefined;
+      }
       if (session?.editor === editor && !composing) schedule();
     });
     listen(editor, "scroll", position, { passive: true });
@@ -524,8 +574,13 @@ async function run() {
         revision !== checkRevision ||
         !current.editor.isConnected ||
         read(current.editor) !== text
-      )
+      ) {
+        // Typing went on during the check: its sure fixes still hold for
+        // the words before the caret.
+        if (session === current && result?.ok)
+          fixAsTyped(current, text, result.issues);
         return;
+      }
       if (result?.retryAfterMs) {
         current.language = result.language;
         sendState();
@@ -542,7 +597,8 @@ async function run() {
       current.language = result?.language ?? current.language;
       if (!result?.ok)
         throw new Error(result?.error || t("error.checkUnavailable"));
-      current.issues = result.issues;
+      if (fixAsTyped(current, text, result.issues)) return;
+      current.issues = withMadeFixes(current, text, result.issues);
       current.language = result.language;
       // The context model was still scoring a long draft: show these cards
       // and ask again for its own. Typing replaces this timer.
@@ -1372,7 +1428,9 @@ function card(issue: Issue) {
   actions.append(
     button(t("assistant.dismiss"), "text-btn", () => dismiss(issue)),
   );
-  if (issue.kind === "spelling")
+  // A fix's card shows Vira's word: the writer's own is the one to learn,
+  // by changing it back.
+  if (issue.kind === "spelling" && issue.ruleId !== "fa-fixed")
     actions.append(
       button(
         t("assistant.dictionary"),
@@ -1405,6 +1463,231 @@ function card(issue: Issue) {
   }
   return c;
 }
+/** Set while Vira itself types a fix, so it is not taken for typing. */
+let fixing = false;
+
+/** The caret's text offset in the editor, or null with a selection. */
+function caretIn(editor: Editor): number | null {
+  if (
+    editor instanceof HTMLTextAreaElement ||
+    editor instanceof HTMLInputElement
+  )
+    return editor.selectionStart !== null &&
+      editor.selectionStart === editor.selectionEnd
+      ? editor.selectionStart
+      : null;
+  const sel = getSelection();
+  if (
+    !sel?.rangeCount ||
+    !sel.isCollapsed ||
+    !sel.anchorNode ||
+    !editor.contains(sel.anchorNode)
+  )
+    return null;
+  return caretOffset(editor, sel.anchorNode, sel.anchorOffset);
+}
+
+function placeCaret(editor: Editor, at: number) {
+  if (
+    editor instanceof HTMLTextAreaElement ||
+    editor instanceof HTMLInputElement
+  ) {
+    editor.setSelectionRange(at, at);
+    return;
+  }
+  // After the letter before the caret, so a caret at the end of a paragraph
+  // stays in that paragraph.
+  const range =
+    at > 0 ? textRange(editor, at - 1, 1) : textRange(editor, at, 0);
+  if (!range) return;
+  range.collapse(at === 0);
+  const sel = getSelection();
+  sel?.removeAllRanges();
+  sel?.addRange(range);
+}
+
+/** Types `text` over a stretch, as the writer would, so the editor's own
+ * Undo changes it back. */
+function typeOver(
+  editor: Editor,
+  offset: number,
+  length: number,
+  text: string,
+): boolean {
+  const before = read(editor);
+  if (
+    editor instanceof HTMLTextAreaElement ||
+    editor instanceof HTMLInputElement
+  )
+    editor.setSelectionRange(offset, offset + length);
+  else {
+    const range = textRange(editor, offset, length);
+    if (!range) return false;
+    const sel = getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  }
+  if (!document.execCommand("insertText", false, text)) return false;
+  const expected =
+    before.slice(0, offset) + text + before.slice(offset + length);
+  const now = read(editor);
+  const visible = (value: string) => value.replace(/\s+/g, " ").trim();
+  return (
+    now === expected ||
+    (!(editor instanceof HTMLTextAreaElement) &&
+      !(editor instanceof HTMLInputElement) &&
+      visible(now) === visible(expected))
+  );
+}
+
+/**
+ * Makes the sure fixes (Issue.autoFix) of words the writer has just typed
+ * and finished, when fixing as you type is on. `checked` is the text the
+ * issues are for; typing may have gone on since, so a word is fixed only
+ * when it and everything before it are unchanged. Returns whether it
+ * changed the text (a new check follows).
+ */
+function fixAsTyped(current: Session, checked: string, issues: Issue[]) {
+  const editor = current.editor;
+  if (
+    !settings.fixAsYouType ||
+    !enabled() ||
+    composing ||
+    fixing ||
+    current.editing ||
+    session !== current ||
+    !editor.isConnected ||
+    (document.activeElement !== editor &&
+      !editor.contains(document.activeElement)) ||
+    // Draft keeps its own model of the text; only its paste path edits it.
+    (!(editor instanceof HTMLTextAreaElement) &&
+      !(editor instanceof HTMLInputElement) &&
+      !!editor.querySelector('[data-contents="true"] [data-offset-key]'))
+  )
+    return false;
+  const text = read(editor);
+  let caret = caretIn(editor);
+  const fixes = fixesToMake(
+    text,
+    issues,
+    current.typed ?? null,
+    caret,
+    current.refused,
+  ).filter((issue) => {
+    const end = issue.offset + issue.length + 1;
+    return text.slice(0, end) === checked.slice(0, end);
+  });
+  if (!fixes.length || caret === null) return false;
+  let made = false;
+  fixing = true;
+  try {
+    for (const issue of fixes) {
+      const fix = issue.replacements[0];
+      const before = read(editor);
+      if (!typeOver(editor, issue.offset, issue.length, fix)) {
+        // The editor refused: give the writer their caret back, not a
+        // selected word. (If it changed the text its own way, leave it.)
+        if (read(editor) === before) placeCaret(editor, caret);
+        break;
+      }
+      made = true;
+      const delta = fix.length - issue.length;
+      caret += delta;
+      if (current.typed)
+        current.typed = { ...current.typed, to: current.typed.to + delta };
+      for (const other of current.made)
+        if (other.offset > issue.offset) other.offset += delta;
+      current.made.push({
+        offset: issue.offset,
+        original: issue.original,
+        replacement: fix,
+      });
+    }
+    if (made) {
+      placeCaret(editor, caret);
+      current.lastFix = { ...current.made.at(-1)!, after: read(editor) };
+    }
+  } finally {
+    fixing = false;
+  }
+  if (!made) return false;
+  current.made = current.made.slice(-5);
+  status = "assistant.status.fixed";
+  schedule();
+  return true;
+}
+
+/** Undo right after a fix: the word goes back to how it was typed, and is
+ * not fixed again. */
+function changeBackLastFix(current: Session) {
+  const fix = current.lastFix;
+  const editor = current.editor;
+  current.lastFix = undefined;
+  if (!fix || session !== current || read(editor) !== fix.after) return false;
+  const caret = caretIn(editor);
+  fixing = true;
+  let done = false;
+  try {
+    done = typeOver(editor, fix.offset, fix.replacement.length, fix.original);
+    if (done && caret !== null)
+      placeCaret(
+        editor,
+        caret > fix.offset
+          ? caret + fix.original.length - fix.replacement.length
+          : caret,
+      );
+  } finally {
+    fixing = false;
+  }
+  if (!done) return false;
+  current.refused.add(fix.original);
+  current.made = current.made.filter((made) => made.offset !== fix.offset);
+  current.changedBack = fix;
+  status = "assistant.status.undone";
+  schedule();
+  return true;
+}
+
+/** After the editor's Undo: a fix that was undone is not made again. */
+function noteChangedBack(current: Session) {
+  const text = read(current.editor);
+  const at = (offset: number, word: string) =>
+    text.slice(offset, offset + word.length) === word;
+  // One word may begin the other (سلا → سلام): the longer one decides.
+  const undone = (fix: MadeFix) =>
+    at(fix.offset, fix.original) &&
+    (!at(fix.offset, fix.replacement) ||
+      fix.original.length > fix.replacement.length);
+  current.made = current.made.filter((fix) => {
+    if (!undone(fix)) return true;
+    current.refused.add(fix.original);
+    return false;
+  });
+  // A second Undo took back Vira's own change-back: the fix is in place
+  // again, so it gets its card back.
+  const back = current.changedBack;
+  current.changedBack = undefined;
+  if (back && at(back.offset, back.replacement) && !undone(back))
+    current.made.push(back);
+}
+
+/** The check's issues and, where nothing else is reported, a card for each
+ * fix still in place so it can be changed back. */
+function withMadeFixes(current: Session, text: string, issues: Issue[]) {
+  const cards = madeFixCards(text, current.made).filter(
+    (card) =>
+      !issues.some(
+        (issue) =>
+          card.offset < issue.offset + issue.length &&
+          card.offset + card.length > issue.offset,
+      ),
+  );
+  current.made = current.made.filter((fix) => madeFixCards(text, [fix]).length);
+  return cards.length
+    ? [...issues, ...cards].sort((a, b) => a.offset - b.offset)
+    : issues;
+}
+
 function textRange(
   editor: Editor,
   offset: number,
@@ -1577,6 +1860,11 @@ async function apply(issue: Issue, replacement: string) {
       issue: { ...issue, original: replacement, length: replacement.length },
     };
     status = "assistant.status.accepted";
+    if (issue.ruleId === "fa-fixed") {
+      // Changed back: this word is never fixed again on this page.
+      current.refused.add(replacement);
+      current.made = current.made.filter((fix) => fix.offset !== issue.offset);
+    }
     run();
     return true;
   } finally {
@@ -1608,6 +1896,8 @@ async function undo() {
   }
 }
 function dismiss(issue: Issue) {
+  if (session && issue.ruleId === "fa-fixed")
+    session.made = session.made.filter((fix) => fix.offset !== issue.offset);
   session?.dismissed.add(key(issue));
   status = "assistant.status.dismissed";
   sendState();
@@ -1784,6 +2074,7 @@ function position() {
       );
       line.style.cssText = `left:${x}px;top:${y - 3}px;width:${right - x}px;border-color:var(--${issue.category})`;
       line.dataset.issueId = issue.id;
+      if (issue.ruleId === "fa-fixed") line.classList.add("fixed");
       play(line, "fresh", onScreen.marks.get(keys[n]) ?? 0);
       // Draw in the direction the text is written.
       if (rightToLeft(session.editor))

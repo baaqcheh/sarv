@@ -14,6 +14,8 @@ import { FONTS, fontStack } from "../../src/fonts";
 import { api, errorMessage, isNative, onSignedOut, type User } from "./api";
 import { check } from "./checker";
 import { Issues, issueState, issuesKey, locate, type Located } from "./issues";
+import { FixAsTyped, fixCards, fixTransaction, refuse } from "./fix-as-typed";
+import { closeHistory } from "@tiptap/pm/history";
 import { textMap } from "./text-map";
 import {
   createDoc,
@@ -236,6 +238,7 @@ function mountEditor(surface: HTMLElement) {
       Placeholder.configure({ placeholder: "بنویسید یا بچسبانید…" }),
       CharacterCount,
       Issues,
+      FixAsTyped,
     ],
     editorProps: {
       attributes: {
@@ -379,8 +382,27 @@ async function runCheck() {
     const located = locate(doc, found, mapping, editor.state.doc).filter(
       (issue) => !ignored.has(ignoreKey(issue)),
     );
+    // Typos Vira is sure of, in words just typed: fixed now, and checked again.
+    const fixed =
+      settings.fixAsYouType && editor.isFocused && !editor.view.composing
+        ? fixTransaction(editor.state, located)
+        : null;
+    if (fixed) {
+      editor.view.dispatch(fixed);
+      // Typing that follows starts its own step in Undo, so Undo takes back
+      // the fix alone.
+      editor.view.dispatch(closeHistory(editor.state.tr));
+      return;
+    }
     editor.view.dispatch(
-      editor.state.tr.setMeta(issuesKey, { issues: located }),
+      editor.state.tr.setMeta(issuesKey, {
+        issues: [
+          ...located,
+          ...fixCards(editor.state, located).filter(
+            (card) => !ignored.has(ignoreKey(card)),
+          ),
+        ].sort((a, b) => a.from - b.from),
+      }),
     );
     // The context model was still scoring: its cards come with a later check.
     // Editing schedules a fresh check and resets the count.
@@ -416,7 +438,11 @@ function apply(issue: Located, replacement: string) {
   if (!editor) return;
   const { state } = editor;
   if (state.doc.textBetween(issue.from, issue.to) !== issue.original) return;
-  editor.view.dispatch(state.tr.insertText(replacement, issue.from, issue.to));
+  const tr = state.tr.insertText(replacement, issue.from, issue.to);
+  // Changing a fix back: that word is not fixed again.
+  editor.view.dispatch(
+    issue.ruleId === "fa-fixed" ? refuse(tr, replacement) : tr,
+  );
   editor.commands.focus();
 }
 
@@ -499,8 +525,10 @@ function renderPanel() {
         }),
       );
     };
+    // A fix's card shows Vira's word; the writer's own is learned by
+    // changing it back.
     const learn =
-      issue.kind === "spelling"
+      issue.kind === "spelling" && issue.ruleId !== "fa-fixed"
         ? el(
             "button",
             { type: "button", className: "link" },
@@ -1179,6 +1207,19 @@ async function openSettings() {
       ],
       (persianRegister) => save({ persianRegister }),
     ),
+    (() => {
+      const box = el("input", {
+        type: "checkbox",
+        checked: settings.fixAsYouType,
+      });
+      box.onchange = () => save({ fixAsYouType: box.checked });
+      return el(
+        "label",
+        { className: "checks" },
+        box,
+        "درست کردن غلط‌های تایپی هنگام نوشتن (هر اصلاح را می‌شود برگرداند)",
+      );
+    })(),
     (() => {
       const box = el("input", {
         type: "checkbox",

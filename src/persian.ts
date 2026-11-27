@@ -36,6 +36,13 @@ const WORD = "[\\p{L}\\p{M}\\u200c]";
 // Arabic-script letters with any short vowels; not digits or punctuation.
 const PERSIAN = "(?:(?=\\p{Script=Arabic})\\p{L}|\\p{M})";
 
+/** Rules that only change letters or joiners. */
+const SURE_RULES = new Set([
+  "fa-zwnj-mi",
+  "fa-zwnj-suffix",
+  "fa-arabic-letters",
+]);
+
 /** Narrow rules for mistakes the bundled engine does not report. Each rule
  * matches a complete construction so ordinary text is never flagged. */
 export function persianRuleIssues(
@@ -77,6 +84,8 @@ export function persianRuleIssues(
       shortMessage,
       category: "correctness",
       kind,
+      // Letters and joiners only, never another word: safe to fix as typed.
+      ...(SURE_RULES.has(ruleId) && { autoFix: true }),
     });
   };
   // "می خواهم" and "نمی خواهم": the continuous prefix joins its verb with a half-space.

@@ -18,7 +18,11 @@ import { withEnglishWords, type EnglishWords } from "./english-words";
 import { LOANWORDS } from "./persian-loanwords";
 
 /** Finds real words in the wrong place (see wrong-word.ts). */
-export type WrongWordFinder = (text: string) => Promise<WrongWord[]>;
+export type WrongWordFinder = ((text: string) => Promise<WrongWord[]>) & {
+  /** Whether people commonly write this word (it is in the model's
+   * vocabulary): such a word is never changed as the writer types. */
+  common?: (word: string) => boolean;
+};
 
 /** How long the other cards wait for the context model once they are ready.
  * A model still loading or scoring keeps going, and later checks use it. */
@@ -52,7 +56,8 @@ export function withWrongWords(
     )
       continue;
     const overlapping = result.findIndex(
-      (issue) => word.offset < issue.offset + issue.length && end > issue.offset,
+      (issue) =>
+        word.offset < issue.offset + issue.length && end > issue.offset,
     );
     if (overlapping >= 0) {
       const issue = result[overlapping];
@@ -94,6 +99,78 @@ export function withWrongWords(
   }
   return result.sort((a, b) => a.offset - b.offset);
 }
+
+/**
+ * Which fixes are sure enough to make as the writer types (Issue.autoFix);
+ * the rest stay cards. Arabic letters always; a half-space after «می» when
+ * the rest is surely a verb; a half-space before a written plural ending;
+ * a misspelling only when the context model, reading the sentence, picks
+ * the same word as the dictionary and does not know the typed word as one
+ * people write (ایول, روزا, تکس are). On the benchmarks such misspelling
+ * fixes were right about 96 times in 100 (most of the rest were the same
+ * word spelled another way) and changed one word in 56,000 words of correct
+ * text; without the model's pick, 161, mostly names.
+ */
+function sureFixes(
+  issues: Issue[],
+  found: WrongWord[] | undefined,
+  common: ((word: string) => boolean) | undefined,
+  speller: ReturnType<typeof createPersianSpeller> | undefined,
+  options: EngineOptions,
+): Issue[] {
+  const dictionary = new Set((options.dictionary ?? []).map(wordKey));
+  const sure = (issue: Issue) => {
+    const fix = issue.replacements[0] ?? "";
+    // A word the writer added to their dictionary is never changed.
+    if (
+      issue.original.split(/\s+/).some((word) => dictionary.has(wordKey(word)))
+    )
+      return false;
+    switch (issue.ruleId) {
+      case "fa-arabic-letters":
+        return true;
+      case "fa-half-space":
+      case "fa-zwnj-mi":
+        return !!speller?.verbAfterMi(fix.split(ZWNJ).slice(1).join(ZWNJ));
+      case "fa-zwnj-suffix":
+        // Bare «ها» is also a casual particle (مواظب باش ها!), and «هات»,
+        // «هام»… casual words: only the written plural and «ترین» are sure.
+        return SURE_SUFFIXES.has(fix.split(ZWNJ).at(-1) ?? "");
+      case "fa-spelling": {
+        const pick = found?.find(
+          (word) =>
+            word.offset === issue.offset && word.length === issue.length,
+        );
+        return (
+          !!found &&
+          !!common &&
+          !common(issue.original) &&
+          pick?.replacement === fix
+        );
+      }
+      default:
+        return false;
+    }
+  };
+  return issues.map((issue) => {
+    if (!issue.autoFix || sure(issue)) return issue;
+    const { autoFix: _, ...card } = issue;
+    return card;
+  });
+}
+
+const ZWNJ = "\u200c";
+const SURE_SUFFIXES = new Set([
+  "های",
+  "هایی",
+  "هایم",
+  "هایت",
+  "هایش",
+  "هایمان",
+  "هایتان",
+  "هایشان",
+  "ترین",
+]);
 
 /** The register rules ask the dictionary whether a generated form is a word. */
 function withDictionary<T extends { known(word: string): boolean }>(
@@ -265,8 +342,18 @@ export function createLtChecker(
         ]);
         clearTimeout(timer);
         pending = !found;
-        checked = withWrongWords(text, checked, found ?? [], options);
-      }
+        // Loaded by now when the model answered; otherwise not waited for.
+        const finder = found
+          ? await loadWrongWords!().catch(() => undefined)
+          : undefined;
+        checked = withWrongWords(
+          text,
+          sureFixes(checked, found, finder?.common, speller, options),
+          found ?? [],
+          options,
+        );
+      } else
+        checked = sureFixes(checked, undefined, undefined, speller, options);
       const table = await english;
       if (!table) return { issues: checked, pending };
       // A Persian word the dictionary knows stays Persian; listed loanwords

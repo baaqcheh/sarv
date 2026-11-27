@@ -13,6 +13,9 @@ export interface Issue {
   shortMessage: string;
   category: Category;
   kind: "spelling" | "grammar" | "style";
+  /** Sure enough to fix as the writer types, if they turned that on. Only
+   * spelling slips with one clear fix get it, never a real word. */
+  autoFix?: boolean;
 }
 
 export interface EngineOptions {

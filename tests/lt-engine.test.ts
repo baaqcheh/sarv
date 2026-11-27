@@ -118,6 +118,19 @@ test("English words in Persian text, in either alphabet, are left as written", a
   assert.deepEqual(await fixes("معلوم نیست آنها کجا باشن.", "formal"), [
     ["باشن", "باشند"],
   ]);
+  // Casual words and plurals, and English words in Persian letters, are not
+  // typos (ایول ≠ ایوب، روزا ≠ رزا، تکس ≠ اکس).
+  assert.deepEqual(
+    await fixes(
+      "ایول. این روزا دارم یه اپی درست می‌کنم. اسپیچ تو تکس هم داره. دخترا هم کمک کردن.",
+      "casual",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    await fixes("همسایه‌ها در روزا گذشته کمک کردند.", "formal"),
+    [["روزا", `روز${ZWNJ}ها`]],
+  );
   // Casual «است» on adjectives, and real words the verb table must not take.
   for (const sentence of [
     "این گوشی خیلی گرونه.",
