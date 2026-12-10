@@ -66,6 +66,9 @@ const workers = await build({
   metafile: true,
   ...common,
   entryPoints: ["src/grammar-worker.ts", "src/speech-worker.ts"],
+  // Workers are always read as UTF-8: Persian keys (the ezafe model) stay
+  // as written instead of \uXXXX escapes, half the size.
+  charset: "utf8",
   outdir: out,
   format: "iife",
 });

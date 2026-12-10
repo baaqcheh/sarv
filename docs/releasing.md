@@ -14,7 +14,7 @@ VIRA_BROWSER=helium npm run test:experience
 VIRA_BROWSER=helium npm run test:onboarding
 ```
 
-Keep `package.json`, `package-lock.json` and `public/manifest.json` versions in sync. Keep privacy disclosures and source notices aligned with the shipped behavior. Local test profiles, account credentials and research artifacts must never be distributed.
+Keep `package.json`, `package-lock.json` and `public/manifest.json` versions in sync. Score the release on the fixed accuracy test (`npx tsx scripts/accuracy.ts`), add its row to [`docs/accuracy.md`](accuracy.md), and update the numbers in the help page (`help.checking.accuracy`). Keep privacy disclosures and source notices aligned with the shipped behavior. Local test profiles, account credentials and research artifacts must never be distributed.
 
 ## Package for the Chrome Web Store
 

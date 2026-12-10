@@ -3,9 +3,12 @@ import { ltIssues, type LtProfile } from "./lt-issues";
 import { proseMask } from "./prose";
 import {
   colloquialEntry,
+  detectPersianRegister,
   persianRegisterIssues,
   type PersianRegister,
 } from "./persian-register";
+import { ezafeIssues } from "./persian-ezafe";
+import { tanvinIssues } from "./persian-tanvin";
 
 const ZWNJ = "‌";
 
@@ -156,12 +159,16 @@ export function persianIssues(
         issue.offset < other.offset + other.length &&
         issue.offset + issue.length > other.offset,
     );
-  const rules = [
-    ...register,
-    ...persianRuleIssues(text, options).filter(
-      (issue) => !overlaps(issue, register),
-    ),
-  ];
+  const mode = options.persianRegister ?? "auto";
+  const textRegister =
+    mode !== "auto" ? mode : (detected ?? detectPersianRegister(text));
+  const rules: Issue[] = [...register];
+  for (const issue of [
+    ...persianRuleIssues(text, options),
+    ...tanvinIssues(text, textRegister, options),
+    ...ezafeIssues(text, textRegister, options),
+  ])
+    if (!overlaps(issue, rules)) rules.push(issue);
   // Listed colloquial words belong to the register rules alone.
   extra = extra.filter((issue) => !colloquialEntry(issue.original));
   const seed = [

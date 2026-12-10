@@ -107,6 +107,10 @@ function apply(text: string, issues: Found[], choice = 0) {
   return out;
 }
 
+/** Written ezafe and tanvin: Wikipedia and the corrected versions of the
+ * bench's sentences often leave them out, though the Academy writes them. */
+const OMITTED_MARKS = new Set(["fa-ezafe", "fa-tanvin"]);
+
 const pct = (n: number, d: number) =>
   d ? Math.round((1000 * n) / d) / 10 : null;
 
@@ -174,7 +178,10 @@ async function faspell() {
   ].filter((c) => !c.includes(" "));
   let falseAlarms = 0;
   for (const word of corrects)
-    if ((await check(word, "auto")).length) falseAlarms++;
+    if (
+      (await check(word, "auto")).some((i) => !OMITTED_MARKS.has(i.ruleId ?? ""))
+    )
+      falseAlarms++;
   return {
     cases: total.cases,
     recall: pct(total.caught, total.cases),
@@ -297,10 +304,15 @@ async function sentences(name: string, rows: Row[] | null) {
       ["formal", "casual", "auto"].includes(register) ? register : "auto"
     ) as Register;
     const want = regions(wrong, correct);
-    const issues = await check(wrong, reg);
     const overlaps = (issue: Found, r: Region) =>
       issue.offset < Math.max(r.end, r.start + 1) &&
       issue.offset + issue.length > r.start - (r.end === r.start ? 1 : 0);
+    // An ezafe or tanvin card where the corrected sentence leaves the mark
+    // out is not a false alarm by the Academy's rules: left out of the count.
+    const issues = (await check(wrong, reg)).filter(
+      (i) =>
+        !OMITTED_MARKS.has(i.ruleId ?? "") || want.some((r) => overlaps(i, r)),
+    );
     total.issues += issues.length;
     total.onTarget += issues.filter((i) =>
       want.some((r) => overlaps(i, r)),
@@ -333,7 +345,9 @@ async function sentences(name: string, rows: Row[] | null) {
           `false alarm «${wrong.slice(i.offset, i.offset + i.length)}» → «${i.replacements[0] ?? ""}»`,
         );
     // The corrected sentence should pass untouched.
-    const clean = await check(correct, reg);
+    const clean = (await check(correct, reg)).filter(
+      (i) => !OMITTED_MARKS.has(i.ruleId ?? ""),
+    );
     total.cleanFlags += clean.length;
     for (const i of clean)
       notes.push(
@@ -415,6 +429,7 @@ async function cleanText() {
   const out: Record<string, unknown> = {};
   let allWords = 0,
     allFlags = 0,
+    allMarks = 0,
     ms = 0;
   for (const source of sources) {
     let text: string;
@@ -424,7 +439,8 @@ async function cleanText() {
       continue;
     }
     let words = 0,
-      flags = 0;
+      flags = 0,
+      marks = 0;
     const byRule: Record<string, number> = {};
     const examples: string[] = [];
     for (const paragraph of text.split(/\n+/).filter((p) => p.trim())) {
@@ -432,7 +448,11 @@ async function cleanText() {
       const started = performance.now();
       const issues = await check(paragraph, source.register);
       ms += performance.now() - started;
-      flags += issues.length;
+      // A written ezafe or tanvin the text leaves out is a real omission by
+      // the Academy's rules (Wikipedia often omits them): counted apart.
+      const omitted = issues.filter((i) => OMITTED_MARKS.has(i.ruleId ?? ""));
+      marks += omitted.length;
+      flags += issues.length - omitted.length;
       for (const i of issues) {
         byRule[i.ruleId ?? "?"] = (byRule[i.ruleId ?? "?"] ?? 0) + 1;
         if (examples.length < 25)
@@ -444,11 +464,13 @@ async function cleanText() {
     if (!source.apart) {
       allWords += words;
       allFlags += flags;
+      allMarks += marks;
     }
     out[source.name] = {
       words,
       flags,
       per1000: Math.round((10000 * flags) / words) / 10,
+      ezafeAndTanvinSuggestions: marks,
       byRule,
       examples,
     };
@@ -456,6 +478,7 @@ async function cleanText() {
   return {
     words: allWords,
     per1000: Math.round((10000 * allFlags) / allWords) / 10,
+    ezafeAndTanvinPer1000: Math.round((10000 * allMarks) / allWords) / 10,
     msPer1000Words: Math.round((1000 * ms) / allWords),
     sources: out,
   };
@@ -495,7 +518,7 @@ for (const s of [result.sentences, result.perspell]) {
       );
 }
 console.log(
-  `  Correct text (${c.words} words): ${c.per1000} false alarms per 1,000 words; ${c.msPer1000Words} ms per 1,000 words`,
+  `  Correct text (${c.words} words): ${c.per1000} false alarms per 1,000 words; ${c.msPer1000Words} ms per 1,000 words; ${c.ezafeAndTanvinPer1000} ezafe and tanvin suggestions per 1,000 words (counted apart: the text often leaves them out)`,
 );
 for (const [name, value] of Object.entries(c.sources) as [
   string,

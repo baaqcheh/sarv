@@ -25,6 +25,9 @@ let knownWord: ((word: string) => boolean) | undefined;
 export function useDictionary(known: (word: string) => boolean) {
   knownWord = known;
 }
+/** Whether the loaded dictionary knows a word; undefined before it loads. */
+export const dictionaryKnows = (word: string): boolean | undefined =>
+  knownWord?.(word);
 
 /** Present-tense verbs by person: colloquial endings and formal forms.
  * Empty cells are forms that are the same in both registers or ambiguous. */
@@ -313,6 +316,28 @@ function verbForms(): [string, string][] {
 
 const plain = (word: string) => word.replace(/[‌ \p{M}]/gu, "");
 
+/**
+ * Whether `to` is `from` with half-spaces added, and nothing else changed:
+ * a space may become a half-space, or one may be put in (میخوام → می‌خوام).
+ * A half-space is never taken out, and a word with short vowels never matches.
+ */
+export function onlyAddsJoiners(from: string, to: string): boolean {
+  // Vowel marks the writer typed would be lost (میدونَم → می‌دونم).
+  if (/\p{M}/u.test(from)) return false;
+  const a = from,
+    b = to.replace(/\p{M}/gu, "");
+  let i = 0,
+    j = 0,
+    added = false;
+  while (i < a.length || j < b.length) {
+    if (a[i] === b[j]) i++, j++;
+    else if (b[j] === ZWNJ && a[i] === " ") (i++, j++, (added = true));
+    else if (b[j] === ZWNJ) (j++, (added = true));
+    else return false;
+  }
+  return added;
+}
+
 function buildLexicon(): Map<string, Entry> {
   const lexicon = new Map<string, Entry>();
   const add = (casual: string[], formal: string) =>
@@ -391,7 +416,12 @@ function tokens(text: string): Token[] {
 /** The colloquial lexicon entry for a word, ignoring half-spaces and short vowels. */
 export function colloquialEntry(word: string): Entry | undefined {
   const entry = lexicon.get(plain(word));
-  if (entry?.generated && knownWord?.(word)) return undefined;
+  // «می خوانم» with a space is the formal verb written apart, not a casual one.
+  if (
+    entry?.generated &&
+    (knownWord?.(word) || knownWord?.(word.replace(/ +/g, ZWNJ)))
+  )
+    return undefined;
   return entry;
 }
 
@@ -480,11 +510,19 @@ export function persianRegisterIssues(
       });
     } else if (!entry.casual.includes(original.replace(/\p{M}/gu, ""))) {
       if (options.categories?.correctness === false) continue;
+      // The lexicon's form only lacks a half-space the writer put in
+      // (می‌ذارم، اون‌ها): what they wrote is as good, so no card.
+      if (onlyAddsJoiners(entry.casual[0], original)) continue;
       issues.push({
         ...base,
         id: `fa-register-casual:${offset}:${original}`,
         ruleId: "fa-register-casual",
         replacements: [entry.casual[0]],
+        // Only a joiner changes (میخوام → می‌خوام): safe to fix as typed.
+        // Not a word the dictionary knows as written: نمیری is also "may you
+        // not die", not only "you don't go".
+        ...(onlyAddsJoiners(original, entry.casual[0]) &&
+          !knownWord?.(original) && { autoFix: true }),
         message:
           "در نوشتار محاوره هم «می» و «نمی» با نیم‌فاصله به فعل می‌چسبند.",
         shortMessage: "نیم‌فاصله",

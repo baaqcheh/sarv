@@ -1,4 +1,5 @@
 import nspell from "nspell";
+import { tanvinWord } from "./persian-tanvin";
 import type { EngineOptions, Issue } from "./engine";
 import { proseMask } from "./prose";
 import { normalizePersian } from "./persian";
@@ -332,8 +333,63 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
     return null;
   };
 
+  /**
+   * The formal verb behind what follows «می», or undefined: it also takes
+   * «ن» and «ب» (or stands alone) as a verb does: خواهم (نخواهم، بخواهم).
+   * Casual person endings are read as their formal ones (گردن → گردند،
+   * گرده → گردد، گردین → گردید). Names and loanwords (میکاپ، میلو), «می» as
+   * wine (می ناب) and «نمی» as moisture (نمی از) fail it.
+   */
+  const verbStem = (rest: string) => {
+    const stem = rest.replace(/[\p{M}ـ]/gu, "");
+    if (Array.from(stem).length < 3) return undefined;
+    const readings = [stem];
+    // A casual ending only when «می» + the word, with or without that ending,
+    // is no word of its own: میمونه is also میمون + «ه» (is), میسره a word.
+    const bare = stem.replace(/(?:ین|ن|ه)$/u, "");
+    const casual = !lookup(`می${stem}`) && !lookup(`می${bare}`);
+    if (!casual) {
+      // Read as written only.
+    } else if (stem.endsWith("ین")) readings.push(`${stem.slice(0, -2)}ید`);
+    else if (stem.endsWith("ن")) readings.push(`${stem}د`);
+    else if (stem.endsWith("ه")) readings.push(`${stem.slice(0, -1)}د`);
+    return readings.find(
+      (reading) =>
+        lookup(`ن${reading}`) && (lookup(`ب${reading}`) || lookup(reading)),
+    );
+  };
+
+  /**
+   * «بر»، «در»… + «می» + a sure verb (برمیگردن، درمیارن): the fix with
+   * a half-space after «می», or undefined. The compound must be a verb
+   * the dictionary knows with that prefix (برگردند، برنگردند).
+   */
+  const prefixedContinuous = (word: string): string | undefined => {
+    const match = /^(بر|در|ور|فرا|باز)(ن?می)(?!‌)(.{2,})$/u.exec(
+      word.replace(/[\p{M}ـ]/gu, ""),
+    );
+    if (!match) return undefined;
+    const [, prefix, mi, rest] = match;
+    const stem = verbStem(rest);
+    if (
+      !stem ||
+      !(
+        lookup(`${prefix}${stem}`) ||
+        lookup(`${prefix}ن${stem}`) ||
+        lookup(`${prefix}می${ZWNJ}${stem}`)
+      )
+    )
+      return undefined;
+    return `${prefix}${mi}${ZWNJ}${rest}`;
+  };
+
   const analyze = (word: string): WordAnalysis => {
-    if (lookup(word)) return { kind: "known" };
+    if (lookup(word) || tanvinWord(word)) return { kind: "known" };
+    // «برمیگردن»: a prefixed verb with its «می» joined.
+    const prefixed = /^(بر|در|ور|فرا|باز)ن?می(?!‌)/u.test(word)
+      ? prefixedContinuous(word)
+      : undefined;
+    if (prefixed) return { kind: "half-space", fix: prefixed };
     // "میشد", "نمیداند": a known verb behind a joined می/نمی. Checked before
     // endings, which could otherwise explain it away (نمید + اند). Real words
     // that start with می (میلیون‌ها، میزها) have a known first part or stem.
@@ -426,7 +482,11 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
 
   return {
     /** Whether the dictionary knows the word as written. */
-    known: (word: string) => lookup(word.replace(/[\p{M}ـ\u200c]/gu, "")),
+    known: (word: string) => {
+      const bare = word.replace(/[\p{M}ـ]/gu, "");
+      // The dictionary lists some words only with their half-space (می‌خوانم).
+      return lookup(bare.replace(/\u200c/g, "")) || lookup(bare);
+    },
     /**
      * Whether what follows «می» is surely a verb: it also takes «ن» and «ب»
      * (or stands alone) as a verb does: خواهم (نخواهم، بخواهم). Names and
@@ -434,14 +494,10 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
      * (نمی از) fail it; so do casual forms the dictionary lacks, which stay
      * cards.
      */
-    verbAfterMi: (rest: string) => {
-      const stem = rest.replace(/[\p{M}ـ]/gu, "");
-      return (
-        Array.from(stem).length >= 3 &&
-        lookup(`ن${stem}`) &&
-        (lookup(`ب${stem}`) || lookup(stem))
-      );
-    },
+    verbAfterMi: (rest: string) => verbStem(rest) !== undefined,
+    prefixedContinuous: (word: string) => prefixedContinuous(word),
+    /** Whether the dictionary knows «ن» + the word: a verb (نباش، نکن). */
+    negates: (word: string) => lookup(`ن${word.replace(/[\p{M}ـ]/gu, "")}`),
     /** Words are compared without short vowels or tatweel. */
     analyze(source: string): WordAnalysis {
       const word = source.replace(/[\p{M}ـ]/gu, "");

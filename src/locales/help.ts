@@ -19,6 +19,8 @@ export const help = defineMessages(
       "Vira checks your Persian as you write and follows your Persian writing style: formal, colloquial or automatic. Corrections appear as underlines; click a marked word to review it. Checking stays on your device and works offline.",
     "help.checking.persianNote":
       "The Persian checker may take a few seconds to prepare the first time you write in Persian.",
+    "help.checking.accuracy":
+      "How accurate is it? On a fixed test of 100 real Persian texts, this version catches 50% of the mistakes, and 64% of what it marks is a real mistake (accuracy 56%). Each version's numbers are published with its source code, along with the test.",
 
     "help.ai.summary": "Your AI",
     "help.ai.summaryNote": "Optional · Rewrite, translate & context",
@@ -135,6 +137,8 @@ export const help = defineMessages(
       "ویرا فارسی شما را هنگام نوشتن بررسی می‌کند و از سبک نوشتن فارسی‌تان پیروی می‌کند: رسمی، محاوره یا خودکار. پیشنهادها با زیرخط نشان داده می‌شوند؛ برای دیدن هر پیشنهاد روی واژهٔ علامت‌خورده کلیک کنید. بررسی روی دستگاه خودتان و بدون اینترنت انجام می‌شود.",
     "help.checking.persianNote":
       "نخستین باری که فارسی می‌نویسید، آماده شدن غلط‌یاب فارسی ممکن است چند ثانیه طول بکشد.",
+    "help.checking.accuracy":
+      "دقتش چقدر است؟ در آزمونی ثابت با ۱۰۰ متن واقعی فارسی، این نسخه ۵۰٪ غلط‌ها را پیدا می‌کند و ۶۴٪ آنچه علامت می‌زند واقعاً غلط است (دقت کلی ۵۶٪). عدد هر نسخه، همراه با خود آزمون، با کد منبع آن منتشر می‌شود.",
 
     "help.ai.summary": "هوش مصنوعی شما",
     "help.ai.summaryNote": "اختیاری · بازنویسی، ترجمه و بررسی بافت",

@@ -12,7 +12,6 @@ await build({
     "src/options.ts",
     "src/sidepanel.ts",
     "src/help.ts",
-    "src/grammar-worker.ts",
     "src/grammar-offscreen.ts",
     "src/speech-worker.ts",
   ],
@@ -25,6 +24,21 @@ await build({
   },
   sourcemap: true,
   legalComments: "none",
+});
+// Workers are always read as UTF-8: Persian keys (the ezafe model) stay as
+// written instead of \uXXXX escapes, half the size.
+await build({
+  entryPoints: ["src/grammar-worker.ts"],
+  outdir: "dist",
+  bundle: true,
+  format: "iife",
+  target: "chrome120",
+  define: {
+    process: "undefined",
+  },
+  sourcemap: true,
+  legalComments: "none",
+  charset: "utf8",
 });
 // ONNX Runtime Web's WebAssembly files (MIT) for on-device speech to text.
 await mkdir("dist/ort", { recursive: true });

@@ -100,6 +100,22 @@ export function withWrongWords(
   return result.sort((a, b) => a.offset - b.offset);
 }
 
+/** Words the casual particle «ها» often follows (مرسی ها، حالا ها نرو). */
+const PARTICLE_HOSTS = new Set(
+  `مرسی ممنون زود دیر فردا امروز دیروز امشب حالا الان هنوز دیگه دیگر آره نه
+  خوب خب راست باشه اصلا اصلاً حتما حتماً واقعا واقعاً مثلا مثلاً بعدا بعداً عمرا
+  یواش مواظب حواست مبادا مگه مگر پس عجب سلام آفرین هیس خدایا عزیزم داداش
+  بابا رفیق من تو او اون ما شما اونا آنها ایشان این آن`
+    .split(/\s+/)
+    .filter(Boolean),
+);
+/** After a plural, not the particle: the object marker in any register… */
+const OBJECT_MARKER = new Set(["را", "رو"]);
+/** …and in formal text, where there is no particle, prepositions too. */
+const FORMAL_PLURAL_NEXT = new Set(
+  "از به با در برای نیز هستند بودند".split(" "),
+);
+
 /**
  * Which fixes are sure enough to make as the writer types (Issue.autoFix);
  * the rest stay cards. Arabic letters always; a half-space after «می» when
@@ -112,6 +128,9 @@ export function withWrongWords(
  * text; without the model's pick, 161, mostly names.
  */
 function sureFixes(
+  text: string,
+  /** The text's register, as the engine chose it. */
+  textRegister: "formal" | "casual",
   issues: Issue[],
   found: WrongWord[] | undefined,
   common: ((word: string) => boolean) | undefined,
@@ -132,10 +151,40 @@ function sureFixes(
       case "fa-half-space":
       case "fa-zwnj-mi":
         return !!speller?.verbAfterMi(fix.split(ZWNJ).slice(1).join(ZWNJ));
-      case "fa-zwnj-suffix":
-        // Bare «ها» is also a casual particle (مواظب باش ها!), and «هات»,
-        // «هام»… casual words: only the written plural and «ترین» are sure.
-        return SURE_SUFFIXES.has(fix.split(ZWNJ).at(-1) ?? "");
+      case "fa-register-casual":
+        // Set only when a joiner alone changes (میخوام → می‌خوام).
+        return true;
+      case "fa-zwnj-suffix": {
+        const [word, suffix] = [fix.split(ZWNJ)[0], fix.split(ZWNJ).at(-1)];
+        if (SURE_SUFFIXES.has(suffix ?? "")) return true;
+        // Bare «ها» is also a casual particle (مواظب باش ها!، بیا ها بریم،
+        // مرسی ها، تو ها که می‌دونی) and «هات»، «هام»… casual words. The
+        // particle follows nearly anything and is followed by «که» or «و»,
+        // so «ها» is sure as a plural only before a word that follows plurals,
+        // not the particle: «را»/«رو» (بچه ها رو), and in formal text also a
+        // preposition (کتاب ها از). The word before must be a known word, no
+        // verb (it takes «ن»; «ب» or «ن» starts an imperative: برو، نرو), no
+        // pronoun and no word the particle often follows.
+        const after = text.slice(issue.offset + issue.length);
+        const next = /^ +((?:(?=\p{Script=Arabic})\p{L})+)/u.exec(after)?.[1];
+        const bare = word.replace(/[\p{M}ـ]/gu, "");
+        const imperative =
+          /^[بن]/.test(bare) &&
+          !!speller?.known(bare.slice(1)) &&
+          !!speller?.negates(bare.slice(1));
+        return (
+          suffix === "ها" &&
+          !!speller &&
+          !!next &&
+          (OBJECT_MARKER.has(next) ||
+            (textRegister === "formal" && FORMAL_PLURAL_NEXT.has(next))) &&
+          speller.known(word) &&
+          !speller.negates(word) &&
+          !/^ن?می/.test(bare) &&
+          !imperative &&
+          !PARTICLE_HOSTS.has(bare)
+        );
+      }
       case "fa-spelling": {
         const pick = found?.find(
           (word) =>
@@ -348,12 +397,20 @@ export function createLtChecker(
           : undefined;
         checked = withWrongWords(
           text,
-          sureFixes(checked, found, finder?.common, speller, options),
+          sureFixes(text, register, checked, found, finder?.common, speller, options),
           found ?? [],
           options,
         );
       } else
-        checked = sureFixes(checked, undefined, undefined, speller, options);
+        checked = sureFixes(
+          text,
+          register,
+          checked,
+          undefined,
+          undefined,
+          speller,
+          options,
+        );
       const table = await english;
       if (!table) return { issues: checked, pending };
       // A Persian word the dictionary knows stays Persian; listed loanwords

@@ -218,7 +218,8 @@ test("engine rules that misfire on Persian are dropped", () => {
         rule: { id: "PERSIAN_WORD_REPEAT_BEGINNING_RULE" },
         replacements: [{ value: "" }],
       },
-    ]),
+      // The ezafe suggestion (شبکۀ شبکه‌ها) is another rule's, not checked here.
+    ]).filter((issue) => issue.ruleId !== "fa-ezafe"),
     [],
   );
 });
