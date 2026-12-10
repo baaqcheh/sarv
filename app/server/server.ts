@@ -1,5 +1,5 @@
 /**
- * Vira's test server: serves the web app to signed-in testers, signs them in
+ * Barg's test server: serves the web app to signed-in testers, signs them in
  * with an invite code and password, and forwards AI rewriting to the
  * provider with the owner's key, within a daily allowance.
  *
@@ -26,23 +26,23 @@ import {
   validUsername,
   type Account,
 } from "./store";
+import { setting } from "./env";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const env = process.env;
-const PORT = Number(env.VIRA_PORT ?? 8787);
-const HOST = env.VIRA_HOST ?? "127.0.0.1";
-const WWW = resolve(env.VIRA_WWW ?? join(here, "../www"));
-const DATA = resolve(env.VIRA_DATA ?? join(here, "data"));
-const SECURE = env.VIRA_SECURE_COOKIE === "1";
-const MODEL_FILE = env.VIRA_MODEL_FILE;
+const PORT = Number(setting("PORT") ?? 8787);
+const HOST = setting("HOST") ?? "127.0.0.1";
+const WWW = resolve(setting("WWW") ?? join(here, "../www"));
+const DATA = resolve(setting("DATA") ?? join(here, "data"));
+const SECURE = setting("SECURE_COOKIE") === "1";
+const MODEL_FILE = setting("MODEL_FILE");
 const MAX_TEXT = 6000;
-const provider = env.VIRA_AI_PROVIDER ?? "anthropic";
+const provider = setting("AI_PROVIDER") ?? "anthropic";
 const AI: ProviderConfig | undefined = isApiProvider(provider)
   ? {
       provider,
-      apiKey: env.VIRA_AI_KEY,
-      model: env.VIRA_AI_MODEL,
-      baseUrl: env.VIRA_AI_BASE_URL,
+      apiKey: setting("AI_KEY"),
+      model: setting("AI_MODEL"),
+      baseUrl: setting("AI_BASE_URL"),
     }
   : undefined;
 /** The app shells: iOS (capacitor://localhost), Android (https://localhost). */
@@ -50,7 +50,7 @@ const ORIGINS = new Set([
   "capacitor://localhost",
   "https://localhost",
   "http://localhost",
-  ...(env.VIRA_ORIGINS ?? "").split(",").filter(Boolean),
+  ...(setting("ORIGINS") ?? "").split(",").filter(Boolean),
 ]);
 
 const store = new Store(DATA);
@@ -100,10 +100,10 @@ const SECURITY_HEADERS = {
 
 /**
  * The client for sign-in limits. Behind a proxy on the same machine every
- * request comes from 127.0.0.1, so without VIRA_TRUST_PROXY=1 (use the
+ * request comes from 127.0.0.1, so without BARG_TRUST_PROXY=1 (use the
  * proxy's X-Forwarded-For) only the per-username limit applies.
  */
-const TRUST_PROXY = env.VIRA_TRUST_PROXY === "1";
+const TRUST_PROXY = setting("TRUST_PROXY") === "1";
 function clientOf(request: IncomingMessage) {
   if (TRUST_PROXY) {
     const forwarded = String(request.headers["x-forwarded-for"] ?? "")
@@ -157,14 +157,14 @@ async function withHashSlot<T>(work: () => Promise<T>): Promise<T> {
 
 /** The site's own addresses behind a proxy that changes the Host header. */
 const SITE_ORIGINS = new Set(
-  (env.VIRA_SITE_ORIGINS ?? "").split(",").filter(Boolean),
+  (setting("SITE_ORIGINS") ?? "").split(",").filter(Boolean),
 );
 
 function send(
   response: ServerResponse,
   status: number,
   body: unknown,
-  headers: Record<string, string> = {},
+  headers: Record<string, string | string[]> = {},
 ) {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -188,14 +188,16 @@ async function readJson(request: IncomingMessage): Promise<any> {
 function tokenOf(request: IncomingMessage) {
   const bearer = /^Bearer (\S+)$/.exec(request.headers.authorization ?? "");
   if (bearer) return bearer[1];
-  const cookie = /(?:^|;\s*)vira_session=([^;]+)/.exec(
-    request.headers.cookie ?? "",
-  );
+  // vira_session: signed in before Barg was renamed from Vira.
+  const cookies = request.headers.cookie ?? "";
+  const cookie =
+    /(?:^|;\s*)barg_session=([^;]+)/.exec(cookies) ??
+    /(?:^|;\s*)vira_session=([^;]+)/.exec(cookies);
   return cookie?.[1];
 }
 
-function sessionCookie(token: string, maxAge: number) {
-  return `vira_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${SECURE ? "; Secure" : ""}`;
+function sessionCookie(token: string, maxAge: number, name = "barg_session") {
+  return `${name}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${SECURE ? "; Secure" : ""}`;
 }
 
 function profile(account: Account) {
@@ -274,7 +276,10 @@ async function api(
       200,
       { ok: true },
       {
-        "Set-Cookie": sessionCookie("", 0),
+        "Set-Cookie": [
+          sessionCookie("", 0),
+          sessionCookie("", 0, "vira_session"),
+        ],
       },
     );
   }
@@ -474,7 +479,7 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Vira test server on http://${HOST}:${PORT} (app: ${WWW})`);
+  console.log(`Barg test server on http://${HOST}:${PORT} (app: ${WWW})`);
   if (!AI?.apiKey && provider !== "ollama")
-    console.log("No VIRA_AI_KEY: AI rewriting is off.");
+    console.log("No BARG_AI_KEY: AI rewriting is off.");
 });

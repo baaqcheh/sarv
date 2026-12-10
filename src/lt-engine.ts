@@ -356,7 +356,7 @@ export function createLtChecker(
           : findWrongWordsOnce(text).catch(() => [] as WrongWord[]);
       const { instance, speller } = await engine();
       const prose = proseMask(text);
-      // Arabic yeh/kaf are reported by Vira itself (see persian.ts); the engine
+      // Arabic yeh/kaf are reported by Barg itself (see persian.ts); the engine
       // and dictionary see the Persian letters so they do not call them typos.
       const input = normalizePersian(prose);
       const result = JSON.parse(instance.check_matches_json(input));

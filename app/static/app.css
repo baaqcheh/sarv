@@ -1,4 +1,4 @@
-/* Vira, the app. Colours and motion come from Vira's theme (src/theme.ts). */
+/* Barg, the app. Colours and motion come from Barg's theme (src/theme.ts). */
 :root {
   font-family: var(--font);
   color: var(--fg);
@@ -360,7 +360,7 @@ p {
   height: 0;
   pointer-events: none;
 }
-.vira-issue {
+.barg-issue {
   text-decoration: underline 2.5px;
   text-underline-offset: 7px;
   text-decoration-skip-ink: none;
@@ -368,19 +368,19 @@ p {
   border-radius: 3px;
   transition: background var(--fast) var(--ease);
 }
-.vira-correctness {
+.barg-correctness {
   text-decoration-color: #d93025;
 }
-.vira-clarity {
+.barg-clarity {
   text-decoration-color: #1a73e8;
 }
-.vira-engagement {
+.barg-engagement {
   text-decoration-color: #188038;
 }
-.vira-delivery {
+.barg-delivery {
   text-decoration-color: #9334e6;
 }
-.vira-issue.is-active {
+.barg-issue.is-active {
   background: color-mix(in srgb, var(--saffron) 28%, transparent);
 }
 
@@ -444,16 +444,16 @@ p {
     box-shadow var(--mid) var(--ease),
     border-color var(--mid) var(--ease);
 }
-.card.vira-correctness {
+.card.barg-correctness {
   border-inline-start-color: #d93025;
 }
-.card.vira-clarity {
+.card.barg-clarity {
   border-inline-start-color: #1a73e8;
 }
-.card.vira-engagement {
+.card.barg-engagement {
   border-inline-start-color: #188038;
 }
-.card.vira-delivery {
+.card.barg-delivery {
   border-inline-start-color: #9334e6;
 }
 .card.active {
@@ -864,7 +864,7 @@ progress {
     font-size: 13pt;
     min-height: 0;
   }
-  .vira-issue {
+  .barg-issue {
     text-decoration: none;
     background: none !important;
   }

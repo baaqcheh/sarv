@@ -1,1 +1,1 @@
-declare const VIRA_SERVER: string;
+declare const BARG_SERVER: string;

@@ -1,17 +1,17 @@
-# How accurate is Vira's Persian checking?
+# How accurate is Barg's Persian checking?
 
-Every version of Vira is scored on the same fixed test: 100 real Persian texts
+Every version of Barg is scored on the same fixed test: 100 real Persian texts
 (11,368 words) from Persian Wikipedia, 45 article excerpts and 55 excerpts of
 discussion pages, with 411 mistakes marked following written conventions. The
 texts, the answer key and the conventions are in
 [`bench/accuracy/`](../bench/accuracy/README.md); no rule is tuned on them.
 
-- **Caught**: of the 411 mistakes, how many Vira marks.
-- **Precision**: of Vira's marks, how many sit on a real mistake.
+- **Caught**: of the 411 mistakes, how many Barg marks.
+- **Precision**: of Barg's marks, how many sit on a real mistake.
 - **Accuracy**: the two combined (their harmonic mean, F1). If either is low,
   accuracy is low.
-- **Right fix**: mistakes where Vira's first suggestion is a right form.
-- **Automatic fixes**: changes Vira makes as you type, without a card. One on
+- **Right fix**: mistakes where Barg's first suggestion is a right form.
+- **Automatic fixes**: changes Barg makes as you type, without a card. One on
   correct text is the worst kind of error.
 
 | version | accuracy | caught | precision | right fix | false alarms | automatic fixes: all / on correct text / leaving a mistake |
@@ -20,7 +20,7 @@ texts, the answer key and the conventions are in
 | 0.1.0 + ezafe, tanvin, casual half-spaces (unreleased) | 56.2% | 49.9% | 64.3% | 44.5% | 114 | 38 / 0 / 3 |
 
 **The answer key is a draft.** It was written by two independent AI correctors
-and an AI adjudicator, following the conventions and without seeing Vira's
+and an AI adjudicator, following the conventions and without seeing Barg's
 output. A native speaker still has to review it; until then, read these numbers
 as close estimates. When the key is corrected, every row is rescored.
 

@@ -9,9 +9,9 @@ import { unzipSync, strFromU8 } from "fflate";
 import { startServer } from "../scripts/serve.mjs";
 import { openAssistant, useEnglishInterface } from "./ui-helpers.mjs";
 
-const profile = await mkdtemp(path.join(tmpdir(), "vira-onboarding-"));
+const profile = await mkdtemp(path.join(tmpdir(), "barg-onboarding-"));
 const server = await startServer(0);
-const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.BARG_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -38,7 +38,7 @@ const pass = (name) => {
   checks++;
   console.log("PASS", name);
 };
-// Vira has no feedback form; no surface may link to one.
+// Barg has no feedback form; no surface may link to one.
 const assertNoFeedbackLink = (link) => expect(link).toHaveCount(0);
 try {
   const worker =
@@ -72,7 +72,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("vira-assistant");
+  const q = page.locator("barg-assistant");
   await editor.fill("اين متن DRAFT_SENTINEL_987 است.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await openAssistant(page, editor, q);
@@ -152,7 +152,7 @@ try {
   );
   assert.equal(preference, "codex");
   await help
-    .getByRole("button", { name: "Copy Vira helper installation command" })
+    .getByRole("button", { name: "Copy Barg helper installation command" })
     .click();
   assert(
     (await help.evaluate(() => navigator.clipboard.readText())).includes(
@@ -181,7 +181,7 @@ try {
     .getByRole("link", { name: "Download helper", exact: true })
     .click();
   const download = await downloadPromise;
-  assert.equal(download.suggestedFilename(), `vira-helper-${version}.zip`);
+  assert.equal(download.suggestedFilename(), `barg-helper-${version}.zip`);
   const zipPath = path.join(profile, "helper.zip");
   await download.saveAs(zipPath);
   const files = unzipSync(new Uint8Array(await readFile(zipPath)));
@@ -223,7 +223,7 @@ try {
   );
   const host = JSON.parse(
     await readFile(
-      path.join(profile, "NativeMessagingHosts/com.vira.helper.json"),
+      path.join(profile, "NativeMessagingHosts/com.barg.helper.json"),
       "utf8",
     ),
   );
@@ -232,7 +232,7 @@ try {
   const providerFixture = path.join(install, "fixture-cli");
   await writeFile(
     providerFixture,
-    `#!${process.execPath}\nconsole.log("vira-helper-fixture 1.0");\n`,
+    `#!${process.execPath}\nconsole.log("barg-helper-fixture 1.0");\n`,
     { mode: 0o700 },
   );
   const configFile = path.join(install, "config.json");
@@ -255,7 +255,7 @@ try {
   );
   assert(
     connectedStatus.providers.every(
-      (provider) => provider.version === "vira-helper-fixture 1.0",
+      (provider) => provider.version === "barg-helper-fixture 1.0",
     ),
     JSON.stringify(connectedStatus),
   );
@@ -350,14 +350,14 @@ try {
   await help.evaluate(() => window.scrollTo(0, 0));
   await mkdir("artifacts", { recursive: true });
   await help.screenshot({
-    path: "artifacts/vira-help-light.png",
+    path: "artifacts/barg-help-light.png",
     fullPage: true,
   });
   const themeButton = help.getByRole("button", { name: "Switch to dark mode" });
   await themeButton.click();
   await expect(help.locator("html")).toHaveAttribute("data-theme", "dark");
   await help.screenshot({
-    path: "artifacts/vira-help-dark.png",
+    path: "artifacts/barg-help-dark.png",
     fullPage: true,
   });
   await help.setViewportSize({ width: 390, height: 844 });
@@ -367,7 +367,7 @@ try {
     )
     .toBe(true);
   await help.screenshot({
-    path: "artifacts/vira-help-mobile.png",
+    path: "artifacts/barg-help-mobile.png",
     fullPage: true,
   });
   await help.setViewportSize({ width: 1280, height: 950 });
@@ -385,10 +385,10 @@ try {
     );
   html = html
     .replace(/<script[^>]*src="help.js"[^>]*><\/script>/g, "")
-    .replace('src="brand/icon.png"', 'src="vira-icon.png"');
-  await writeFile("artifacts/vira-help-preview.html", html);
+    .replace('src="brand/icon.png"', 'src="barg-icon.png"');
+  await writeFile("artifacts/barg-help-preview.html", html);
   await writeFile(
-    "artifacts/vira-icon.png",
+    "artifacts/barg-icon.png",
     await readFile("public/brand/icon.png"),
   );
   assert.deepEqual(errors, []);

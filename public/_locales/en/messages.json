@@ -1,23 +1,23 @@
 {
   "name": {
-    "message": "Vira"
+    "message": "Barg"
   },
   "description": {
     "message": "Persian grammar and spelling on your device, formal or colloquial, with English words in either alphabet. Rewrites with your own AI."
   },
   "actionTitle": {
-    "message": "Vira settings"
+    "message": "Barg settings"
   },
   "commandAssistant": {
-    "message": "Open or close Vira for the focused text field"
+    "message": "Open or close Barg for the focused text field"
   },
   "commandTranslate": {
-    "message": "Translate selected text with Vira"
+    "message": "Translate selected text with Barg"
   },
   "commandRewrite": {
-    "message": "Rewrite selected text with Vira"
+    "message": "Rewrite selected text with Barg"
   },
   "commandDictate": {
-    "message": "Speak Persian and Vira writes it"
+    "message": "Speak Persian and Barg writes it"
   }
 }

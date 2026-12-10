@@ -339,6 +339,6 @@ export function fileName(title: string, extension: string) {
     title
       .replace(/[\\/:*?"<>|\n\r]+/g, " ")
       .trim()
-      .slice(0, 60) || "ویرا";
+      .slice(0, 60) || "برگ";
   return `${base}.${extension}`;
 }

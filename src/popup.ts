@@ -127,7 +127,7 @@ dictate.addEventListener("click", async () => {
   if (result?.error === "unavailable")
     dictateHelp.textContent = t("popup.dictateUnavailable");
   else if (result?.error === "reload" && tab?.id) {
-    // Pages open from before Vira was installed or updated have no Vira yet.
+    // Pages open from before Barg was installed or updated have no Barg yet.
     reloadTab = tab.id;
     dictateHelp.textContent = t("popup.dictateReload");
   } else dictateHelp.textContent = t("popup.dictateNoField");

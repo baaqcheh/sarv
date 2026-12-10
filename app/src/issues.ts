@@ -23,7 +23,7 @@ interface IssueState {
   decorations: DecorationSet;
 }
 
-export const issuesKey = new PluginKey<IssueState>("vira-issues");
+export const issuesKey = new PluginKey<IssueState>("barg-issues");
 
 function decorate(doc: PMNode, issues: Located[], active: string | null) {
   return DecorationSet.create(
@@ -33,7 +33,7 @@ function decorate(doc: PMNode, issues: Located[], active: string | null) {
         issue.from,
         issue.to,
         {
-          class: `vira-issue vira-${issue.category}${issue.key === active ? " is-active" : ""}`,
+          class: `barg-issue barg-${issue.category}${issue.key === active ? " is-active" : ""}`,
           "data-issue": issue.key,
         },
         { key: issue.key },
@@ -73,7 +73,7 @@ export function issueState(state: EditorState) {
 }
 
 export const Issues = Extension.create({
-  name: "viraIssues",
+  name: "bargIssues",
   addProseMirrorPlugins() {
     return [
       new Plugin<IssueState>({

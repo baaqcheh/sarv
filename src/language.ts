@@ -1,5 +1,5 @@
 import { proseMask } from "./prose";
-/** Languages Vira translates between. It checks Persian only. */
+/** Languages Barg translates between. It checks Persian only. */
 export type WritingLanguage = "en" | "fa";
 const arabicScript = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/gu;
 const latinScript = /[A-Za-z\u00C0-\u024F]/gu;

@@ -1,6 +1,6 @@
 /**
- * Vira, the app: one code base for the website and the iOS and Android apps.
- * A Persian editor with Vira's checker, rewriting, dictation and export.
+ * Barg, the app: one code base for the website and the iOS and Android apps.
+ * A Persian editor with Barg's checker, rewriting, dictation and export.
  */
 import { Editor, createDocument } from "@tiptap/core";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
@@ -32,7 +32,10 @@ import { fileName, saveFile, toDocx, toMarkdown, toText } from "./export";
 import { modelOnServer, record, speech, type Recording } from "./dictation";
 import { loginView } from "./login-view";
 import { el, iconButton, ICONS, toast } from "./dom";
+import { migrateLegacyStorage } from "../../src/legacy-storage";
 
+// Documents and settings saved while Barg was called Vira.
+migrateLegacyStorage();
 setUiLanguage("fa");
 document.documentElement.lang = "fa";
 document.documentElement.dir = "rtl";
@@ -106,7 +109,7 @@ function showEditor() {
       "div",
       { className: "sidebar-head" },
       el("img", { src: "brand/logo.svg", alt: "", className: "brand" }),
-      el("strong", {}, "ویرا"),
+      el("strong", {}, "برگ"),
       iconButton("plus", "نوشتهٔ تازه", () => openDoc(createDoc()), "icon"),
     ),
     docList,
@@ -331,8 +334,8 @@ document.addEventListener("visibilitychange", () => {
 // Another tab or window changed the documents.
 addEventListener("storage", (event) => {
   if (!editor) return;
-  if (event.key === "vira.docs") renderDocList();
-  if (!loadedId || event.key !== `vira.doc.${loadedId}`) return;
+  if (event.key === "barg.docs") renderDocList();
+  if (!loadedId || event.key !== `barg.doc.${loadedId}`) return;
   if (event.newValue === null) {
     loadedId = "";
     clearTimeout(saveTimer);
@@ -382,7 +385,7 @@ async function runCheck() {
     const located = locate(doc, found, mapping, editor.state.doc).filter(
       (issue) => !ignored.has(ignoreKey(issue)),
     );
-    // Typos Vira is sure of, in words just typed: fixed now, and checked again.
+    // Typos Barg is sure of, in words just typed: fixed now, and checked again.
     const fixed =
       settings.fixAsYouType && editor.isFocused && !editor.view.composing
         ? fixTransaction(editor.state, located)
@@ -525,7 +528,7 @@ function renderPanel() {
         }),
       );
     };
-    // A fix's card shows Vira's word; the writer's own is learned by
+    // A fix's card shows Barg's word; the writer's own is learned by
     // changing it back.
     const learn =
       issue.kind === "spelling" && issue.ruleId !== "fa-fixed"
@@ -546,7 +549,7 @@ function renderPanel() {
     const card = el(
       "article",
       {
-        className: `card vira-${issue.category}${issue.key === active ? " active" : ""}`,
+        className: `card barg-${issue.category}${issue.key === active ? " active" : ""}`,
         tabIndex: 0,
         "data-key": issue.key,
       },
@@ -873,7 +876,7 @@ async function startDictation(target: Editor) {
     );
   } catch {
     toast(
-      "ویرا به میکروفون دسترسی ندارد. دسترسی را در تنظیمات دستگاه یا مرورگر بدهید.",
+      "«برگ» به میکروفون دسترسی ندارد. دسترسی را در تنظیمات دستگاه یا مرورگر بدهید.",
     );
     return;
   }
@@ -959,7 +962,7 @@ function offerModel() {
     start.disabled = true;
     if (!(await modelOnServer())) {
       note.textContent =
-        "مدل گفتار هنوز روی سرور ویرا نیست. به مدیر آزمایش خبر بدهید.";
+        "مدل گفتار هنوز روی سرور «برگ» نیست. به مدیر آزمایش خبر بدهید.";
       start.disabled = false;
       return;
     }
@@ -982,7 +985,7 @@ function offerModel() {
     el(
       "p",
       {},
-      "ویرا گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا به هیچ‌جا فرستاده نمی‌شود. برای این کار یک بار باید مدل گفتار (شنوا کوچیک، ۲۳۰ مگابایت) دانلود شود.",
+      "«برگ» گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا به هیچ‌جا فرستاده نمی‌شود. برای این کار یک بار باید مدل گفتار (شنوا کوچیک، ۲۳۰ مگابایت) دانلود شود.",
     ),
     start,
     progress,
@@ -1136,7 +1139,7 @@ async function openSettings() {
   backup.onclick = () =>
     saveFile(
       new Blob([JSON.stringify(exportAll())], { type: "application/json" }),
-      `vira-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      `barg-backup-${new Date().toISOString().slice(0, 10)}.json`,
     );
   const restore = el("input", {
     type: "file",
@@ -1256,12 +1259,12 @@ async function openSettings() {
     el(
       "p",
       { className: "muted small about" },
-      "ویرا نرم‌افزار آزاد است (GPL-3.0). ",
+      "«برگ» نرم‌افزار آزاد است (GPL-3.0). ",
       el("a", { href: "source.txt", target: "_blank" }, "کد منبع"),
       " · ",
       el(
         "a",
-        { href: "licenses/vira-grammar.txt", target: "_blank" },
+        { href: "licenses/barg-grammar.txt", target: "_blank" },
         "مدل‌ها و داده‌ها",
       ),
       " · ",

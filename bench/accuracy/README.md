@@ -1,7 +1,7 @@
-# Vira accuracy test
+# Barg accuracy test
 
 A fixed set of 100 real Persian texts with their mistakes marked, used to give
-every Vira version one comparable accuracy number. The texts and their answer
+every Barg version one comparable accuracy number. The texts and their answer
 key never change, and no rule is ever tuned on them: tune on `bench/sentences.tsv`
 (dev) instead. If the key has a mistake, fix it and rescore every version in
 the table, so the numbers stay comparable.
@@ -16,7 +16,7 @@ The published numbers are in [`docs/accuracy.md`](../../docs/accuracy.md).
 ## The texts
 
 `texts.txt` holds 100 excerpts of about 60 to 200 words, picked at random (fixed seed)
-on 9 December 2026 from Persian Wikipedia, which Vira was never tuned on:
+on 9 December 2026 from Persian Wikipedia, which Barg was never tuned on:
 
 - **articles** (formal writing), from random articles;
 - **discussions** (mostly casual writing, with far more real mistakes), from
@@ -27,7 +27,7 @@ on 9 December 2026 from Persian Wikipedia, which Vira was never tuned on:
 Excerpts are © their Wikipedia authors, CC BY-SA 4.0; each one names its page.
 
 The answer key was drafted by two independent AI correctors and an adjudicator
-working from the conventions below, without seeing Vira's output. It still
+working from the conventions below, without seeing Barg's output. It still
 needs a review by a native speaker; until then, treat the number as a draft.
 
 ## Format
@@ -88,10 +88,10 @@ Never marked:
 
 ## Score
 
-For each text Vira checks the original in automatic register mode.
+For each text Barg checks the original in automatic register mode.
 
-- **caught**: mistakes with at least one Vira flag on them;
+- **caught**: mistakes with at least one Barg flag on them;
 - **precision**: flags that sit on a mistake, out of all flags not on an
   optional span;
 - **accuracy**: the harmonic mean of the two (F1);
-- **right fix**: mistakes where Vira's first suggestion gives one of the right forms.
+- **right fix**: mistakes where Barg's first suggestion gives one of the right forms.

@@ -1,7 +1,7 @@
 /**
  * English words written in Persian letters that Persian has not adopted
  * (اینفورمیشن, ریکامند), and their English spelling (information, recommend).
- * When the writer asks for it (the englishInLatin setting), Vira offers the
+ * When the writer asks for it (the englishInLatin setting), Barg offers the
  * English spelling as a card, and dictation writes it directly.
  *
  * The table (public/tinyfix/english.tsv) comes from scripts/build-english-table.ts:

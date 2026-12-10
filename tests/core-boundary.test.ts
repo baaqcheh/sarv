@@ -14,6 +14,7 @@ export const CORE = [
   "grammar-worker",
   "i18n",
   "language",
+  "legacy-storage",
   "lookalike",
   "lt-engine",
   "lt-issues",

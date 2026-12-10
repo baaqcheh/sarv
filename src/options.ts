@@ -480,7 +480,7 @@ const shortcutKeys: Record<string, MessageKey> = {
   "Next / previous correction": "options.shortcut.navigate",
   "Accept correction": "options.shortcut.accept",
   "Dismiss correction": "options.shortcut.dismiss",
-  "Undo Vira edit": "options.shortcut.undo",
+  "Undo Barg edit": "options.shortcut.undo",
   Close: "options.shortcut.close",
 };
 for (const [label, keys] of shortcutLabels()) {

@@ -3,9 +3,9 @@
 What we measured, what did not help, and how dictation carries to the
 website, iOS, Android and keyboards. November 2026.
 
-## Where Vira is today
+## Where Barg is today
 
-Vira's dictation runs **Shenava Koochik v1.0** (114M-parameter FastConformer,
+Barg's dictation runs **Shenava Koochik v1.0** (114M-parameter FastConformer,
 CTC; Apache-2.0, fine-tuned from NVIDIA's CC BY 4.0 Persian FastConformer) on
 the user's computer: a 230 MB fp16 ONNX model, downloaded once, run with ONNX
 Runtime Web on WebGPU or WASM.
@@ -16,11 +16,11 @@ The model's output is cached once, so decoders are compared on the same run.
 
 | Model                       | Size   | Tuning clips WER / CER | Held-out WER / CER |
 | --------------------------- | ------ | ---------------------- | ------------------ |
-| Koochik v1.0 (in Vira)      | 230 MB | 17.4% / 5.4%           | 20.5% / 5.9%       |
+| Koochik v1.0 (in Barg)      | 230 MB | 17.4% / 5.4%           | 20.5% / 5.9%       |
 | Rizeh v1.0 (32M, distilled) | 59 MB  | 19.5% / 6.5%           | 24.6% / 7.9%       |
 
 - About a fifth of the counted errors are spacing conventions, not
-  recognition: the references write «میشه», the model writes «می شه» (Vira
+  recognition: the references write «میشه», the model writes «می شه» (Barg
   joins it as «می‌شه»). With «می/نمی» and «ها» folded ("joined WER"),
   Koochik is 13.6% / 14.4%.
 - The two halves differ by about 3 points: changes smaller than that need a
@@ -46,7 +46,7 @@ The model's output is cached once, so decoders are compared on the same run.
 
 1. **In-domain data.** The model was trained on about 7,700 hours of public
    Persian; more of the same will not move it. What is missing is
-   dictation-style speech and its corrected text. With explicit consent, Vira
+   dictation-style speech and its corrected text. With explicit consent, Barg
    can collect the final text users keep after dictating (and, separately and
    opt-in, the audio) to fine-tune the model and to train a colloquial language
    model. Without consent, nothing leaves the device.
@@ -77,7 +77,7 @@ windowing at quiet moments, CTC decoding and the Persian clean-up
 in TypeScript for the web and extension, and port them once to Swift and
 Kotlin (or build them as a Rust/WASM core) with the same test clips, so every
 platform writes the same text for the same speech. The Persian checker
-(LingoTweaker WASM, Hunspell dictionary and Vira's rules) can follow the same
+(LingoTweaker WASM, Hunspell dictionary and Barg's rules) can follow the same
 path.
 
 ## Reproduce

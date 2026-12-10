@@ -4,9 +4,9 @@
  * GET requests from the extension, so listing models works, but adds it to
  * the POST that asks for a rewrite, which Ollama answers with 403.
  *
- * This session rule drops the Origin header, only from requests Vira itself
- * makes, and only to the Ollama address in Vira's settings. Web pages are
- * not affected: they still cannot reach Ollama through Vira.
+ * This session rule drops the Origin header, only from requests Barg itself
+ * makes, and only to the Ollama address in Barg's settings. Web pages are
+ * not affected: they still cannot reach Ollama through Barg.
  */
 const RULE_ID = 1;
 

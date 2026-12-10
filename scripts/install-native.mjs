@@ -5,12 +5,13 @@ import {
   mkdir,
   readFile,
   readdir,
+  rm,
   writeFile,
   chmod,
 } from "node:fs/promises";
 import { constants } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
@@ -54,7 +55,7 @@ const extensionId =
 if (!/^[a-p]{32}$/.test(extensionId)) throw new Error("Invalid extension ID.");
 const installDirectory = resolve(
   options["install-dir"] ||
-    join(homedir(), "Library/Application Support/Vira/native"),
+    join(homedir(), "Library/Application Support/Barg/native"),
 );
 await mkdir(installDirectory, { recursive: true, mode: 0o700 });
 await chmod(installDirectory, 0o700);
@@ -94,7 +95,7 @@ await writeFile(
   { mode: 0o600 },
 );
 const shellQuote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
-const wrapper = join(installDirectory, "vira-host");
+const wrapper = join(installDirectory, "barg-host");
 await writeFile(
   wrapper,
   `#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(join(installDirectory, "host.mjs"))} ${shellQuote(configFile)} "$@"\n`,
@@ -112,8 +113,8 @@ for (const browserRoot of browserRoots) {
   const directory = join(browserRoot, "NativeMessagingHosts");
   await mkdir(directory, { recursive: true });
   const hostManifest = {
-    name: "com.vira.helper",
-    description: "Vira local Claude/Codex rewrite bridge",
+    name: "com.barg.helper",
+    description: "Barg local Claude/Codex rewrite bridge",
     path: wrapper,
     type: "stdio",
     allowed_origins: [`chrome-extension://${extensionId}/`],
@@ -123,7 +124,7 @@ for (const browserRoot of browserRoots) {
     const previous = JSON.parse(await readFile(destination, "utf8"));
     if (
       previous.name !== hostManifest.name ||
-      !/^(Vira) /.test(String(previous.description))
+      !/^(Barg) /.test(String(previous.description))
     )
       throw new Error(
         `Refusing to overwrite an unrelated native host: ${destination}`,
@@ -135,6 +136,28 @@ for (const browserRoot of browserRoots) {
     mode: 0o600,
   });
   console.log(`Registered ${destination}`);
+  // Barg was called Vira until December 2026: unregister the old host name.
+  const legacy = join(directory, "com.vira.helper.json");
+  try {
+    const previous = JSON.parse(await readFile(legacy, "utf8"));
+    if (/^Vira /.test(String(previous.description))) {
+      await rm(legacy);
+      console.log(`Removed ${legacy}`);
+      // And the old helper it pointed to, only if it is clearly Vira's.
+      const oldHost = String(previous.path ?? "");
+      const oldInstall = dirname(oldHost);
+      if (
+        basename(oldHost) === "vira-host" &&
+        /[/\\]Vira[/\\]native$/.test(oldInstall) &&
+        oldInstall !== installDirectory
+      ) {
+        await rm(oldInstall, { recursive: true, force: true });
+        console.log(`Removed ${oldInstall}`);
+      }
+    }
+  } catch (error) {
+    if (error.code && error.code !== "ENOENT") throw error;
+  }
 }
 console.log(`Extension: ${extensionId}`);
 console.log(
@@ -147,5 +170,5 @@ console.log(
   }`,
 );
 console.log(
-  "Reload Vira in chrome://extensions after installing. Text is sent to the selected AI provider only when you request a rewrite or translation.",
+  "Reload Barg in chrome://extensions after installing. Text is sent to the selected AI provider only when you request a rewrite or translation.",
 );

@@ -3,7 +3,13 @@
  * the data folder. Holds no document text and no IP addresses.
  */
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 export type Region = "iran" | "outside";
@@ -52,7 +58,20 @@ export class Store {
   private file: string;
   constructor(directory: string) {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
-    this.file = join(directory, "vira.json");
+    this.file = join(directory, "barg.json");
+    // vira.json: saved before Barg was renamed from Vira (December 2026).
+    const legacy = join(directory, "vira.json");
+    if (!existsSync(this.file) && existsSync(legacy))
+      try {
+        renameSync(legacy, this.file);
+      } catch (error) {
+        // Another process (the server or the owner's tool) moved it first.
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+    else if (existsSync(legacy))
+      console.warn(
+        `Both ${this.file} and ${legacy} exist: using the first. Stop any server still running the old version.`,
+      );
     try {
       this.data = JSON.parse(readFileSync(this.file, "utf8"));
     } catch {

@@ -1,4 +1,4 @@
-package app.vira.editor;
+package app.barg.editor;
 
 import com.getcapacitor.BridgeActivity;
 

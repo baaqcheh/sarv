@@ -4,19 +4,19 @@ import { defineMessages } from "./define";
 // product names and keyboard keys stay untranslated.
 export const help = defineMessages(
   {
-    "help.title": "Help · Vira",
-    "help.brand": "Vira",
+    "help.title": "Help · Barg",
+    "help.brand": "Barg",
     "help.nav.settings": "Settings",
 
     "help.intro.eyebrow": "Free. Private. Ready to write.",
     "help.intro.heading": "Install. Start writing.",
     "help.intro.body":
-      "Persian spelling and grammar run directly in Vira, formal or colloquial, with English words written in either alphabet. Open a text field and start writing. No account or extra installation needed.",
+      "Persian spelling and grammar run directly in Barg, formal or colloquial, with English words written in either alphabet. Open a text field and start writing. No account or extra installation needed.",
     "help.intro.tryDemo": "Try the writing room",
 
     "help.checking.heading": "Your checker is already included.",
     "help.checking.body":
-      "Vira checks your Persian as you write and follows your Persian writing style: formal, colloquial or automatic. Corrections appear as underlines; click a marked word to review it. Checking stays on your device and works offline.",
+      "Barg checks your Persian as you write and follows your Persian writing style: formal, colloquial or automatic. Corrections appear as underlines; click a marked word to review it. Checking stays on your device and works offline.",
     "help.checking.persianNote":
       "The Persian checker may take a few seconds to prepare the first time you write in Persian.",
     "help.checking.accuracy":
@@ -31,7 +31,7 @@ export const help = defineMessages(
     "help.api.ollamaAfter": "so it accepts requests from browser extensions.",
     "help.api.link": "Open AI settings",
     "help.api.helperIntro":
-      "Or use Claude Code or Codex through the Vira helper (macOS):",
+      "Or use Claude Code or Codex through the Barg helper (macOS):",
     "help.ai.intro":
       "Only AI features use the setup below. Your spelling and grammar checker is ready without it. Your provider’s access requirements and usage limits apply.",
     "help.ai.providerGroup": "AI provider",
@@ -79,9 +79,9 @@ export const help = defineMessages(
 
     "help.helper.heading": "Connect your local AI once",
     "help.helper.body":
-      "This one-time helper connects Vira to your local Codex or Claude Code CLI for AI actions only. Download the ZIP to Downloads, then run the command below.",
+      "This one-time helper connects Barg to your local Codex or Claude Code CLI for AI actions only. Download the ZIP to Downloads, then run the command below.",
     "help.helper.download": "Download helper",
-    "help.helper.copyLabel": "Copy Vira helper installation command",
+    "help.helper.copyLabel": "Copy Barg helper installation command",
     "help.helper.note":
       "Already connected? No reinstall is needed for normal extension updates. Use these instructions only to install, repair or update the AI helper. If the ZIP was saved elsewhere, adjust its path.",
 
@@ -94,7 +94,7 @@ export const help = defineMessages(
       "Download the current helper and run step 3 from this page. Its command contains the ID of the extension you are using, so a Store installation and a development installation can need different registrations.",
     "help.trouble.rewrites.summary": "The CLI is found, but rewrites fail",
     "help.trouble.rewrites.body":
-      "Sign in again using the command in step 2 and check your provider’s account limits. Vira uses that account; it does not include an AI subscription. If an optional model is set in AI settings, clear it to use the CLI’s default for rewrites.",
+      "Sign in again using the command in step 2 and check your provider’s account limits. Barg uses that account; it does not include an AI subscription. If an optional model is set in AI settings, clear it to use the CLI’s default for rewrites.",
     "help.trouble.platform.summary": "I’m on Windows or Linux",
     "help.trouble.platform.body":
       "The optional AI helper installer currently supports macOS. Persian checking works directly in the extension on all supported desktop systems, and AI features work anywhere with your own API key.",
@@ -122,19 +122,19 @@ export const help = defineMessages(
       "Could not save the provider. Select it in AI settings.",
   },
   {
-    "help.title": "راهنما · ویرا",
-    "help.brand": "ویرا",
+    "help.title": "راهنما · برگ",
+    "help.brand": "برگ",
     "help.nav.settings": "تنظیمات",
 
     "help.intro.eyebrow": "رایگان. خصوصی. آمادهٔ نوشتن.",
     "help.intro.heading": "نصب کنید. بنویسید.",
     "help.intro.body":
-      "بررسی املا و دستور زبان فارسی، رسمی یا محاوره، مستقیماً در ویرا انجام می‌شود؛ واژه‌های انگلیسی هم، با حروف لاتین یا فارسی، مشکلی ندارند. یک کادر متن باز کنید و بنویسید. به حساب کاربری یا نصب اضافه نیازی نیست.",
+      "بررسی املا و دستور زبان فارسی، رسمی یا محاوره، مستقیماً در «برگ» انجام می‌شود؛ واژه‌های انگلیسی هم، با حروف لاتین یا فارسی، مشکلی ندارند. یک کادر متن باز کنید و بنویسید. به حساب کاربری یا نصب اضافه نیازی نیست.",
     "help.intro.tryDemo": "اتاق نوشتن را امتحان کنید",
 
     "help.checking.heading": "غلط‌یاب شما از پیش آماده است.",
     "help.checking.body":
-      "ویرا فارسی شما را هنگام نوشتن بررسی می‌کند و از سبک نوشتن فارسی‌تان پیروی می‌کند: رسمی، محاوره یا خودکار. پیشنهادها با زیرخط نشان داده می‌شوند؛ برای دیدن هر پیشنهاد روی واژهٔ علامت‌خورده کلیک کنید. بررسی روی دستگاه خودتان و بدون اینترنت انجام می‌شود.",
+      "«برگ» فارسی شما را هنگام نوشتن بررسی می‌کند و از سبک نوشتن فارسی‌تان پیروی می‌کند: رسمی، محاوره یا خودکار. پیشنهادها با زیرخط نشان داده می‌شوند؛ برای دیدن هر پیشنهاد روی واژهٔ علامت‌خورده کلیک کنید. بررسی روی دستگاه خودتان و بدون اینترنت انجام می‌شود.",
     "help.checking.persianNote":
       "نخستین باری که فارسی می‌نویسید، آماده شدن غلط‌یاب فارسی ممکن است چند ثانیه طول بکشد.",
     "help.checking.accuracy":
@@ -149,7 +149,7 @@ export const help = defineMessages(
     "help.api.ollamaAfter": "اجرا کنید تا درخواست افزونه‌های مرورگر را بپذیرد.",
     "help.api.link": "باز کردن تنظیمات هوش مصنوعی",
     "help.api.helperIntro":
-      "یا از Claude Code یا Codex از طریق برنامهٔ کمکی ویرا (macOS) استفاده کنید:",
+      "یا از Claude Code یا Codex از طریق برنامهٔ کمکی «برگ» (macOS) استفاده کنید:",
     "help.ai.intro":
       "تنها قابلیت‌های هوش مصنوعی به راه‌اندازی زیر نیاز دارند؛ غلط‌یاب املا و دستور زبان بدون آن هم آماده است. شرایط دسترسی و محدودیت‌های مصرف ارائه‌دهندهٔ شما اعمال می‌شود.",
     "help.ai.providerGroup": "ارائه‌دهندهٔ هوش مصنوعی",
@@ -197,9 +197,9 @@ export const help = defineMessages(
 
     "help.helper.heading": "هوش مصنوعی محلی خود را یک بار متصل کنید",
     "help.helper.body":
-      "این برنامهٔ کمکی یک‌باره، ویرا را فقط برای کارهای هوش مصنوعی به CLI محلی Codex یا Claude Code متصل می‌کند. فایل ZIP را در پوشهٔ Downloads بارگیری کنید، سپس فرمان زیر را اجرا کنید.",
+      "این برنامهٔ کمکی یک‌باره، «برگ» را فقط برای کارهای هوش مصنوعی به CLI محلی Codex یا Claude Code متصل می‌کند. فایل ZIP را در پوشهٔ Downloads بارگیری کنید، سپس فرمان زیر را اجرا کنید.",
     "help.helper.download": "بارگیری برنامهٔ کمکی",
-    "help.helper.copyLabel": "کپی فرمان نصب برنامهٔ کمکی ویرا",
+    "help.helper.copyLabel": "کپی فرمان نصب برنامهٔ کمکی «برگ»",
     "help.helper.note":
       "قبلاً متصل شده‌اید؟ برای به‌روزرسانی‌های معمول افزونه نیازی به نصب دوباره نیست. این راهنما فقط برای نصب، تعمیر یا به‌روزرسانی برنامهٔ کمکی هوش مصنوعی است. اگر فایل ZIP جای دیگری ذخیره شده، مسیر آن را در فرمان اصلاح کنید.",
 
@@ -212,7 +212,7 @@ export const help = defineMessages(
       "نسخهٔ فعلی برنامهٔ کمکی را بارگیری کنید و مرحلهٔ ۳ همین صفحه را اجرا کنید. فرمان آن شناسهٔ همین افزونه را در خود دارد؛ بنابراین نسخهٔ نصب‌شده از فروشگاه و نسخهٔ توسعه ممکن است به ثبت جداگانه نیاز داشته باشند.",
     "help.trouble.rewrites.summary": "CLI پیدا می‌شود، اما بازنویسی ناموفق است",
     "help.trouble.rewrites.body":
-      "با فرمان مرحلهٔ ۲ دوباره وارد حساب شوید و محدودیت‌های حساب ارائه‌دهنده را بررسی کنید. ویرا از همان حساب استفاده می‌کند و اشتراک هوش مصنوعی جداگانه‌ای ندارد. اگر در تنظیمات هوش مصنوعی مدل اختیاری تعیین شده است، آن را پاک کنید تا بازنویسی‌ها با مدل پیش‌فرض CLI انجام شوند.",
+      "با فرمان مرحلهٔ ۲ دوباره وارد حساب شوید و محدودیت‌های حساب ارائه‌دهنده را بررسی کنید. «برگ» از همان حساب استفاده می‌کند و اشتراک هوش مصنوعی جداگانه‌ای ندارد. اگر در تنظیمات هوش مصنوعی مدل اختیاری تعیین شده است، آن را پاک کنید تا بازنویسی‌ها با مدل پیش‌فرض CLI انجام شوند.",
     "help.trouble.platform.summary": "از Windows یا Linux استفاده می‌کنم",
     "help.trouble.platform.body":
       "نصب‌کنندهٔ برنامهٔ کمکی اختیاری هوش مصنوعی فعلاً فقط از macOS پشتیبانی می‌کند. بررسی فارسی روی همهٔ سیستم‌های رومیزی مستقیماً در افزونه کار می‌کند و قابلیت‌های هوش مصنوعی با کلید API خودتان همه‌جا در دسترس است.",

@@ -1,6 +1,6 @@
 {
-  "appId": "app.vira.editor",
-  "appName": "ویرا",
+  "appId": "app.barg.editor",
+  "appName": "برگ",
   "webDir": "www",
   "backgroundColor": "#fdfbf7",
   "ios": {

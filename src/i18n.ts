@@ -1,6 +1,7 @@
 import { assistant } from "./locales/assistant";
 import { help } from "./locales/help";
 import { pages } from "./locales/pages";
+import { migrateLegacyStorage } from "./legacy-storage";
 
 export type UiLanguage = "en" | "fa";
 export type UiLanguagePreference = "auto" | UiLanguage;
@@ -14,7 +15,7 @@ export type MessageKey = keyof typeof messages.en;
 // Extension pages remember the last language so their first paint is already
 // translated; settings in chrome.storage remain the source of truth. Content
 // scripts share the website's localStorage, so they never use the cache.
-const CACHE_KEY = "vira-ui-language";
+const CACHE_KEY = "barg-ui-language";
 function cacheStorage(): Storage | undefined {
   try {
     return globalThis.location?.protocol === "chrome-extension:"
@@ -26,7 +27,9 @@ function cacheStorage(): Storage | undefined {
 }
 function cached(): UiLanguage | undefined {
   try {
-    const value = cacheStorage()?.getItem(CACHE_KEY);
+    const storage = cacheStorage();
+    if (storage) migrateLegacyStorage(storage);
+    const value = storage?.getItem(CACHE_KEY);
     return value === "en" || value === "fa" ? value : undefined;
   } catch {
     return undefined;
@@ -36,7 +39,7 @@ function cached(): UiLanguage | undefined {
 export function resolveUiLanguage(
   preference: UiLanguagePreference = "auto",
 ): UiLanguage {
-  // Vira's interface is Persian. The English strings remain for development
+  // Barg's interface is Persian. The English strings remain for development
   // and automated tests, which set the hidden "en" preference.
   return preference === "en" ? "en" : "fa";
 }

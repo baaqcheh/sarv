@@ -1,4 +1,4 @@
-// Builds Vira, the app (website, iOS, Android) → app/www, and its test
+// Builds Barg, the app (website, iOS, Android) → app/www, and its test
 // server → app/server-dist. Reuses the extension build's packaged assets.
 import { build } from "esbuild";
 import {
@@ -46,8 +46,10 @@ const common = {
   minify: process.env.NODE_ENV === "production",
   define: {
     process: "undefined",
-    VIRA_SERVER: JSON.stringify(
-      process.env.VIRA_SERVER ?? "http://localhost:8787",
+    BARG_SERVER: JSON.stringify(
+      process.env.BARG_SERVER ??
+        process.env.VIRA_SERVER ??
+        "http://localhost:8787",
     ),
   },
 };
@@ -92,7 +94,7 @@ for (const root of [...packages.keys()].sort()) {
 }
 await writeFile(
   `${out}/licenses/app-libraries.txt`,
-  `Libraries bundled in Vira's app scripts, with their licences.\n\n${notices.join("\n")}`,
+  `Libraries bundled in Barg's app scripts, with their licences.\n\n${notices.join("\n")}`,
 );
 console.log(
   `${notices.length} bundled libraries listed in licenses/app-libraries.txt`,
@@ -111,4 +113,4 @@ await build({
     js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
   },
 });
-console.log("Built Vira app → app/www, server → app/server-dist");
+console.log("Built Barg app → app/www, server → app/server-dist");

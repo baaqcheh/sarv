@@ -1,5 +1,5 @@
 {
-  "name": "vira",
+  "name": "barg",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -22,7 +22,7 @@
     "test:languages": "node tests/languages-translation.mjs",
     "test:experience": "node tests/experience.mjs",
     "test:draft": "node tests/draft-editor.mjs",
-    "test:ux": "node tests/grammai-ux.mjs",
+    "test:ux": "node tests/barg-ux.mjs",
     "test:onboarding": "node tests/onboarding.mjs",
     "test:zero-install": "node tests/zero-install.mjs",
     "package:store": "npm run build && node scripts/package-store.mjs",

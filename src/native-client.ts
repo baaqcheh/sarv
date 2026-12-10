@@ -1,6 +1,8 @@
 import { t } from "./i18n";
 
-const HOST = "com.vira.helper";
+const HOST = "com.barg.helper";
+/** The helper as installed before Barg was renamed from Vira (December 2026). */
+const LEGACY_HOST = "com.vira.helper";
 const requests = new Map<
   string,
   { port: chrome.runtime.Port; tabId?: number }
@@ -17,10 +19,33 @@ export async function nativeRequest(
   requestId = crypto.randomUUID(),
   tabId?: number,
 ): Promise<Record<string, any>> {
+  const { unregistered, ...response } = await request(
+    HOST,
+    payload,
+    requestId,
+    tabId,
+  );
+  if (!unregistered) return response;
+  // No helper under the new name, so none saw the request: a helper installed
+  // under the old name may be there.
+  const { unregistered: none, ...legacy } = await request(
+    LEGACY_HOST,
+    payload,
+    requestId,
+    tabId,
+  );
+  return none ? response : legacy;
+}
+function request(
+  host: string,
+  payload: Record<string, unknown>,
+  requestId: string,
+  tabId?: number,
+): Promise<Record<string, any>> {
   return new Promise((resolve) => {
     let port: chrome.runtime.Port;
     try {
-      port = chrome.runtime.connectNative(HOST);
+      port = chrome.runtime.connectNative(host);
     } catch {
       // help.ts tells a missing helper apart by this stable code, not by text.
       resolve({
@@ -68,6 +93,11 @@ export async function nativeRequest(
       const missing = /not found|forbidden|not registered/i.test(reason);
       finish({
         ok: false,
+        // Not installed under this name, as opposed to installed for
+        // another extension ("forbidden").
+        ...(/not found|not registered/i.test(reason)
+          ? { unregistered: true }
+          : {}),
         ...(missing ? { code: "HELPER_MISSING" } : {}),
         error: missing
           ? t("error.helperNotConnected")

@@ -1,9 +1,9 @@
 /**
  * The test server: sign-in and AI. On the website it is the page's own
  * origin; in the iOS and Android apps it is the address set at build time
- * (VIRA_SERVER) or in settings.
+ * (BARG_SERVER) or in settings.
  */
-declare const VIRA_SERVER: string;
+declare const BARG_SERVER: string;
 
 export interface User {
   username: string;
@@ -12,8 +12,8 @@ export interface User {
   aiLeft: number;
 }
 
-const TOKEN = "vira.token";
-const SERVER = "vira.server";
+const TOKEN = "barg.token";
+const SERVER = "barg.server";
 
 /** True inside the iOS or Android app. */
 export const isNative = !!(globalThis as any).Capacitor?.isNativePlatform?.();
@@ -21,9 +21,9 @@ export const isNative = !!(globalThis as any).Capacitor?.isNativePlatform?.();
 export function serverUrl() {
   if (!isNative) return "";
   try {
-    return localStorage.getItem(SERVER) || VIRA_SERVER;
+    return localStorage.getItem(SERVER) || BARG_SERVER;
   } catch {
-    return VIRA_SERVER;
+    return BARG_SERVER;
   }
 }
 
@@ -121,7 +121,7 @@ export function errorMessage(error: unknown) {
   const code = error instanceof ApiError ? error.code : "FAILED";
   return (
     {
-      OFFLINE: "به سرور ویرا وصل نشد. اتصال اینترنت را بررسی کنید.",
+      OFFLINE: "به سرور «برگ» وصل نشد. اتصال اینترنت را بررسی کنید.",
       CREDENTIALS: "نام کاربری یا گذرواژه درست نیست.",
       LIMITED: "تلاش‌های زیادی شد. پانزده دقیقه دیگر دوباره امتحان کنید.",
       INVITE: "این کد دعوت درست نیست یا قبلاً استفاده شده است.",

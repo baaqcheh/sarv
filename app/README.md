@@ -1,7 +1,7 @@
-# Vira, the app
+# Barg, the app
 
 One code base for the **website**, the **iOS app** and the **Android app**: a
-Persian editor with Vira's checker, rewriting and translation, on-device
+Persian editor with Barg's checker, rewriting and translation, on-device
 dictation, and export to Word, PDF, Markdown and text. A small server signs
 testers in and forwards AI requests with the owner's key.
 
@@ -11,10 +11,10 @@ app/
   static/       pages, styles, web manifest
   server/       test server: sign-in, invites, AI proxy with daily quotas
   ios/ android/ native shells (Capacitor); they load the same app
-../src/         Vira's shared core: checker, Persian rules, AI prompts, speech
+../src/         Barg's shared core: checker, Persian rules, AI prompts, speech
 ```
 
-The app imports Vira's core directly from `src/`.
+The app imports Barg's core directly from `src/`.
 `tests/core-boundary.test.ts` keeps extension-only code out of those core
 modules.
 
@@ -26,31 +26,33 @@ npm run build:app
 ```
 
 ```bash
-VIRA_DATA=app/server/data node app/server-dist/owner.mjs invite outside 2
+BARG_DATA=app/server/data node app/server-dist/owner.mjs invite outside 2
 ```
 
 ```bash
-VIRA_DATA=app/server/data VIRA_AI_PROVIDER=anthropic VIRA_AI_KEY=… node app/server-dist/server.mjs
+BARG_DATA=app/server/data BARG_AI_PROVIDER=anthropic BARG_AI_KEY=… node app/server-dist/server.mjs
 ```
 
 Open http://localhost:8787, choose «کد دعوت دارم», and sign up with one of the
 codes. For AI without a key, use a local Ollama model instead:
-`VIRA_AI_PROVIDER=ollama VIRA_AI_BASE_URL=http://localhost:11434/v1
-VIRA_AI_MODEL=qwen3.5:9b`.
+`BARG_AI_PROVIDER=ollama BARG_AI_BASE_URL=http://localhost:11434/v1
+BARG_AI_MODEL=qwen3.5:9b`.
 
 ### Server settings (environment)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VIRA_PORT`, `VIRA_HOST` | `8787`, `127.0.0.1` | Where it listens. Put it behind a TLS proxy (Caddy or nginx). |
-| `VIRA_DATA` | `app/server/data` | Accounts, invites, sessions and quotas (one JSON file, mode 600). |
-| `VIRA_AI_PROVIDER` | `anthropic` | Any provider in `src/ai-providers.ts`. |
-| `VIRA_AI_KEY`, `VIRA_AI_MODEL`, `VIRA_AI_BASE_URL` | none | The owner's key and model. The key stays on the server. |
-| `VIRA_MODEL_FILE` | none | The speech model (Shenava Koochik fp16, 230 MB), served at `/models/koochik.onnx` with resumable downloads. Dictation needs it: the app never fetches from Hugging Face or any other third party. The app checks the file's size and SHA-256. |
-| `VIRA_SITE_ORIGINS` | none | The site's public address (`https://…`) when the proxy rewrites the Host header (nginx without `proxy_set_header Host $host;`). |
-| `VIRA_TRUST_PROXY` | off | Set to `1` behind a proxy that sets `X-Forwarded-For`, so sign-in limits apply per client as well as per username. |
-| `VIRA_SECURE_COOKIE` | off | Set to `1` behind HTTPS. |
-| `VIRA_ORIGINS` | none | Extra allowed origins, comma-separated. |
+| `BARG_PORT`, `BARG_HOST` | `8787`, `127.0.0.1` | Where it listens. Put it behind a TLS proxy (Caddy or nginx). |
+| `BARG_DATA` | `app/server/data` | Accounts, invites, sessions and quotas (one JSON file, mode 600). |
+| `BARG_AI_PROVIDER` | `anthropic` | Any provider in `src/ai-providers.ts`. |
+| `BARG_AI_KEY`, `BARG_AI_MODEL`, `BARG_AI_BASE_URL` | none | The owner's key and model. The key stays on the server. |
+| `BARG_MODEL_FILE` | none | The speech model (Shenava Koochik fp16, 230 MB), served at `/models/koochik.onnx` with resumable downloads. Dictation needs it: the app never fetches from Hugging Face or any other third party. The app checks the file's size and SHA-256. |
+| `BARG_SITE_ORIGINS` | none | The site's public address (`https://…`) when the proxy rewrites the Host header (nginx without `proxy_set_header Host $host;`). |
+| `BARG_TRUST_PROXY` | off | Set to `1` behind a proxy that sets `X-Forwarded-For`, so sign-in limits apply per client as well as per username. |
+| `BARG_SECURE_COOKIE` | off | Set to `1` behind HTTPS. |
+| `BARG_ORIGINS` | none | Extra allowed origins, comma-separated. |
+
+The old `VIRA_` names (from before the rename) still work for now; a `BARG_` setting wins when both are set.
 
 ### The owner's tool
 
@@ -89,7 +91,7 @@ npm run app:android
 These rebuild the app and copy it into the native projects. Then open
 `app/ios/App/App.xcodeproj` in Xcode, or `app/android` in Android Studio. The
 apps sign in with a token instead of a cookie. They ask for the server address
-on the sign-in screen; the default is `VIRA_SERVER` at build time
+on the sign-in screen; the default is `BARG_SERVER` at build time
 (`http://localhost:8787`).
 
 - **iOS:** builds for the simulator (`xcodebuild … CODE_SIGNING_ALLOWED=NO`).

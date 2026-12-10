@@ -33,7 +33,7 @@ test("Persian remains usable after concurrent cold starts, including after a fai
     assert(mark, JSON.stringify(issues));
     assert.equal(text.slice(mark.offset, mark.offset + mark.length), "?");
   }
-  // Arabic letters are reported once, by Vira's rule, not as a misspelling.
+  // Arabic letters are reported once, by Barg's rule, not as a misspelling.
   const arabic = await persian.check("اين كتاب خيلي خوب است");
   assert.deepEqual(
     arabic.map((issue) => [

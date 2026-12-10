@@ -22,7 +22,7 @@ import { EnglishWords, latinTranscript } from "./english-words";
 
 const REVISION = "9c0d63563596d2fdd071554c0b0c5807c6ac448c";
 const HUGGING_FACE_URL = `https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-ONNX-fp16/resolve/${REVISION}/shenava_koochik_1_0_ctc_fixed2005_len_att70_13_fp16_full_io_embedded.onnx`;
-/** The apps fetch the same file from Vira's own server (`?model=`); the
+/** The apps fetch the same file from Barg's own server (`?model=`); the
  * size and SHA-256 below are checked wherever it comes from. */
 const mirror =
   typeof self !== "undefined" && "location" in self
@@ -34,12 +34,31 @@ export const MODEL_URL = mirror
 const MODEL_SHA256 =
   "17ed7b16604823bb0dcccb32363f4bd8a183fc57bfb67bca58be6603c44ef9de";
 const MODEL_BYTES = 230075609;
-const CACHE = "vira-speech-v1";
+const CACHE = "barg-speech-v1";
 /** Stored under one name wherever it came from (its hash is checked). */
 const CACHE_KEY = HUGGING_FACE_URL;
+/** Where the model was kept while Barg was called Vira (until December 2026). */
+const LEGACY_CACHE = "vira-speech-v1";
+let renamed: Promise<void> | undefined;
+/** The model cache, with a model downloaded under the old name moved into it. */
+function openCache() {
+  renamed ??= (async () => {
+    try {
+      if (!(await caches.has(LEGACY_CACHE))) return;
+      const old = await (await caches.open(LEGACY_CACHE)).match(CACHE_KEY);
+      const cache = await caches.open(CACHE);
+      if (old && !(await cache.match(CACHE_KEY)))
+        await cache.put(CACHE_KEY, old);
+      await caches.delete(LEGACY_CACHE);
+    } catch {
+      // Not moved (storage full?): try again when the worker next starts.
+    }
+  })();
+  return renamed.then(() => caches.open(CACHE));
+}
 
 const base = new URL("./", self.location.href).href;
-// The runtime's own files ship with Vira: the default is a CDN, which the
+// The runtime's own files ship with Barg: the default is a CDN, which the
 // extension's security policy blocks, and it cannot start helper threads.
 ort.env.wasm.wasmPaths = `${base}ort/`;
 ort.env.wasm.numThreads = 1;
@@ -67,7 +86,7 @@ async function loadSidecars() {
 }
 
 async function cachedModel(): Promise<ArrayBuffer | undefined> {
-  const response = await (await caches.open(CACHE)).match(CACHE_KEY);
+  const response = await (await openCache()).match(CACHE_KEY);
   return response ? response.arrayBuffer() : undefined;
 }
 
@@ -98,7 +117,7 @@ function download(progress: (loaded: number, total: number) => void) {
     if (loaded !== MODEL_BYTES) throw new Error("size");
     if ((await hex(bytes.buffer)) !== MODEL_SHA256) throw new Error("hash");
     await (
-      await caches.open(CACHE)
+      await openCache()
     ).put(
       CACHE_KEY,
       new Response(bytes, {
@@ -214,7 +233,7 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ id: data.id, ...message });
   try {
     if (data.type === "status") {
-      const model = await (await caches.open(CACHE)).match(CACHE_KEY);
+      const model = await (await openCache()).match(CACHE_KEY);
       reply({ ok: true, ready: !!model, downloading: !!downloading, backend });
     } else if (data.type === "download") {
       await download((loaded, total) =>
@@ -224,7 +243,9 @@ self.onmessage = async ({ data }) => {
     } else if (data.type === "delete") {
       void session?.release();
       session = undefined;
+      await renamed;
       await caches.delete(CACHE);
+      await caches.delete(LEGACY_CACHE);
       reply({ ok: true });
     } else if (data.type === "transcribe") {
       const started = performance.now();

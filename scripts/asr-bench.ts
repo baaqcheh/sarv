@@ -1,4 +1,4 @@
-// Persian speech-to-text benchmark for Vira's on-device model.
+// Persian speech-to-text benchmark for Barg's on-device model.
 //
 //   npx tsx scripts/asr-bench.ts --logits         # run the model once, cache its output
 //   npx tsx scripts/asr-bench.ts --split dev      # score decoders on the tuning clips

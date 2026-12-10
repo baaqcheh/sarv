@@ -10,7 +10,7 @@ export interface CustomPrompt {
 }
 export interface Settings {
   theme: "system" | "light" | "dark";
-  /** Typeface for Vira's own interface. */
+  /** Typeface for Barg's own interface. */
   font: FontId;
   customPrompts: CustomPrompt[];
   enabled: boolean;
@@ -23,10 +23,10 @@ export interface Settings {
   /** English words Persian has not adopted are written in English letters:
    * a card when typed in Persian letters, and directly in dictation. */
   englishInLatin: boolean;
-  /** Typos Vira is sure of are fixed once the word is finished; each fix
+  /** Typos Barg is sure of are fixed once the word is finished; each fix
    * can be changed back. Everything else stays a card. */
   fixAsYouType: boolean;
-  /** Vira's interface is Persian; "en" is a hidden setting for tests. */
+  /** Barg's interface is Persian; "en" is a hidden setting for tests. */
   uiLanguage: UiLanguagePreference;
   categories: Record<Category, boolean>;
   /** CLIs through the local helper, or an API with the user's own key. */
@@ -70,7 +70,7 @@ async function readStored(): Promise<Partial<Settings> | undefined> {
     return (await storage.get("settings")).settings as Partial<Settings>;
   try {
     return (
-      JSON.parse(localStorage.getItem("vira.settings") ?? "null") ?? undefined
+      JSON.parse(localStorage.getItem("barg.settings") ?? "null") ?? undefined
     );
   } catch {
     return undefined;
@@ -79,7 +79,7 @@ async function readStored(): Promise<Partial<Settings> | undefined> {
 async function writeStored(settings: Settings) {
   const storage = extensionStorage();
   if (storage) await storage.set({ settings });
-  else localStorage.setItem("vira.settings", JSON.stringify(settings));
+  else localStorage.setItem("barg.settings", JSON.stringify(settings));
 }
 export async function getSettings(): Promise<Settings> {
   const settings = await readStored();

@@ -48,7 +48,7 @@ export function loginView(done: (user: User) => void): HTMLElement {
     "form",
     { className: "login-form" },
     el("img", { src: "brand/logo.svg", alt: "", className: "login-logo" }),
-    el("h1", {}, "ویرا"),
+    el("h1", {}, "برگ"),
     el(
       "p",
       { className: "muted" },

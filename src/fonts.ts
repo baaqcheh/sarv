@@ -1,5 +1,5 @@
 /**
- * Typefaces for Vira's interface. All are free (SIL Open Font License),
+ * Typefaces for Barg's interface. All are free (SIL Open Font License),
  * cover Persian fully, half-space included, and carry matching Latin
  * letters, so names like API or GitHub do not fall back to another font.
  * Each one was compared on prose from twelve domains (bench/domains) at the
@@ -17,7 +17,7 @@ export type FontId =
 
 export interface FontChoice {
   id: FontId;
-  /** Family name Vira registers it under; "Vira " keeps clear of page fonts. */
+  /** Family name Barg registers it under; "Barg " keeps clear of page fonts. */
   family: string;
   /** woff2 files in fonts/, by weight ("100 900" for variable fonts). */
   files: [file: string, weight: string][];
@@ -27,17 +27,17 @@ export const FONTS: FontChoice[] = [
   // Default: designed for Persian screens, distinct, clear at small sizes.
   {
     id: "estedad",
-    family: "Vira Estedad",
+    family: "Barg Estedad",
     files: [["Estedad.woff2", "100 900"]],
   },
   {
     id: "vazirmatn",
-    family: "Vira Vazirmatn",
+    family: "Barg Vazirmatn",
     files: [["Vazirmatn.woff2", "100 900"]],
   },
   {
     id: "ibmplex",
-    family: "Vira IBM Plex",
+    family: "Barg IBM Plex",
     files: [
       ["IBMPlexSansArabic-Regular.woff2", "400"],
       ["IBMPlexSansArabic-Bold.woff2", "700"],
@@ -45,12 +45,12 @@ export const FONTS: FontChoice[] = [
   },
   {
     id: "dastkhat",
-    family: "Vira Dastkhat",
+    family: "Barg Dastkhat",
     files: [["Dastkhat-Variable.woff2", "100 900"]],
   },
   {
     id: "shabnam",
-    family: "Vira Shabnam",
+    family: "Barg Shabnam",
     files: [
       ["Shabnam.woff2", "400"],
       ["Shabnam-Bold.woff2", "700"],
@@ -58,7 +58,7 @@ export const FONTS: FontChoice[] = [
   },
   {
     id: "parastoo",
-    family: "Vira Parastoo",
+    family: "Barg Parastoo",
     files: [
       ["Parastoo.woff2", "400"],
       ["Parastoo-Bold.woff2", "700"],
@@ -66,7 +66,7 @@ export const FONTS: FontChoice[] = [
   },
   {
     id: "naskh",
-    family: "Vira Naskh",
+    family: "Barg Naskh",
     files: [["NotoNaskhArabic.woff2", "400 700"]],
   },
   { id: "system", family: "", files: [] },

@@ -1,5 +1,5 @@
 # Words the model never offers as a correction, and whose density marks a document as explicit.
-# A writer may type these; Vira will not put them in someone's text. One word per line.
+# A writer may type these; Barg will not put them in someone's text. One word per line.
 # Words with an ordinary meaning too (کس in هیچ‌کس, کون in کون و مکان) are left out on purpose.
 # Marked suggest-only: never suggested, but not counted when deciding a document is explicit.
 کیر

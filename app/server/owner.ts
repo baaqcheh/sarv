@@ -17,9 +17,10 @@ import { randomBytes } from "node:crypto";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Store, type Region } from "./store";
+import { setting } from "./env";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const store = new Store(resolve(process.env.VIRA_DATA ?? join(here, "data")));
+const store = new Store(resolve(setting("DATA") ?? join(here, "data")));
 const [command, first, second] = process.argv.slice(2);
 
 function region(value: string | undefined): Region {

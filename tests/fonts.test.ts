@@ -24,6 +24,6 @@ test("every typeface ships its files, its licence and its @font-face", () => {
       `licence for ${licence}`,
     );
   assert.equal(DEFAULT_FONT, "estedad");
-  assert.match(fontStack("missing"), /^"Vira Estedad"/);
+  assert.match(fontStack("missing"), /^"Barg Estedad"/);
   assert.match(fontStack("system"), /^system-ui/);
 });

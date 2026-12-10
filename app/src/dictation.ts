@@ -1,5 +1,5 @@
 /**
- * Persian dictation on the device: Vira's speech worker and model, the same
+ * Persian dictation on the device: Barg's speech worker and model, the same
  * as the extension's. Audio never leaves the device.
  */
 import { serverUrl } from "./api";
@@ -10,7 +10,7 @@ let nextId = 0;
 const pending = new Map<number, (data: any) => void>();
 let onProgress: ((loaded: number, total: number) => void) | undefined;
 
-/** The model always comes from Vira's own server, never a third party. */
+/** The model always comes from Barg's own server, never a third party. */
 const mirror = () =>
   new URL(`${serverUrl()}/models/koochik.onnx`, location.href).href;
 

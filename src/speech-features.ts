@@ -1,6 +1,6 @@
 /**
  * Audio features and transcript decoding for Shenava Koochik v1.0
- * (Apache-2.0), the Persian speech model Vira runs on the user's computer.
+ * (Apache-2.0), the Persian speech model Barg runs on the user's computer.
  *
  * The model card warns that small differences in the feature pipeline change
  * transcripts, so this follows its preprocessor.json exactly: 16 kHz mono,

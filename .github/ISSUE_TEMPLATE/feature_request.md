@@ -1,6 +1,6 @@
 ---
 name: Feature idea
-about: Suggest an improvement to Vira
+about: Suggest an improvement to Barg
 title: ""
 labels: enhancement
 ---

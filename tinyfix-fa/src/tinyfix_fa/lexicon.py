@@ -111,7 +111,7 @@ def is_target(word: str) -> bool:
 def casual_verb_forms(counts: dict[str, int]) -> set[str]:
     """Casual verb endings that look like slips of other words: باشن (باشند), بره (برود), کنین (کنید).
 
-    A stem counts as a verb only when both its «ـد» and «ـند» forms are known, as in Vira's
+    A stem counts as a verb only when both its «ـد» and «ـند» forms are known, as in Barg's
     register rules, so nouns (باسن, بدن) are not taken for verbs.
     """
     forms = set()

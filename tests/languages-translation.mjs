@@ -24,7 +24,7 @@ execFileSync(
   { stdio: "pipe" },
 );
 const server = await startServer(0);
-const browser = process.env.VIRA_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.BARG_BROWSER === "helium" ? "helium" : "chromium";
 const ext = path.resolve("dist");
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
@@ -72,7 +72,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("vira-assistant");
+  const q = page.locator("barg-assistant");
   await draft.click();
   await expect
     .poll(async () => {
@@ -80,7 +80,7 @@ try {
       return s && !s.checking && !s.checkError;
     })
     .toBeTruthy();
-  // Vira is Persian-only: every text is checked by the Persian checker.
+  // Barg is Persian-only: every text is checked by the Persian checker.
   const update = async (text, language = "fa") => {
     const before = (await state()).version;
     const start = performance.now();

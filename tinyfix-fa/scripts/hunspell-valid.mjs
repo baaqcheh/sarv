@@ -1,4 +1,4 @@
-// Reads words (one per line) on stdin and prints those Vira's Persian dictionary accepts.
+// Reads words (one per line) on stdin and prints those Barg's Persian dictionary accepts.
 // Run from the repository root: node tinyfix-fa/scripts/hunspell-valid.mjs < words.txt
 import { readFileSync } from "node:fs";
 import nspell from "nspell";

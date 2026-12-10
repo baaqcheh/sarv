@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -287,7 +294,7 @@ test("process timeout and cancellation kill the process group promptly", async (
 });
 
 test("host enforces origin and exchanges a real framed status message", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "vira-host-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "barg-host-test-"));
   const configFile = join(directory, "config.json");
   const extensionId = "a".repeat(32);
   await writeFile(
@@ -331,7 +338,7 @@ test("host enforces origin and exchanges a real framed status message", async ()
 });
 
 test("installer creates scoped browser registration preserving unpacked path identity", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "vira-install-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "barg-install-test-"));
   try {
     const output = await runProcess(
       process.execPath,
@@ -347,11 +354,11 @@ test("installer creates scoped browser registration preserving unpacked path ide
     assert.equal(output.code, 0);
     const registration = JSON.parse(
       await readFile(
-        join(directory, "browser/NativeMessagingHosts/com.vira.helper.json"),
+        join(directory, "browser/NativeMessagingHosts/com.barg.helper.json"),
         "utf8",
       ),
     );
-    assert.equal(registration.name, "com.vira.helper");
+    assert.equal(registration.name, "com.barg.helper");
     assert.equal(registration.allowed_origins.length, 1);
     assert.match(
       registration.allowed_origins[0],
@@ -366,6 +373,52 @@ test("installer creates scoped browser registration preserving unpacked path ide
     const wrapper = await readFile(registration.path, "utf8");
     assert.ok(wrapper.includes(process.execPath));
     assert.ok(wrapper.includes('"$@"'));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("installer removes the helper installed under the old Vira name", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "barg-install-test-"));
+  try {
+    const hosts = join(directory, "browser/NativeMessagingHosts");
+    const oldInstall = join(directory, "Vira/native");
+    await mkdir(hosts, { recursive: true });
+    await mkdir(oldInstall, { recursive: true });
+    await writeFile(join(oldInstall, "vira-host"), "#!/bin/sh\n");
+    await writeFile(
+      join(hosts, "com.vira.helper.json"),
+      JSON.stringify({
+        name: "com.vira.helper",
+        description: "Vira local Claude/Codex rewrite bridge",
+        path: join(oldInstall, "vira-host"),
+      }),
+    );
+    // Someone else's host with the old name is never touched.
+    const other = join(directory, "other");
+    await mkdir(join(other, "NativeMessagingHosts"), { recursive: true });
+    await writeFile(
+      join(other, "NativeMessagingHosts/com.vira.helper.json"),
+      JSON.stringify({ name: "com.vira.helper", description: "Other app" }),
+    );
+    const output = await runProcess(
+      process.execPath,
+      [
+        "scripts/install-native.mjs",
+        "--browser-root",
+        join(directory, "browser"),
+        "--browser-root",
+        other,
+        "--install-dir",
+        join(directory, "host"),
+      ],
+      { cwd: resolve(".") },
+    );
+    assert.equal(output.code, 0);
+    await assert.rejects(access(join(hosts, "com.vira.helper.json")));
+    await assert.rejects(access(oldInstall));
+    await access(join(hosts, "com.barg.helper.json"));
+    await access(join(other, "NativeMessagingHosts/com.vira.helper.json"));
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

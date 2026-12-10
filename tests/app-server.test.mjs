@@ -3,23 +3,29 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
 const PORT = 8790 + Math.floor(Math.random() * 100);
 const base = `http://127.0.0.1:${PORT}`;
-const data = mkdtempSync(join(tmpdir(), "vira-server-"));
+const data = mkdtempSync(join(tmpdir(), "barg-server-"));
 const env = {
   ...process.env,
-  VIRA_DATA: data,
-  VIRA_PORT: String(PORT),
+  BARG_DATA: data,
+  BARG_PORT: String(PORT),
   // A provider that is configured but unreachable: the gate is tested, not
   // the model.
-  VIRA_AI_PROVIDER: "ollama",
-  VIRA_AI_BASE_URL: "http://127.0.0.1:9/v1",
-  VIRA_AI_MODEL: "none",
+  BARG_AI_PROVIDER: "ollama",
+  BARG_AI_BASE_URL: "http://127.0.0.1:9/v1",
+  BARG_AI_MODEL: "none",
 };
 const owner = (...args) =>
   execFileSync("node", ["app/server-dist/owner.mjs", ...args], { env })
@@ -39,7 +45,7 @@ before(async () => {
   server = spawn("node", ["app/server-dist/server.mjs"], { env });
   await new Promise((resolve, reject) => {
     server.stdout.on("data", (chunk) =>
-      String(chunk).includes("Vira test server") ? resolve() : null,
+      String(chunk).includes("Barg test server") ? resolve() : null,
     );
     server.on("exit", reject);
   });
@@ -119,10 +125,50 @@ test("cookie sign-in opens the app; a bearer token works for the apps", async ()
   assert.equal(me.status, 200);
 });
 
+test("a session from before the rename still works; sign-out clears both", async () => {
+  const login = await post("/api/login", { username: "tester.one", password });
+  const { token } = await login.json();
+  const cookie = `vira_session=${token}`;
+  assert.equal(
+    (await fetch(`${base}/api/me`, { headers: { cookie } })).status,
+    200,
+  );
+  const out = await post("/api/logout", {}, { cookie, Origin: base });
+  assert.equal(out.status, 200);
+  const cleared = out.headers.getSetCookie().map((c) => c.split("=")[0]);
+  assert.deepEqual(cleared.sort(), ["barg_session", "vira_session"]);
+  assert.equal(
+    (await fetch(`${base}/api/me`, { headers: { cookie } })).status,
+    401,
+  );
+});
+
+test("VIRA_ settings and a vira.json data file still work", () => {
+  const old = mkdtempSync(join(tmpdir(), "barg-legacy-"));
+  try {
+    copyFileSync(join(data, "barg.json"), join(old, "vira.json"));
+    const { BARG_DATA, ...rest } = env;
+    execFileSync(
+      "node",
+      ["app/server-dist/owner.mjs", "invite", "outside", "1"],
+      {
+        env: { ...rest, VIRA_DATA: old },
+      },
+    );
+    assert.equal(existsSync(join(old, "vira.json")), false);
+    const moved = JSON.parse(readFileSync(join(old, "barg.json"), "utf8"));
+    assert.ok(moved.accounts["tester.one"]);
+  } finally {
+    rmSync(old, { recursive: true, force: true });
+  }
+});
+
 test("the context model is served once, then revalidated", async () => {
   const login = await post("/api/login", { username: "tester.one", password });
   const cookie = login.headers.get("set-cookie").split(";")[0];
-  const first = await fetch(`${base}/tinyfix/model.onnx`, { headers: { cookie } });
+  const first = await fetch(`${base}/tinyfix/model.onnx`, {
+    headers: { cookie },
+  });
   assert.equal(first.status, 200);
   const etag = first.headers.get("etag");
   assert.ok(etag);
