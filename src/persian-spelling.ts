@@ -4,7 +4,7 @@ import type { EngineOptions, Issue } from "./engine";
 import { proseMask } from "./prose";
 import { normalizePersian } from "./persian";
 import type { PersianRegister } from "./persian-register";
-import { LOANWORDS } from "./persian-loanwords";
+import { LOANWORDS, WHOLE_LOANWORDS } from "./persian-loanwords";
 
 export interface PersianDictionary {
   aff: string;
@@ -27,6 +27,9 @@ export type WordAnalysis =
       formal: string;
       /** Guessed from an attached و or ه, which names can also end with. */
       weak: boolean;
+      /** Words one slip away the writer may have meant instead: offered
+       * after the formal form in formal text. */
+      alternatives?: string[];
     }
   /** Probably a typo: close dictionary words exist. */
   | {
@@ -101,8 +104,90 @@ const PREFIXES = [
   "وا",
 ];
 const SUFFIX_SET = new Set(SUFFIXES);
+/** Endings a noun or adjective takes, not a verb: no person endings. */
+const NOUN_ENDINGS = SUFFIXES.filter(
+  (suffix) =>
+    !["ند", "ید", "یم", "ست", "اند", "ایم", "اید"].includes(suffix) &&
+    // Casual plurals stay casual: جست‌وجوهامون is جست‌وجوهایمان in formal
+    // text, not a formal word.
+    !/^ها(?:شون|تون|مون|شو|تو|مو|رو|ش|ت|م)$/.test(suffix),
+);
+/** Common words with «أ» that dictionary-fa lists only with «ا». With its
+ * own «أ» words they show where a hamza belongs (see hamzaPlain). */
+const HAMZA_WORDS = [
+  "متأسف",
+  "تأسف",
+  "مستأجر",
+  "جرأت",
+  "مأیوس",
+  "تأبین",
+  "مسأله",
+];
+/** Common words dictionary-fa lacks: فرا (فرا رسید، فرا گرفت)، کرونا.
+ * Accepted only as whole words, like the interjections: as parts with an
+ * ending they would hide typos of فراوان and فراهم (فراون، فراان). */
+const PERSIAN_ADDITIONS = new Set(["فرا", "کرونا"]);
+/** Interjections dictionary-fa lacks. Accepted only as whole words: as the
+ * second part of a solid compound they would hide typos of common words
+ * (برناوه for برنامه, کشورآها for کشورها). */
+const INTERJECTIONS = new Set(["آها", "اوه"]);
+/** Endings a whole-word loanword may take: استیکرها، پوزیشنم. Words of four
+ * letters or fewer take only the plural: with a one-letter ending they
+ * would hide typos (فیکم for فیلم, ارورش for پرورش, شاپم for شام). */
+const LOAN_PLURALS = ["ها", "های", "هایی"];
+const LOAN_ENDINGS = [
+  ...LOAN_PLURALS,
+  "ی",
+  "م",
+  "ت",
+  "ش",
+  "ا",
+  "مون",
+  "تون",
+  "شون",
+];
+/** Words whose tanvin form is an adverb and whose casual «ـند» form is rare,
+ * so «ن» at their end is surely the tanvin: مثلن، واقعن. */
+const TANVIN_ADVERBS = new Set(
+  `مثل واقع اصل قبل حتم تقریب فعل لطف اتفاق ظاهر احتمال اول بعد معمول کل
+اصول نسبت شخص یقین حقیقت اخیر عمد دائم تمام ضمن بعض صرف مجدد رسم عمل اساس
+قطع شدید جمع`.split(/\s+/),
+);
+/** The commonest words starting with «آ», whose missing madda wins a tie
+ * with another slip: اخر is آخر, not اخیر; with an ending too (اوردم is
+ * آوردم, اخرش آخرش). A short list, not a frequency table: آسا، آموز and
+ * آزاده are not here, so اسا stays است. */
+const COMMON_MADDA = new Set(
+  `آخر آیا آقا آن آنها آنجا آنچه آماده آمد آمدن آینده آب آزاد آسان آرام
+آشنا آگاه آغاز آسمان آموزش آثار آورد آوردن آهنگ آدم آدرس آشپزخانه آتش آهسته
+آبی آخرین آزمایش آزمون آمار آمریکا آلمان آشکار آینه آرزو آواز آهن آفتاب
+آغوش آپدیت آبان آیفون آمپول آزار آلبوم آقای آمدند آوردن آهنگ`.split(/\s+/),
+);
+/** Words whose casual «ـه» is «است» at the end of a clause (اشتباهه.) and
+ * the definite «ـه» inside one (اشتباهه رو درست کردم): «اشتباه است رو» is
+ * no Persian, so the formal fix depends on the place. */
+const CASUAL_HE = new Set(["اشتباه", "کوتاه", "دانشگاه", "یکی"]);
 /** Short words that are often joined to the next word by mistake. */
 const JOINED_PREPOSITIONS = ["با", "بر", "در", "از", "به", "تا", "و"];
+/** Numbers and «چند», often joined to the noun they count. */
+const JOINED_COUNTS = [
+  "چند",
+  "دو",
+  "سه",
+  "چهار",
+  "پنج",
+  "شش",
+  "هفت",
+  "هشت",
+  "ده",
+  "صد",
+  "هزار",
+];
+/** Nouns those words count; a closed list, since «دو» + any word would read
+ * typos such as دوسم (دوستم) as دو + سم. */
+const COUNTED = new Set(
+  `سال ماه روز هفته ساعت دقیقه ثانیه نفر بار دفعه شب`.split(" "),
+);
 /** Short words that may follow a joined preposition: ویا، ازاین، درآن. */
 const FUNCTION_WORDS = new Set([
   "یا",
@@ -200,13 +285,69 @@ export function persianDistance(a: string, b: string): number {
 export function createPersianSpeller(dictionary: PersianDictionary) {
   const speller = nspell(dictionary);
   const cache = new Map<string, WordAnalysis>();
-  const lookup = (word: string) =>
-    word.length > 0 &&
-    (speller.correct(word) ||
-      // English words written in Persian letters: لاگین، اکانت، فایل.
-      LOANWORDS.has(word) ||
-      // Older texts write the ezafe as "ۀ"; the dictionary has "ه".
-      (word.endsWith("ۀ") && speller.correct(`${word.slice(0, -1)}ه`)));
+  /** Words the dictionary lists as entries, not only through an affix:
+   * باران is listed, سمندان is سمند + «ان». */
+  const headwords = new Set(
+    dictionary.dic.split("\n").map((line) => line.split("/")[0].trim()),
+  );
+  /** A loanword the speller may build on (WHOLE_LOANWORDS are not). */
+  const loanword = (word: string) =>
+    LOANWORDS.has(word) && !WHOLE_LOANWORDS.has(word);
+  const listed = (word: string) => headwords.has(word) || loanword(word);
+  const known = (word: string): boolean =>
+    speller.correct(word) ||
+    // English words written in Persian letters: لاگین، اکانت، فایل.
+    loanword(word) ||
+    // Older texts write the ezafe as "ۀ"; the dictionary has "ه".
+    (word.endsWith("ۀ") && speller.correct(`${word.slice(0, -1)}ه`));
+  const lookup = (word: string) => word.length > 0 && known(word);
+  /**
+   * The dictionary drops the hamza on alef in some forms: متأسفم is listed
+   * only as متاسفم. The word with «ا» for «أ», when the dictionary has that
+   * as a whole word, or undefined. Only the word as written is read so,
+   * never the candidates and readings the checker builds (تأبید from
+   * تأبین, ملجأی from ملجأ), and analyze still prefers a word one slip
+   * away (رأیس is رأس). Each half-spaced part with «أ» must itself be a
+   * word with «أ», alone or with one ending (متأسف + م، مسأله + ها), so a
+   * stray «أ» for «ا» stays a typo of the «ا» word, even where a word with
+   * «أ» starts the same way: تأکنون is تاکنون (not تأکید), خأنواده خانواده,
+   * رأیانه رایانه (not رأی + ان + ه).
+   */
+  // Not «تر»، «ترین»، «گان»، «یان»: رأیگان is رایگان, رأیتر رایتر.
+  const hamzaEndings = new Set(
+    SUFFIXES.filter((suffix) => !["تر", "ترین", "گان", "یان"].includes(suffix)),
+  );
+  const hamzaWords = new Set(
+    [...headwords, ...HAMZA_WORDS].filter((entry) => entry.includes("أ")),
+  );
+  const hamzaPart = (part: string): boolean =>
+    !part.includes("أ") ||
+    Array.from({ length: part.length - 1 }, (_, i) => i + 2).some(
+      (cut) =>
+        hamzaWords.has(part.slice(0, cut)) &&
+        (cut === part.length || hamzaEndings.has(part.slice(cut))),
+    );
+  const hamzaPlain = (word: string): string | undefined => {
+    if (!word.includes("أ") || !word.split(ZWNJ).every(hamzaPart))
+      return undefined;
+    const plain = word.replace(/أ/g, "ا");
+    return speller.correct(plain) ? plain : undefined;
+  };
+
+  /** An interjection, or a whole-word loanword with at most one common
+   * ending, with or without a half-space before it: شاپ، استیکرش، استیکر‌ها. */
+  const wholeWord = (word: string): boolean => {
+    if (INTERJECTIONS.has(word) || PERSIAN_ADDITIONS.has(word)) return true;
+    const bare = word.replace(/\u200c/g, "");
+    return [...WHOLE_LOANWORDS].some(
+      (loan) =>
+        bare.startsWith(loan) &&
+        (bare === loan ||
+          (Array.from(loan).length > 4 ? LOAN_ENDINGS : LOAN_PLURALS).includes(
+            bare.slice(loan.length),
+          )),
+    );
+  };
 
   /** Known as written or through endings and prefixes. */
   const morph = (word: string, depth = 0): boolean => {
@@ -219,8 +360,9 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
       morph(word.slice(2), depth + 1)
     )
       return true;
-    if (word.includes(ZWNJ))
-      return word
+    if (
+      word.includes(ZWNJ) &&
+      word
         .split(ZWNJ)
         .every(
           (part, index) =>
@@ -228,7 +370,23 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
             (morph(part, depth + 1) ||
               (index > 0 && SUFFIX_SET.has(part)) ||
               (index === 0 && (part === "می" || part === "نمی"))),
+        )
+    )
+      return true;
+    // A noun ending on a half-spaced word the dictionary lists whole:
+    // جست‌وجوی، کسب‌وکارها. Not on verbs, which the dictionary lists
+    // half-spaced by the thousand: نمی‌تان + م، آراسته‌اند + م، برمی‌آشفت + ید
+    // are no words.
+    if (word.includes(ZWNJ))
+      return NOUN_ENDINGS.some((suffix) => {
+        const base = word.slice(0, -suffix.length);
+        return (
+          word.endsWith(suffix) &&
+          !/^(?:بر|در|ور|فرا|باز)?ن?می\u200c/.test(base) &&
+          !/\u200c(?:ام|ای|ایم|اید|اند|است|ست)$/.test(base) &&
+          lookup(base)
         );
+      });
     for (const suffix of SUFFIXES)
       if (
         word.length - suffix.length >= 2 &&
@@ -263,12 +421,50 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
     return false;
   };
 
+  /** A chain of endings: ش، ها، هاش. */
+  const endings = (rest: string): boolean =>
+    rest === "" ||
+    SUFFIXES.some(
+      (suffix) => rest.startsWith(suffix) && endings(rest.slice(suffix.length)),
+    ) ||
+    rest === "ه" ||
+    rest === "و";
+
   /** A colloquial form of a known word, or null. */
-  const formalOf = (word: string): { formal: string; weak: boolean } | null => {
+  const formalOf = (
+    word: string,
+  ): {
+    formal: string;
+    weak: boolean;
+    yields?: boolean;
+    name?: boolean;
+    verb?: boolean;
+  } | null => {
+    // Tanvin written as «ن»: مثلن، واقعن → مثلاً، واقعاً. Not when the stem
+    // + «ان» is a listed word: مسلمن is مسلمان missing its «ا» (but اصلن is
+    // اصلاً, not the name اصلان). Sure only for adverbs; after an adjective
+    // «ن» may be the casual «ـند» (جدیدن: جدیدند، مطمئنن: مطمئنند), so the
+    // reading is a guess.
+    if (
+      word.length >= 4 &&
+      word.endsWith("ن") &&
+      tanvinWord(`${word.slice(0, -1)}ا`) &&
+      (TANVIN_ADVERBS.has(word.slice(0, -1)) ||
+        !headwords.has(`${word.slice(0, -1)}ان`))
+    )
+      return {
+        formal: `${word.slice(0, -1)}اً`,
+        weak: !TANVIN_ADVERBS.has(word.slice(0, -1)),
+      };
     // «‌س» for «است»: خوشمزه‌س، خسته‌س.
     if (word.endsWith(`${ZWNJ}س`) && morph(word.slice(0, -2)))
       return { formal: `${word.slice(0, -2)} است`, weak: true };
     if (word.includes(ZWNJ)) {
+      // A casual plural on a half-spaced word the dictionary lists whole:
+      // جست‌وجوهامون → جست‌وجوهامان.
+      const plural = /^(.+)ها(م|ت|ش)ون$/u.exec(word);
+      if (plural && plural[1].includes(ZWNJ) && lookup(plural[1]))
+        return { formal: `${plural[1]}ها${plural[2]}ان`, weak: false };
       // خونه‌ی → خانه‌ی: convert the colloquial part, keep the rest.
       let weak = false;
       let changed = false;
@@ -291,34 +487,134 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
       [/(?<=.)ون(?=[^ون]*$)/u, "ان"],
       [/(?<=.)وم(?=[^وم]*$)/u, "ام"],
     ] as const) {
+      const match = pattern.exec(word);
+      if (!match) continue;
       const candidate = word.replace(pattern, formal);
-      if (candidate !== word && morph(candidate))
-        return { formal: candidate, weak: false };
+      if (!morph(candidate)) continue;
+      // When the new «ان»/«ام» is only an ending on another word (سمند + ان،
+      // برند + ان، پا + م), the word is more likely a name (سمندون، شلدون،
+      // پوم‌پوم): a guess, unless a listed word holds those letters (باران،
+      // مهمان، آرام). Endings that hold them, such as «تون»، «شون»، stay sure.
+      const end = match.index + 2;
+      // Only the plural «ان», the possessive «م»/«ام» or «اند» closing the
+      // word (انگل + اند for انگلوند): شکاندم keeps its card.
+      const split = (cut: number) =>
+        cut > 0 &&
+        ["ان", "ام", "م", "اند"].includes(candidate.slice(cut)) &&
+        morph(candidate.slice(0, cut)) &&
+        // Not a causative verb: برگردان (برگرداند).
+        !lookup(`${candidate.slice(0, cut)}اند`);
+      // An ending that starts earlier and holds them: نظر + تان، به + شان.
+      const held = Array.from({ length: match.index }, (_, cut) => cut).some(
+        (cut) =>
+          cut > 0 &&
+          morph(candidate.slice(0, cut)) &&
+          SUFFIXES.some(
+            (suffix) =>
+              candidate.startsWith(suffix, cut) &&
+              cut + suffix.length >= end &&
+              endings(candidate.slice(cut + suffix.length)),
+          ),
+      );
+      const ending = (split(match.index) || split(match.index + 1)) && !held;
+      const anchored = Array.from(
+        { length: candidate.length - end + 1 },
+        (_, i) => end + i,
+      ).some(
+        (cut) =>
+          listed(candidate.slice(0, cut)) &&
+          (cut === candidate.length || endings(candidate.slice(cut))),
+      );
+      if (!ending || anchored) return { formal: candidate, weak: false };
+      // A casual «و» added to a word: خانوم is خانم, چهاروم چهارم.
+      const dropped = word.slice(0, match.index) + word.slice(match.index + 1);
+      if (listed(dropped)) return { formal: dropped, weak: false };
+      return { formal: candidate, weak: true, name: true };
     }
     // Verb endings: بزنه → بزند، بیاین → بیایید (only with a verb prefix).
+    // After «ب» or «ن» the verb must also stand without it (زند) or have a
+    // plural (بودند), so a name such as نصیریه is not read as ن + صیریه.
     if (/^(?:ب|ن|نمی|می)/.test(word)) {
-      if (word.endsWith("ه") && lookup(`${word.slice(0, -1)}د`))
-        return { formal: `${word.slice(0, -1)}د`, weak: false };
-      if (word.endsWith("ین") && lookup(`${word.slice(0, -2)}ید`))
-        return { formal: `${word.slice(0, -2)}ید`, weak: false };
+      const verbish = (stem: string, ending: string) =>
+        lookup(stem + ending) &&
+        (/^ن?می/.test(word) ||
+          lookup(stem.slice(1) + ending) ||
+          lookup(`${stem}ند`));
+      if (word.endsWith("ه") && verbish(word.slice(0, -1), "د"))
+        return { formal: `${word.slice(0, -1)}د`, weak: false, verb: true };
+      if (word.endsWith("ین") && verbish(word.slice(0, -2), "ید"))
+        return { formal: `${word.slice(0, -2)}ید`, weak: false, verb: true };
+      // A joined «می» whose verb the dictionary lists only half-spaced:
+      // میگیرن → می‌گیرند، نمیرسه → نمی‌رسد. verbStem reads the casual ending
+      // only when the verb also takes «ن» and «ب», so a name is not a verb.
+      const joined = /^(ن?می)(?!\u200c)(.+)$/u.exec(word);
+      const reading = joined && verbStem(joined[2]);
+      if (
+        joined &&
+        reading &&
+        reading !== joined[2] &&
+        presentVerb(joined[2], reading)
+      )
+        // Yields to a word one slip away: میدرن is مدرن mistyped, not
+        // می‌درند, and میگرون is میکرون.
+        return {
+          formal: `${joined[1]}${ZWNJ}${reading}`,
+          weak: false,
+          yields: true,
+        };
     }
     // The same endings on verbs without a prefix: باشن → باشند، باشه → باشد،
     // دارن → دارند. A stem counts as a verb only when the dictionary has both
     // its «ـد» and «ـند» forms, so nouns (باسن، بدن) are not taken for verbs.
     const verb = (stem: string) => lookup(`${stem}د`) && lookup(`${stem}ند`);
+    // The past second person plural: کردین → کردید. The stem must be a past
+    // verb the dictionary knows as an infinitive, negated and with both
+    // endings (کردن، نکرد، کردید، کردند). The affixes alone also fit nouns
+    // and adjectives (ملت: نملت، ملتید، ملتند), but those have no
+    // infinitive (ملتن), and a plural such as مطرودین has none either.
+    // Two-letter stems other than زد and شد, and the bookish خست, are
+    // dictionary verbs nobody speaks; read casually they would hide typos of
+    // همین (هدین) and نخستین (خستین). لند passes only through لندن (London)
+    // and would hide چندین (لندین).
+    const past = word.slice(0, -2);
+    if (
+      word.endsWith("ین") &&
+      /[دت]$/.test(past) &&
+      (Array.from(past).length > 2 || past === "زد" || past === "شد") &&
+      past !== "خست" &&
+      past !== "لند" &&
+      lookup(past) &&
+      lookup(`${past}ن`) &&
+      // A verb has its past continuous (می‌کرد); سخت (سختن، سختید) has none,
+      // so سختین is سختی mistyped.
+      lookup(`می${ZWNJ}${past}`) &&
+      lookup(`ن${past}`) &&
+      lookup(`${past}ید`) &&
+      lookup(`${past}ند`)
+    )
+      return { formal: `${past}ید`, weak: false, verb: true };
     if (word.length >= 3) {
       if (word.endsWith("ین") && verb(word.slice(0, -2)))
-        return { formal: `${word.slice(0, -2)}ید`, weak: false };
+        return { formal: `${word.slice(0, -2)}ید`, weak: false, verb: true };
       if (word.endsWith("ن") && verb(word.slice(0, -1)))
-        return { formal: `${word.slice(0, -1)}ند`, weak: false };
+        return { formal: `${word.slice(0, -1)}ند`, weak: false, verb: true };
       if (word.endsWith("ه") && verb(word.slice(0, -1)))
-        return { formal: `${word.slice(0, -1)}د`, weak: false };
+        return { formal: `${word.slice(0, -1)}د`, weak: false, verb: true };
     }
     const stem = word.slice(0, -1);
     // «ـه» for «است» after a casual word: گرونه → گران است.
     if (word.length > 3 && word.endsWith("ه") && !morph(stem)) {
       const casual = /[اوه]$/.test(stem) ? null : formalOf(stem);
-      if (casual && !casual.formal.includes(" "))
+      // Not after an adverb or a verb: «جمعاً است», «می‌الند است» and
+      // «نماید است» are no Persian, so جمعنه, میالنه and نماینه are typos
+      // (جمعه، میانه، نماینده).
+      if (
+        casual &&
+        !casual.verb &&
+        !casual.formal.includes(" ") &&
+        !casual.formal.endsWith("اً") &&
+        !/^ن?می\u200c/.test(casual.formal)
+      )
         return { formal: `${casual.formal} است`, weak: true };
     }
     // After «ی» too: کار سختیه → کار سختی است.
@@ -360,6 +656,25 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
   };
 
   /**
+   * Whether a casual ending read as formal (rest → reading) gives a present
+   * verb: its other person is known negated too. گیرن → گیرند needs نگیرد,
+   * and رسه → رسد needs نرسند. Without this a typo of a «می» word reads as
+   * a verb: میپیون (میلیون) as می‌پیوند, which has no نپیود. A stem ending
+   * in «ا» takes «ید» (آید، زاید), so «اد» is a past verb: میداه (میدان) is
+   * not می‌داد.
+   */
+  const presentVerb = (rest: string, reading: string): boolean => {
+    if (rest.endsWith("ین"))
+      return (
+        lookup(`ن${reading.slice(0, -2)}د`) ||
+        lookup(`ن${reading.slice(0, -2)}ند`)
+      );
+    if (rest.endsWith("ن")) return lookup(`ن${reading.slice(0, -2)}د`);
+    const stem = reading.slice(0, -1);
+    return !stem.endsWith("ا") && lookup(`ن${stem}ند`);
+  };
+
+  /**
    * «بر»، «در»… + «می» + a sure verb (برمیگردن، درمیارن): the fix with
    * a half-space after «می», or undefined. The compound must be a verb
    * the dictionary knows with that prefix (برگردند، برنگردند).
@@ -384,7 +699,16 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
   };
 
   const analyze = (word: string): WordAnalysis => {
-    if (lookup(word) || tanvinWord(word)) return { kind: "known" };
+    if (lookup(word) || tanvinWord(word) || wholeWord(word))
+      return { kind: "known" };
+    // اشتباهه، یکیه: casual either way, so register detection counts them;
+    // persianSpellingIssues picks the formal fix by the place in the clause.
+    if (word.endsWith("ه") && CASUAL_HE.has(word.slice(0, -1)))
+      return {
+        kind: "colloquial",
+        formal: `${word.slice(0, -1)} است`,
+        weak: true,
+      };
     // «برمیگردن»: a prefixed verb with its «می» joined.
     const prefixed = /^(بر|در|ور|فرا|باز)ن?می(?!‌)/u.test(word)
       ? prefixedContinuous(word)
@@ -413,8 +737,12 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
       };
     if (morph(word)) return { kind: "known" };
     const colloquial = formalOf(word);
-    if (colloquial && !colloquial.weak)
-      return { kind: "colloquial", ...colloquial };
+    if (colloquial && !colloquial.weak && !colloquial.yields)
+      return {
+        kind: "colloquial",
+        formal: colloquial.formal,
+        weak: colloquial.weak,
+      };
     for (const preposition of JOINED_PREPOSITIONS) {
       const rest = word.slice(preposition.length);
       if (
@@ -446,6 +774,36 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
         ].join("");
         if (lookup(candidate)) inserted.push(candidate);
       }
+    // A missing madda (اخر → آخر، یاداوری → یادآوری) is a common slip:
+    // those readings go first, so they win ties with another slip (اخر is
+    // آخر before اخیر). With no word counts to hand, only readings likely to
+    // be meant go first: a listed word with «آ» inside (یادآوری), or one of
+    // the commonest words starting with «آ». Others keep the dictionary's
+    // order, so اسا is است before آسا and اسفید is not «آسفید». A tie still
+    // leaves the fix unsure, so nothing is changed as you type on this alone.
+    const madda: string[] = [];
+    letters.forEach((letter, index) => {
+      if (letter !== "ا") return;
+      const candidate = [
+        ...letters.slice(0, index),
+        "آ",
+        ...letters.slice(index + 1),
+      ].join("");
+      if (
+        index > 0
+          ? headwords.has(candidate)
+          : lookup(candidate) &&
+            [...COMMON_MADDA].some(
+              (common) =>
+                candidate.startsWith(common) &&
+                // An ending, not a casual «ه»: آزاده is not آزاد + «ه».
+                !/^[هو]$/.test(candidate.slice(common.length)) &&
+                endings(candidate.slice(common.length)),
+            )
+      )
+        madda.push(candidate);
+    });
+    inserted.unshift(...madda);
     // Hunspell also misses same-sound letters (اسلا → اصلا).
     letters.forEach((letter, index) => {
       for (const other of homophone.get(letter) ?? "") {
@@ -457,7 +815,8 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
         if (lookup(candidate)) inserted.push(candidate);
       }
     });
-    const ranked = [...new Set([...inserted, ...speller.suggest(word)])]
+    const pool = [...new Set([...inserted, ...speller.suggest(word)])];
+    const ranked = pool
       .filter((candidate) => candidate !== word)
       .map((candidate) => ({
         candidate,
@@ -467,10 +826,118 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
       .sort((a, b) => a.distance - b.distance);
     // A solid compound (کدنویسی) is accepted unless a one-slip reading exists
     // (کامپیتر is کامپیوتر, not کام + پیتر).
-    if (!ranked.some(({ distance }) => distance <= 0.5) && compound(word))
+    const close = ranked.some(({ distance }) => distance <= 0.5);
+    // A joined «می» verb yields to a word one slip away that does not start
+    // with «می»: میدرن is مدرن and میروه is میوه or مروه, not می‌درند or
+    // می‌رود. A slip that keeps the «می» (میگیرن: میگرن، میزاین: میزان) is
+    // no sign either way, so the verb stays, with that word as a second
+    // choice in formal text: casual verbs are common and must not turn into
+    // typos.
+    if (colloquial?.yields) {
+      const others = ranked
+        .filter(({ distance }) => distance <= 0.5)
+        .map(({ candidate }) => candidate);
+      // A look-alike letter in a word of the same length is a typo, not a
+      // casual verb: میگرون is میکرون with «گ» for «ک», not می‌گروند. A
+      // vowel letter more or less (میگیرن: میگرن) is how casual verbs differ
+      // from words anyway.
+      const length = Array.from(word).length;
+      if (
+        !others.some(
+          (other) =>
+            !/^ن?می/.test(other) || Array.from(other).length === length,
+        )
+      )
+        return {
+          kind: "colloquial",
+          formal: colloquial.formal,
+          weak: false,
+          ...(others.length > 0 && { alternatives: others.slice(0, 3) }),
+        };
+    }
+    // A name guess (سمندون، شلدون) yields to a listed word one slip away
+    // (ذرون is درون), or to one with a letter more or less and the rest in
+    // order (مفهموم is مفهوم, هچون همچون). The «ان»/«ام» form it builds is
+    // no rival: برندون is not برندان mistyped. Names and typos look alike
+    // here, so nothing is changed as you type.
+    if (colloquial?.name) {
+      const drop = (chars: string[], index: number) =>
+        [...chars.slice(0, index), ...chars.slice(index + 1)].join("");
+      const oneLess = (long: string[], short: string) =>
+        long.some((_, index) => drop(long, index) === short);
+      let rivals = ranked
+        .filter(({ distance }) => distance <= 0.5)
+        .map(({ candidate }) => candidate)
+        .filter(
+          (candidate) => candidate !== colloquial.formal && listed(candidate),
+        );
+      if (rivals.length === 0)
+        rivals = [
+          ...pool,
+          ...letters.map((_, index) => drop(letters, index)),
+        ].filter(
+          (candidate) =>
+            headwords.has(candidate) &&
+            (oneLess(letters, candidate) ||
+              oneLess(Array.from(candidate), word)),
+        );
+      rivals = [...new Set(rivals)].filter(
+        (candidate) => candidate !== colloquial.formal,
+      );
+      if (rivals.length > 0)
+        return { kind: "typo", suggestions: rivals.slice(0, 5), sure: false };
+    }
+    if (!close && compound(word)) return { kind: "known" };
+    // A hamza the dictionary drops (متأسفم), unless a word one slip away
+    // is likelier: رأیس is رأس mistyped though رایس is a word.
+    const plain = hamzaPlain(word);
+    if (
+      plain &&
+      !ranked.some(
+        ({ candidate, distance }) =>
+          distance <= 0.5 && candidate.replace(/أ/g, "ا") !== plain,
+      )
+    )
       return { kind: "known" };
-    if (colloquial) return { kind: "colloquial", ...colloquial };
+    // A number or «چند» joined to a counted noun: چندسال، دوماه. Only for
+    // words that would otherwise be a misspelling: solid forms the compound
+    // rule accepts (چندبار، هزاربار) are common in casual writing.
+    for (const head of JOINED_COUNTS)
+      if (word.startsWith(head) && COUNTED.has(word.slice(head.length)))
+        return { kind: "space", fix: `${head} ${word.slice(head.length)}` };
+    // A tanvin guess after a noun or adjective does not hide the word with
+    // its final «ن» doubled: قانونن is قانون mistyped as often as قانوناً,
+    // and مطمئنن may be مطمئناً, مطمئن or the casual مطمئنند. Both go on
+    // the card, and nothing is changed as you type. Other slips are no
+    // likelier than the tanvin (کاملن is کاملاً, not کاملان or کاملی), so
+    // those stay a casual guess.
+    const tanvinGuess =
+      colloquial?.weak &&
+      colloquial.formal.endsWith("اً") &&
+      word.endsWith("نن") &&
+      listed(word.slice(0, -1));
     const suggestions = ranked.map(({ candidate }) => candidate).slice(0, 5);
+    if (colloquial && !colloquial.yields && !tanvinGuess)
+      return {
+        kind: "colloquial",
+        formal: colloquial.formal,
+        weak: colloquial.weak,
+        // Formal text gets a card for a tanvin guess too: the word is wrong
+        // there whether it is a casual tanvin or a typo (منطقن).
+        ...(colloquial.weak &&
+          colloquial.formal.endsWith("اً") &&
+          suggestions.length > 0 && { alternatives: suggestions.slice(0, 4) }),
+      };
+    if (tanvinGuess)
+      return {
+        kind: "typo",
+        suggestions: [
+          word.slice(0, -1),
+          colloquial.formal,
+          ...suggestions.filter((other) => other !== word.slice(0, -1)),
+        ].slice(0, 5),
+        sure: false,
+      };
     const sure =
       ranked.length > 0 &&
       length >= 4 &&
@@ -485,7 +952,9 @@ export function createPersianSpeller(dictionary: PersianDictionary) {
     known: (word: string) => {
       const bare = word.replace(/[\p{M}ـ]/gu, "");
       // The dictionary lists some words only with their half-space (می‌خوانم).
-      return lookup(bare.replace(/\u200c/g, "")) || lookup(bare);
+      return (
+        lookup(bare.replace(/\u200c/g, "")) || lookup(bare) || wholeWord(bare)
+      );
     },
     /**
      * Whether what follows «می» is surely a verb: it also takes «ن» and «ب»
@@ -573,9 +1042,62 @@ export function persianSpellingIssues(
     )
       continue;
     if (/[^؀-ۿ‌\p{M}]/u.test(word) || /[ٹڈڑںھےۓړڅځڼښڤ]/.test(word)) continue;
-    const analysis = speller.analyze(word);
     const base = { offset, length: word.length, original };
+    if (word.endsWith("ه") && CASUAL_HE.has(word.slice(0, -1))) {
+      const stem = word.slice(0, -1);
+      // Casual text: both readings are casual Persian.
+      if (register === "casual") continue;
+      const final = /^[ \t]*(?:[.!?؟…،,؛:]|\n|$)/.test(
+        text.slice(offset + word.length),
+      );
+      if (final) {
+        if (options.categories?.delivery === false) continue;
+        issues.push({
+          ...base,
+          id: `fa-register-formal:${offset}:${original}`,
+          ruleId: "fa-register-formal",
+          replacements: [`${stem} است`],
+          message: `«${original}» محاوره‌ای است؛ در نوشتار رسمی «${stem} است» به کار می‌رود.`,
+          shortMessage: "زبان محاوره",
+          category: "delivery",
+          kind: "style",
+        });
+      } else if (options.categories?.correctness !== false)
+        issues.push({
+          ...base,
+          id: `fa-spelling:${offset}:${original}`,
+          ruleId: "fa-spelling",
+          replacements: [stem],
+          message: "این کلمه در واژه‌نامه نیست. شاید غلط املایی باشد.",
+          shortMessage: "غلط املایی احتمالی",
+          category: "correctness",
+          kind: "spelling",
+        });
+      continue;
+    }
+    const analysis = speller.analyze(word);
     if (analysis.kind === "colloquial") {
+      // A casual tanvin guess with close words is wrong in formal text either
+      // way: both readings go on a spelling card, fixed by hand only.
+      if (
+        analysis.weak &&
+        analysis.alternatives &&
+        register !== "casual" &&
+        options.categories?.correctness !== false &&
+        counts.get(word) === 1
+      ) {
+        issues.push({
+          ...base,
+          id: `fa-spelling:${offset}:${original}`,
+          ruleId: "fa-spelling",
+          replacements: [analysis.formal, ...analysis.alternatives],
+          message: "این کلمه در واژه‌نامه نیست. شاید غلط املایی باشد.",
+          shortMessage: "غلط املایی احتمالی",
+          category: "correctness",
+          kind: "spelling",
+        });
+        continue;
+      }
       // A weak guess is only trusted in text that is already casual.
       if (
         register === "casual" ||
@@ -587,7 +1109,7 @@ export function persianSpellingIssues(
         ...base,
         id: `fa-register-formal:${offset}:${original}`,
         ruleId: "fa-register-formal",
-        replacements: [analysis.formal],
+        replacements: [analysis.formal, ...(analysis.alternatives ?? [])],
         message: `«${original}» محاوره‌ای است؛ در نوشتار رسمی «${analysis.formal}» به کار می‌رود.`,
         shortMessage: "زبان محاوره",
         category: "delivery",

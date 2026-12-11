@@ -3,6 +3,8 @@
 //   npx tsx scripts/asr-bench.ts --logits         # run the model once, cache its output
 //   npx tsx scripts/asr-bench.ts --split dev      # score decoders on the tuning clips
 //   npx tsx scripts/asr-bench.ts --split test     # final score on held-out clips
+//   npx tsx scripts/asr-bench.ts --set neyshekar --logits   # a second set (bench/asr-neyshekar.py)
+//   npx tsx scripts/asr-bench.ts --set neyshekar --split test
 //
 // Clips come from C1Tech/Persian-ASR-Benchmark (bench/data/asr/eval, not
 // committed). Decoders are compared on the same cached model output, so a
@@ -12,6 +14,7 @@ import * as ort from "onnxruntime-web";
 import { logMel, toHalf, ctcDecode, FRAMES, WINDOW_SAMPLES, fromHalf } from "../src/speech-features";
 import { tidyTranscript } from "../src/speech-tidy";
 import { beamSearch, countsModel, type LanguageModel } from "../src/speech-decoder";
+import { detectPersianRegister } from "../src/persian-register";
 
 /** The word n-gram counts built by bench/lm (not committed). */
 function loadLm(file = "bench/data/lm/lm.tsv"): LanguageModel | null {
@@ -32,12 +35,14 @@ function loadLm(file = "bench/data/lm/lm.tsv"): LanguageModel | null {
 const D = "bench/data/asr";
 const args = process.argv.slice(2);
 const split = args.includes("--split") ? args[args.indexOf("--split") + 1] : "dev";
-const clips: { file: string; text: string; split: string }[] = JSON.parse(readFileSync(`${D}/eval/clips.json`, "utf8"));
+/** --set neyshekar reads bench/data/asr/neyshekar; the default set is eval. */
+const SET = `${D}/${args.includes("--set") ? args[args.indexOf("--set") + 1] : "eval"}`;
+const clips: { file: string; text: string; split: string }[] = JSON.parse(readFileSync(`${SET}/clips.json`, "utf8"));
 const vocab = JSON.parse(readFileSync(`${D}/tokens.json`, "utf8"));
 /** --model rizeh scores Shenava Rizeh (32M) from bench/data/asr/rizeh. */
 const model = args.includes("--model") ? args[args.indexOf("--model") + 1] : "";
 const MODEL_FILE = model ? `${D}/${model}/model.onnx` : `${D}/model.onnx`;
-const LOGITS = model ? `${D}/eval/logits-${model}` : `${D}/eval/logits`;
+const LOGITS = model ? `${SET}/logits-${model}` : `${SET}/logits`;
 
 function wav(file: string) {
   const b = readFileSync(file);
@@ -77,7 +82,7 @@ if (args.includes("--logits")) {
   for (const clip of clips) {
     const out = `${LOGITS}/${clip.file}.bin`;
     if (existsSync(out)) continue;
-    const audio = wav(`${D}/eval/${clip.file}`).subarray(0, WINDOW_SAMPLES);
+    const audio = wav(`${SET}/${clip.file}`).subarray(0, WINDOW_SAMPLES);
     const { features, frames } = logMel(audio, filters);
     const result = await session.run({
       processed_signal: new ort.Tensor("float16", toHalf(features), [1, 80, FRAMES]),
@@ -134,16 +139,21 @@ const joined = (words: string[]) =>
   words.join(" ").replace(/(^| )(ن?می) /g, "$1$2").replace(/ (ها|های|هایی)(?= |$)/g, "$1").split(" ");
 const only = args.includes("--decoder") ? [args[args.indexOf("--decoder") + 1]] : Object.keys(decoders);
 const chosen = clips.filter((c) => c.split === split);
-for (const name of only) {
-  let e = 0, n = 0, ce = 0, cn = 0, je = 0, jn = 0;
-  for (const clip of chosen) {
-    const hyp = normalize(decoders[name](clip.file));
-    const ref = normalize(clip.text);
-    e += edits(ref, hyp); n += ref.length;
-    const jr = joined(ref), jh = joined(hyp);
-    je += edits(jr, jh); jn += jr.length;
-    const rc = [...ref.join(" ")], hc = [...hyp.join(" ")];
-    ce += edits(rc, hc); cn += rc.length;
+/** Casual clips (by Barg's own register detector) are also scored apart. */
+const groups: [string, typeof chosen][] = [["", chosen]];
+const casual = chosen.filter((c) => detectPersianRegister(c.text) === "casual");
+if (casual.length && casual.length < chosen.length) groups.push([" casual", casual]);
+for (const name of only)
+  for (const [label, group] of groups) {
+    let e = 0, n = 0, ce = 0, cn = 0, je = 0, jn = 0;
+    for (const clip of group) {
+      const hyp = normalize(decoders[name](clip.file));
+      const ref = normalize(clip.text);
+      e += edits(ref, hyp); n += ref.length;
+      const jr = joined(ref), jh = joined(hyp);
+      je += edits(jr, jh); jn += jr.length;
+      const rc = [...ref.join(" ")], hc = [...hyp.join(" ")];
+      ce += edits(rc, hc); cn += rc.length;
+    }
+    console.log(`${name.padEnd(16)} ${split}${label}: WER ${((100 * e) / n).toFixed(2)}%  joined-WER ${((100 * je) / jn).toFixed(2)}%  CER ${((100 * ce) / cn).toFixed(2)}%  (${group.length} clips, ${n} words)`);
   }
-  console.log(`${name.padEnd(16)} ${split}: WER ${((100 * e) / n).toFixed(2)}%  joined-WER ${((100 * je) / jn).toFixed(2)}%  CER ${((100 * ce) / cn).toFixed(2)}%  (${chosen.length} clips, ${n} words)`);
-}

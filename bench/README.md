@@ -66,3 +66,16 @@ test	casual	kasreh	you	این فیلم خیلی قشنگِ!	این فیلم خی
   same text twice): they catch false alarms.
 - A mix helps: casual chats, work emails, formal text, English words in
   either alphabet, names.
+
+## Speech (dictation)
+
+`scripts/asr-bench.ts` scores the on-device speech model. Two clip sets:
+
+- `python3 bench/asr-clips.py`: 300 clips from C1Tech/Persian-ASR-Benchmark
+  (150 for tuning, 150 held out), the default set.
+- `python3 bench/asr-neyshekar.py`: Neyshekar's test split (CC0, read speech,
+  2,140 clips of 1–20 s, about a quarter casual). Run with `--set neyshekar`.
+
+Each set is run through the model once (`--logits`), then decoders are scored
+on the cached output. Casual clips (by Barg's own register detector) are also
+scored on their own.

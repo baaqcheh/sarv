@@ -46,3 +46,22 @@ export const LOANWORDS = new Set(
 // "لاگ‌این" is also written "لاگین": accept each form without its joiner.
 for (const word of [...LOANWORDS])
   if (word.includes(ZWNJ)) LOANWORDS.add(word.replaceAll(ZWNJ, ""));
+
+/**
+ * Loanwords accepted only as whole words or with a common ending (شاپ،
+ * شاپش، استیکرها), never as a part the speller builds other words from.
+ * Several are short and one letter from common Persian words, so as parts
+ * they would hide typos: تتو + اند read تتواند (تواند), شاپ + ید read
+ * شاپید (شاید), فیک inside نزدفیک (نزدیک). They are in LOANWORDS too, which
+ * the English-word check reads.
+ */
+export const WHOLE_LOANWORDS = new Set(
+  `
+هشتگ استیکر
+پوزیشن سورس پنل اسکایپ پارتنر شاپ استایل تتو پاستا بیزنس سمپل
+ارور تیشرت فیک شنگن شیلد
+`
+    .split(/\s+/)
+    .filter(Boolean),
+);
+for (const word of WHOLE_LOANWORDS) LOANWORDS.add(word);

@@ -7,6 +7,12 @@
 //     گذار/گزار, Arabic plurals, tanvin, هیچ, common spelling variants).
 //   A fixed sample of Persian Wikipedia article introductions (CC BY-SA 4.0),
 //     correct formal text for counting false alarms.
+//   Persian Wikipedia Spelling Corrections (CC BY-SA 4.0; Phazel on Hugging
+//     Face, pinned revision): fixes Wikipedia editors made, as word pairs and
+//     with their sentences, for scripts/bench-wiki-spelling.ts.
+//   UD_Persian-PerDT (CC BY-SA 4.0; Rasooli et al. 2020, pinned commit): the
+//     Persian dependency treebank, gold orthography for
+//     scripts/bench-ud-orthography.ts.
 //
 //   node bench/fetch.mjs
 import { mkdir, writeFile, access } from "node:fs/promises";
@@ -193,3 +199,50 @@ if (!(await access(golestan).then(() => true, () => false))) {
   await writeFile(golestan, text + "\n");
   console.log("saved bench/data/domains/classical-golestan.txt");
 }
+
+// Wikipedia editors' spelling fixes, at a pinned revision so every run scores
+// the same rows. The .gz files are saved as they are.
+const WIKI_SPELLING = new URL("./data/wiki-spelling/", import.meta.url);
+const WIKI_SPELLING_URL =
+  "https://huggingface.co/datasets/Phazel/persian-wikipedia-spelling-corrections/resolve/64513e3879444f66dc8c526ab7d62329ced43dc8/";
+for (const name of [
+  "README.md",
+  "LICENSE-DATA",
+  "stats.json",
+  "validation_sample.tsv",
+  "pairs/test.tsv",
+  "pairs/train.tsv",
+  "edits/test.tsv.gz",
+  "edits/train.tsv.gz",
+]) {
+  const file = new URL(name, WIKI_SPELLING);
+  if (await access(file).then(() => true, () => false)) continue;
+  await mkdir(new URL(".", file), { recursive: true });
+  const response = await fetch(WIKI_SPELLING_URL + name, { headers });
+  if (!response.ok) throw new Error(`wiki-spelling ${name}: ${response.status}`);
+  await writeFile(file, Buffer.from(await response.arrayBuffer()));
+  console.log(`saved bench/data/wiki-spelling/${name}`);
+}
+
+// The Persian Universal Dependencies treebank (UD_Persian-PerDT, CC BY-SA
+// 4.0; Rasooli et al. 2020): edited prose whose half-spaces, written ezafe
+// and tanvin are gold orthography for scripts/bench-ud-orthography.ts.
+// Pinned to one commit, so every run scores the same text.
+const PERDT_COMMIT = "c64afd049f719f017892b1885fcec93633e2dbe7";
+const PERDT = new URL("./data/ud-perdt/", import.meta.url);
+await mkdir(PERDT, { recursive: true });
+for (const name of [
+  "fa_perdt-ud-train.conllu",
+  "fa_perdt-ud-dev.conllu",
+  "fa_perdt-ud-test.conllu",
+  "LICENSE.txt",
+  "README.md",
+]) {
+  if (await access(new URL(name, PERDT)).then(() => true, () => false)) continue;
+  const url = `https://raw.githubusercontent.com/UniversalDependencies/UD_Persian-PerDT/${PERDT_COMMIT}/${name}`;
+  const response = await fetch(url, { headers });
+  if (!response.ok) throw new Error(`UD_Persian-PerDT ${name}: ${response.status}`);
+  await writeFile(new URL(name, PERDT), await response.text());
+  console.log(`saved bench/data/ud-perdt/${name}`);
+}
+await writeFile(new URL("REVISION", PERDT), `UD ${PERDT_COMMIT}\n`);
