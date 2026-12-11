@@ -296,6 +296,31 @@ export const pages = defineMessages(
       "Or turn on Sarv's shared Claude in settings.",
     "sharedAi.ownKeyNote":
       "With your own API key, the text you send goes from your browser straight to the service you choose here, under that service's terms; it does not pass through baaqcheh's server.",
+
+    // The web editor, after iA Writer (app/src/main.ts)
+    "view.menu": "View",
+    "view.focus": "Focus",
+    "view.focus.off": "Off",
+    "view.focus.sentence": "Sentence",
+    "view.focus.paragraph": "Paragraph",
+    "view.focus.hint": "Press Esc to leave focus",
+    "view.typewriter": "Typewriter scrolling",
+    "view.typewriter.hint":
+      "The line you write stays in the middle of the page",
+    "view.showMarkdown": "Show Markdown marks",
+    "view.showMarkdown.hint":
+      "Marks like ## and ** show faintly beside the text.",
+    "view.showAi": "Show AI-written text",
+    "view.showAi.hint":
+      "Text from rewriting and translation shows in a softer ink until you change it.",
+    "settings.typewriterInFocus": "Turn on typewriter scrolling in focus mode",
+    "stats.word": "{n} word",
+    "stats.words": "{n} words",
+    "stats.minutes": "{n} min read",
+    "stats.underMinute": "under a minute",
+    "stats.own": "{n}% your own",
+    "stats.separator": " · ",
+    "file.openMarkdown": "Open a Markdown file",
   },
   {
     // Shared between pages
@@ -595,5 +620,30 @@ export const pages = defineMessages(
       "یا Claude مشترک «سرو» را در تنظیمات روشن کنید.",
     "sharedAi.ownKeyNote":
       "با کلید API خودتان، متنی که می‌فرستید از مرورگر شما مستقیم به سرویسی می‌رود که این‌جا انتخاب می‌کنید و تابع شرایط همان سرویس است؛ در این حالت متن از سرور «باغچه» نمی‌گذرد.",
+
+    // The web editor, after iA Writer (app/src/main.ts)
+    "view.menu": "نمایش",
+    "view.focus": "تمرکز",
+    "view.focus.off": "خاموش",
+    "view.focus.sentence": "جمله",
+    "view.focus.paragraph": "بند",
+    "view.focus.hint": "برای بیرون آمدن از تمرکز Esc را بزنید",
+    "view.typewriter": "ماشین تحریر",
+    "view.typewriter.hint": "سطری که می‌نویسید در میانهٔ صفحه می‌ماند",
+    "view.showMarkdown": "نمایش نشانه‌های مارک‌داون",
+    "view.showMarkdown.hint":
+      "نشانه‌هایی مثل ## و ** کم‌رنگ کنار متن دیده می‌شوند.",
+    "view.showAi": "نمایش نوشتهٔ هوش مصنوعی",
+    "view.showAi.hint":
+      "متنِ بازنویسی و ترجمه کم‌رنگ‌تر دیده می‌شود تا وقتی تغییرش نداده‌اید.",
+    "settings.typewriterInFocus": "در حالت تمرکز، ماشین تحریر هم روشن شود",
+    "stats.word": "{n} واژه",
+    "stats.words": "{n} واژه",
+    "stats.minutes": "{n} دقیقه مطالعه",
+    "stats.underMinute": "کمتر از یک دقیقه",
+    "stats.own": "{n}٪ نوشتهٔ خودتان",
+    // Not «·»: beside Persian digits it reads as a zero («۰»).
+    "stats.separator": "، ",
+    "file.openMarkdown": "باز کردن فایل مارک‌داون",
   },
 );

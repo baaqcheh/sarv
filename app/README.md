@@ -18,6 +18,43 @@ The app imports Sarv's core directly from `src/`.
 `tests/core-boundary.test.ts` keeps extension-only code out of those core
 modules.
 
+## Writing, after iA Writer
+
+The editor stays a ProseMirror (TipTap) editor, so the checker, fix-as-you-type,
+live dictation and per-block direction keep working; on top of it:
+
+- **Visible Markdown** (`markdown-marks.ts`): `#`, `-`, `۱.`, `>` hang in the
+  gutter beside their block and `**`, `*`, `` ` `` sit faintly around their
+  text. They are drawn, not text, so the checker never sees them. Typing
+  `## `, `- `, `۱. ` or `> ` formats the line; Backspace at its start undoes
+  it. Plain text that reads as Markdown is pasted as formatting
+  (`markdown-io.ts`, with `marked`'s lexer); the documents list opens `.md`
+  and `.txt` files as new documents.
+- **Authorship** (`authorship.ts`): text from rewriting and translation
+  carries an `aiText` mark (who wrote it is kept in `data-ai`) and shows in a
+  softer ink; whatever the writer types, dictates, fixes or pastes over it
+  becomes theirs. Only AI text copied in Sarv and pasted back stays AI's, so
+  Copy (Cmd/Ctrl+C) puts the mark and its `data-ai` name in the clipboard's
+  HTML: pasted into another rich editor, that markup goes along. The mark
+  stays in the document on this device and in backups; the Word, Markdown,
+  text and «رونوشت» exports leave it out. A build older than this one does
+  not know the mark and opens such a document empty, so update the app
+  before opening a backup made with it.
+- **Focus** (`focus.ts`): dims all but the current sentence or paragraph and
+  hides the side panels. **Typewriter scrolling** (`typewriter.ts`) keeps the
+  line being written near the middle of the page; focus turns it on until
+  focus ends (a setting).
+- **A quiet column**: Vazirmatn for the text (Estedad stays the interface
+  face unless the writer picks another), a footer with words, reading time
+  and the writer's own share (`reading-stats.ts`) that steps aside while
+  typing.
+
+The eye in the top bar opens the view menu: focus off / sentence /
+paragraph, typewriter, Markdown marks, AI text. Shortcuts: **Cmd/Ctrl+Shift+F**
+cycles focus, **Esc** leaves it (after closing a sheet or the menu),
+**Cmd/Ctrl+Shift+T** toggles typewriter scrolling (browsers keep that one for
+reopening a tab, so the menu is the way there on the website).
+
 ## Run it locally
 
 ```bash

@@ -37,6 +37,16 @@ export interface Settings {
   aiModels: Partial<Record<ApiProviderId, string>>;
   /** Address per API provider, when it differs from the preset. */
   aiBaseUrls: Partial<Record<ApiProviderId, string>>;
+  /** The web editor (iA Writer style): Markdown marks drawn beside the text. */
+  showMarkdown: boolean;
+  /** Text AI wrote shows in a softer ink. */
+  showAi: boolean;
+  /** Dim all but the current sentence or paragraph. */
+  focusMode: "off" | "sentence" | "paragraph";
+  /** Keep the caret line near the middle of the page while typing. */
+  typewriter: boolean;
+  /** Focus mode turns typewriter scrolling on until it ends. */
+  typewriterInFocus: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -60,6 +70,11 @@ export const DEFAULT_SETTINGS: Settings = {
     engagement: true,
     delivery: true,
   },
+  showMarkdown: true,
+  showAi: true,
+  focusMode: "off",
+  typewriter: false,
+  typewriterInFocus: true,
 };
 /** Settings live in the extension's storage, or the page's in the apps. */
 const extensionStorage = () =>

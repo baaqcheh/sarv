@@ -374,14 +374,27 @@ p {
 :root[dir="ltr"] .format-bar .flip svg {
   transform: scaleX(-1);
 }
+/* The writing surface, after iA Writer: one centred column, the text set
+   large and loose, a gutter on both sides for the Markdown marks that hang
+   before each block (both, because a left-to-right block hangs left). The
+   gutter replaces the page's side padding, so the measure stays full. */
 .page {
   flex: 1;
-  overflow: auto;
-  padding: 28px 20px calc(96px + var(--bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: clamp(40px, 10vh, 112px) 0 calc(120px + var(--bottom));
   -webkit-overflow-scrolling: touch;
 }
 .surface {
-  max-width: 760px;
+  --write-size: 20px;
+  /* About 75 Persian letters a line at 20px; Latin lines a little more. */
+  --measure: 38em;
+  /* In px terms, so it means one length inside smaller marks too. */
+  --hang: calc(2.5 * var(--write-size));
+  /* The writing face; main.ts may set --write-font apart from the UI's. */
+  font-family: var(--write-font, var(--font));
+  font-size: var(--write-size);
+  max-width: calc(var(--measure) + 2 * var(--hang));
   margin: 0 auto;
 }
 
@@ -389,41 +402,149 @@ p {
 .editor {
   outline: none;
   min-height: 60vh;
-  font-size: 18px;
+  padding-inline: var(--hang);
+  font-size: 1em;
   line-height: 2;
   caret-color: var(--accent);
-  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+/* Persian needs room above and below its letters; Latin reads tighter.
+   Every block carries its own dir (direction.ts), quotes and lists too, so
+   a Persian line inside an English quote keeps its own leading. */
+.editor [dir="rtl"] {
+  line-height: 2;
+}
+.editor [dir="ltr"] {
+  line-height: 1.7;
+}
+.editor ::selection {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+/* :where keeps the reset weaker than the spacing between blocks. No
+   text-wrap: pretty or balance here: they re-break lines under the caret. */
+.editor :where(p) {
+  margin: 0;
 }
 .editor > * + * {
-  margin-top: 0.6em;
+  margin-top: 0.8em;
 }
-.editor p {
-  margin: 0;
+/* Headings stand out by weight, not size (iA). 700 because three of the
+   faces ship only 400 and 700, and fonts are never synthesised. */
+.editor :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.7;
+  margin-top: 1.7em;
 }
-.editor h1,
-.editor h2,
-.editor h3 {
-  line-height: 1.5;
-  margin-top: 1.1em;
+.editor :is(h1, h2, h3, h4, h5, h6)[dir="rtl"] {
+  line-height: 1.7;
+}
+.editor :is(h1, h2, h3, h4, h5, h6)[dir="ltr"] {
+  line-height: 1.4;
+}
+.editor h1 {
+  font-size: 1.3em;
 }
 .editor h2 {
-  font-size: 1.35em;
+  font-size: 1.12em;
 }
+.editor > :first-child {
+  margin-top: 0;
+}
+.editor :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-top: 0.35em;
+}
+/* An indented, quieter block; no rule down the side. */
 .editor blockquote {
   margin-inline: 0;
-  padding-inline-start: 16px;
-  border-inline-start: 3px solid var(--line);
+  padding-inline-start: 1.5em;
   color: var(--muted);
 }
-.editor ul,
-.editor ol {
+.editor blockquote > * + * {
+  margin-top: 0.8em;
+}
+/* List text lines up with the paragraphs; the markers hang in the gutter.
+   With visible Markdown marks on, the editor gets .md-marks and the
+   widgets draw the markers instead. */
+.editor :is(ul, ol) {
+  padding-inline-start: 0;
+  margin-bottom: 0;
+}
+.editor li > :is(ul, ol) {
+  margin-top: 0;
   padding-inline-start: 1.5em;
-  margin: 0;
+}
+.editor ol[dir="rtl"] {
+  list-style-type: persian;
+}
+.editor li::marker {
+  color: var(--muted);
+}
+.editor.md-marks :is(ul, ol) {
+  list-style: none;
+}
+/* Hook for the hanging marks: a block's `data-md` (markdown-marks.ts) is
+   drawn in the gutter before it, on its first line. */
+.editor :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, pre) {
+  position: relative;
+}
+/* Two classes and the attribute, so nothing in the editor overrides it. */
+.editor.md-marks [data-md]::before {
+  content: attr(data-md);
+  position: absolute;
+  inset-inline-end: 100%;
+  margin-inline-end: 0.4em;
+  /* About four marks fit («###», «۱۲.», «> -»); longer ones are cut at
+     the screen's edge rather than wrap or scroll it. */
+  max-width: calc(var(--hang) - 0.4em);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  font-size: 0.8em;
+  font-weight: 400;
+  font-style: normal;
+  text-decoration: none;
+  /* List numbers carry meaning: the full muted ink, not the inline marks'
+     lighter one. */
+  color: var(--muted);
+  user-select: none;
+  pointer-events: none;
+  /* A smaller mark centres higher on the block's line; this sets it back
+     on the line: (1 - 0.8) / 2 of the line, in the mark's own em. */
+  translate: 0 0.28em;
+}
+/* Visible Markdown (markdown-marks.ts): quiet ink, never bold or slanted
+   by the text around it, not selectable or clickable. */
+.md-mark {
+  color: color-mix(in srgb, var(--muted) 75%, transparent);
+  font-weight: 400;
+  font-style: normal;
+  text-decoration: none;
+  user-select: none;
+  pointer-events: none;
+  unicode-bidi: isolate;
+}
+.md-inline {
+  font-size: 0.9em;
 }
 .editor code {
   background: var(--subtle);
-  border-radius: 6px;
-  padding: 0 4px;
+  border-radius: 5px;
+  padding: 0 0.25em;
+  font-size: 0.9em;
+}
+.editor pre,
+.editor pre[dir] {
+  direction: ltr;
+  overflow-x: auto;
+  padding: 0.8em 1em;
+  border-radius: 8px;
+  background: var(--subtle);
+  line-height: 1.6;
+}
+.editor pre code {
+  background: none;
+  padding: 0;
 }
 .editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
@@ -478,6 +599,93 @@ p {
 }
 .sarv-issue.is-active {
   background: color-mix(in srgb, var(--saffron) 28%, transparent);
+}
+
+/* AI authorship (authorship.ts), after iA Writer: AI text in a softer
+   ink; once the writer changes it, it is theirs and turns normal. --muted
+   on --bg is 4.9:1 in light and 6.9:1 in dark. Checker underlines keep
+   their own colour. #app gets .show-ai from the view menu. */
+.show-ai .ai-text {
+  color: var(--muted);
+  transition: color var(--fast) var(--ease);
+}
+
+/* ---------- Focus mode (focus.ts) ----------
+   Everything but the current sentence or paragraph is dimmed. Colour, not
+   opacity, does the dimming, so a lit sentence or list item inside a dimmed
+   block can be undimmed. */
+.editor.focus-sentence,
+.editor.focus-paragraph {
+  /* About 2.5:1 on the page in both themes: thin Persian strokes and dots
+     fade faster on the light paper, so light keeps more ink. */
+  --focus-dim: color-mix(in srgb, var(--fg) 40%, var(--bg));
+  color: var(--focus-dim);
+}
+:root[data-theme="dark"] .editor:is(.focus-sentence, .focus-paragraph) {
+  --focus-dim: color-mix(in srgb, var(--fg) 30%, var(--bg));
+}
+.editor,
+.editor :not(.sarv-issue) {
+  transition: color 160ms var(--ease);
+}
+.editor:is(.focus-sentence, .focus-paragraph) blockquote {
+  color: inherit;
+}
+.editor:is(.focus-sentence, .focus-paragraph) .is-current {
+  color: var(--fg);
+}
+.editor:is(.focus-sentence, .focus-paragraph) blockquote .is-current {
+  color: var(--muted);
+}
+/* AI text dims with the rest, and keeps its softer ink where it is lit
+   (a lit paragraph holds the AI span; a lit sentence sits inside it). */
+.show-ai .editor:is(.focus-sentence, .focus-paragraph) .ai-text {
+  color: inherit;
+}
+.show-ai
+  .editor:is(.focus-sentence, .focus-paragraph)
+  :is(.is-current .ai-text, .ai-text .is-current) {
+  color: var(--muted);
+}
+/* The Markdown marks are dimmed too: they are never what is being read. */
+.editor:is(.focus-sentence, .focus-paragraph) .md-mark,
+.editor:is(.focus-sentence, .focus-paragraph) [data-md]::before {
+  color: var(--focus-dim);
+}
+/* A lit list item does not light the list nested in it. */
+.editor.focus-paragraph li.is-current :is(ul, ol) {
+  color: var(--focus-dim);
+}
+/* Checker underlines fade with the text outside the current part (the
+   underline and the lit part may be one span or nested). */
+.editor:is(.focus-sentence, .focus-paragraph)
+  .sarv-issue:not(.is-current):not(.is-current *) {
+  text-decoration-color: var(--focus-dim);
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor,
+  .editor :not(.sarv-issue) {
+    transition: none;
+  }
+}
+/* Focus mode shows only the page; main.ts puts .focusing on #app. */
+#app.focusing {
+  grid-template-columns: minmax(0, 1fr);
+}
+#app.focusing .sidebar,
+#app.focusing .panel,
+#app.focusing .format-bar,
+#app.focusing .suggestions-toggle {
+  display: none !important;
+}
+/* The top bar stays, so focus can be left, but quietly. */
+#app.focusing .topbar {
+  opacity: 0.35;
+  transition: opacity var(--mid) var(--ease);
+}
+#app.focusing .topbar:hover,
+#app.focusing .topbar:focus-within {
+  opacity: 1;
 }
 
 /* ---------- Suggestions ---------- */
@@ -858,6 +1066,105 @@ progress {
   background: var(--bg);
 }
 
+/* The view menu: a small popover under the top bar's eye. */
+.view-menu {
+  position: absolute;
+  top: calc(var(--head) + var(--top) - 4px);
+  inset-inline-end: 12px;
+  width: min(320px, calc(100% - 24px));
+  display: grid;
+  gap: 10px;
+  padding: 6px 16px 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  z-index: 17;
+  animation: rise var(--mid) var(--spring);
+}
+.view-menu h3 {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 8px 0 0;
+}
+.view-menu p {
+  margin: 0;
+}
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--subtle);
+}
+.segmented button {
+  flex: 1;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: none;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--accent);
+  font-weight: 600;
+}
+.view-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: start;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.view-toggle input {
+  /* A long hint beside it must not squeeze the box. */
+  flex: none;
+  margin-top: 0.35em;
+  accent-color: var(--accent);
+}
+.view-toggle span {
+  display: grid;
+}
+.view-toggle small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.view-menu kbd {
+  font: inherit;
+  unicode-bidi: isolate;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+/* The quiet footer: words, reading time and the writer's own share, small
+   and muted under the column. It steps aside while the writer types and
+   comes back on a pause or a mouse move (#app.typing, set from main.ts). */
+.write-footer {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 22px 20px calc(14px + var(--bottom));
+  /* Solid behind its own text, fading out only above it. */
+  background: linear-gradient(to top, var(--bg) calc(100% - 22px), transparent);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  /* Not tabular figures: in the Persian faces they spread a number apart
+     («۱ ۱ ۱»), and this is a line of words, not a column. */
+  pointer-events: none;
+  transition: opacity var(--slow) var(--ease);
+}
+/* Also while dictating: the dictation pill sits where the footer is. */
+#app.typing .write-footer,
+.workspace:has(.editor.dictating) .write-footer {
+  opacity: 0;
+  transition-duration: var(--mid);
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -932,10 +1239,35 @@ progress {
     display: none;
   }
   .page {
-    padding: 18px 16px calc(110px + var(--bottom));
+    padding: 24px 0 calc(120px + var(--bottom));
   }
-  .editor {
-    font-size: 17px;
+  /* A narrower gutter: the marks hang inside the screen, not past it. */
+  .surface {
+    --write-size: 18px;
+    --hang: calc(1.5 * var(--write-size));
+  }
+  .editor.md-marks [data-md]::before {
+    font-size: 0.75em;
+    margin-inline-end: 0.25em;
+    /* (1 - 0.75) / 2 of the line, in the mark's own em. */
+    translate: 0 0.33em;
+  }
+  /* Beside the suggestions button, at its height, toward the other edge. */
+  .write-footer {
+    padding-block: 22px calc(28px + var(--bottom));
+    padding-inline: 150px 16px;
+    text-align: end;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* One line beside the button: the reading time is the part to spare. */
+  .write-footer .stat-time {
+    display: none;
+  }
+  /* No suggestions button in focus mode, so no room kept for it. */
+  #app.focusing .write-footer {
+    padding-inline: 16px;
   }
   .sheet-layer {
     place-items: end stretch;
@@ -968,6 +1300,7 @@ progress {
   .topbar,
   .format-bar,
   .suggestions-toggle,
+  .write-footer,
   .sheet-layer,
   .toast,
   .dictation {
@@ -977,12 +1310,47 @@ progress {
     overflow: visible;
     padding: 0;
   }
+  .surface {
+    --write-size: 13pt;
+    --hang: 0px;
+    max-width: none;
+  }
   .editor {
-    font-size: 13pt;
     min-height: 0;
+  }
+  /* No hanging marks on paper: the browser's own bullets and numbers come
+     back, inside the page's margin. */
+  .editor :is(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+  .editor.md-marks ul {
+    list-style: disc;
+  }
+  .editor.md-marks ol {
+    list-style: decimal;
+  }
+  .editor.md-marks ol[dir="rtl"] {
+    list-style: persian;
+  }
+  .editor.md-marks [data-md]::before {
+    content: none;
   }
   .sarv-issue {
     text-decoration: none;
     background: none !important;
+  }
+  /* No Markdown marks, AI ink or focus dimming on paper, and none of the
+     typewriter's inline padding. */
+  .md-mark,
+  .view-menu {
+    display: none !important;
+  }
+  .page {
+    padding-bottom: 0 !important;
+  }
+  .editor,
+  .editor *,
+  .show-ai .editor .ai-text {
+    color: inherit !important;
   }
 }

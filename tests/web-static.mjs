@@ -286,7 +286,13 @@ try {
   await expect(sheet).toBeHidden();
   await expect.poll(() => editorText(page)).toContain(REPLY);
   assert.ok(!(await editorText(page)).includes("دیروز"));
-  pass("rewrite with the visitor's key replaces the text");
+  // AI's text carries the authorship mark (softer ink), naming who wrote it.
+  await expect(page.locator(".editor .ai-text")).toHaveText(REPLY);
+  await expect(page.locator(".editor .ai-text")).toHaveAttribute(
+    "data-ai",
+    /Anthropic/,
+  );
+  pass("rewrite with the visitor's key replaces the text, marked as AI's");
 
   // Dictation: the model comes from Hugging Face (aborted here).
   await page.getByRole("button", { name: "نوشتن با صدا" }).click();
@@ -305,7 +311,9 @@ try {
   await editor.waitFor();
   await expect.poll(() => editorText(page)).toContain(REPLY);
   assert.deepEqual(await keyStores(page), { session: KEY, local: null });
-  pass("documents persist across a reload");
+  // Who wrote what is saved with the document.
+  await expect(page.locator(".editor .ai-text")).toHaveText(REPLY);
+  pass("documents persist across a reload, authorship too");
 
   // «کلید را روی این دستگاه نگه دار» moves the key; «پاک کردن کلید» removes it.
   await page.getByRole("button", { name: "تنظیمات" }).click();
@@ -331,6 +339,127 @@ try {
   assert.equal(anthropicCalls.length, 1);
   await closeSheet(page);
   pass("after clearing, rewrite asks for a key again");
+
+  // iA-style writing. Last on this page: these change the document.
+  // A letter typed inside AI's text is the writer's.
+  const aiText = page.locator(".editor .ai-text").first();
+  const box = await aiText.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.type("ژ");
+  const authorship = await page.evaluate(() => ({
+    ai: [...document.querySelectorAll(".editor .ai-text")]
+      .map((node) => node.textContent)
+      .join(""),
+    text: document.querySelector(".editor").textContent,
+  }));
+  assert.ok(authorship.text.includes("ژ"), "the letter was typed");
+  assert.ok(!authorship.ai.includes("ژ"), "a typed letter is not AI's");
+  assert.ok(authorship.ai.length > 10, "the rest stays AI's");
+  pass("typing inside AI text makes that letter the writer's");
+
+  // «## » makes a heading, with its mark hanging beside it.
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("ControlOrMeta+ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("## عنوان تازه");
+  const heading = page.locator(".editor h2", { hasText: "عنوان تازه" });
+  await expect(heading).toBeVisible();
+  // The mark is the heading's own attribute, drawn by CSS: no widget where
+  // its text starts (see the IME check below).
+  await expect(heading).toHaveAttribute("data-md", "##");
+  const hang = await heading.evaluate((node) => {
+    const style = getComputedStyle(node, "::before");
+    return {
+      content: style.content,
+      whiteSpace: style.whiteSpace,
+      display: style.display,
+    };
+  });
+  assert.equal(hang.content, '"##"');
+  assert.equal(hang.whiteSpace, "nowrap");
+  assert.notEqual(hang.display, "none");
+  assert.equal(await heading.locator("[contenteditable=false]").count(), 0);
+  pass("typing ## makes a heading with a visible hanging mark");
+
+  // A phone keyboard composes each word (IME): at the start of a new
+  // heading or list item, all of it must land, not only its first letter.
+  const cdp = await page.context().newCDPSession(page);
+  const compose = async (word) => {
+    for (let i = 1; i <= word.length; i++)
+      await cdp.send("Input.imeSetComposition", {
+        text: word.slice(0, i),
+        selectionStart: i,
+        selectionEnd: i,
+      });
+    await cdp.send("Input.insertText", { text: word });
+  };
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("## ");
+  await compose("سلام");
+  await expect(page.locator(".editor h2").last()).toHaveText("سلام");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("- ");
+  await compose("یک");
+  await expect(page.locator(".editor li").last()).toHaveText("یک");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await cdp.detach();
+  pass("a composed word at the start of a heading or list item lands whole");
+
+  // The quiet footer: words, reading time and the writer's own share.
+  const footer = page.locator(".write-footer");
+  await expect(footer).toContainText("واژه");
+  await expect(footer).toContainText("نوشتهٔ خودتان");
+  pass("footer shows the word count and own share");
+
+  // Focus mode from the view menu: only the page; Escape leaves it.
+  await page.getByRole("button", { name: "نمایش", exact: true }).click();
+  await page
+    .locator(".view-menu")
+    .getByRole("button", { name: "جمله" })
+    .click();
+  const app = page.locator("#app");
+  await expect(app).toHaveClass(/focusing/);
+  await expect(editor).toHaveClass(/focus-sentence/);
+  await expect(page.locator(".panel")).toBeHidden();
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await expect(page.locator(".format-bar")).toBeHidden();
+  await shot(page, "focus-sentence");
+  await page.keyboard.press("Escape");
+  await expect(app).not.toHaveClass(/focusing/);
+  await expect(editor).not.toHaveClass(/focus-sentence/);
+  await expect(page.locator(".panel")).toBeVisible();
+  pass("focus mode hides the side panels; Escape leaves it");
+
+  // Typewriter scrolling from the view menu: on pads the page, off undoes it.
+  const viewButton = page.getByRole("button", { name: "نمایش", exact: true });
+  const typewriter = page
+    .locator(".view-menu label", { hasText: "ماشین تحریر" })
+    .locator("input");
+  const pagePadding = () =>
+    page.locator(".page").evaluate((node) => node.style.paddingBottom);
+  await viewButton.click();
+  await typewriter.check();
+  await expect.poll(pagePadding).not.toBe("");
+  await page.keyboard.press("Escape");
+  await viewButton.click();
+  await expect(typewriter).toBeChecked();
+  await typewriter.uncheck();
+  await expect.poll(pagePadding).toBe("");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".view-menu")).toBeHidden();
+  pass("typewriter scrolling turns on and off from the view menu");
+
+  // A Markdown file opens as a new, formatted document.
+  await page.locator(".sidebar-head input[type=file]").setInputFiles({
+    name: "یادداشت.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# عنوان فایل\n\n- یک\n- دو\n"),
+  });
+  await expect(page.locator(".editor h1")).toHaveText(/عنوان فایل/);
+  await expect(page.locator(".editor li")).toHaveCount(2);
+  await expect(page.locator(".doc-title")).toHaveText("عنوان فایل");
+  pass("a Markdown file opens as a new document");
 
   assert.deepEqual(await cspViolations(page), []);
   await page.close();

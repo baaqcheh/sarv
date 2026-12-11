@@ -2,7 +2,7 @@
  * Sarv, the app: one code base for the website and the iOS and Android apps.
  * A Persian editor with Sarv's checker, rewriting, dictation and export.
  */
-import { Editor, createDocument } from "@tiptap/core";
+import { Editor, createDocument, type JSONContent } from "@tiptap/core";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder, CharacterCount } from "@tiptap/extensions";
@@ -10,7 +10,7 @@ import { Mapping } from "@tiptap/pm/transform";
 import { getSettings, updateSettings, type Settings } from "../../src/shared";
 import { setUiLanguage, t } from "../../src/i18n";
 import { themeStyles, resolvedTheme } from "../../src/theme";
-import { FONTS, fontStack } from "../../src/fonts";
+import { DEFAULT_FONT, FONTS, fontStack } from "../../src/fonts";
 import { api, errorMessage, isNative, onSignedOut, type User } from "./api";
 import { check } from "./checker";
 import { Issues, issueState, issuesKey, locate, type Located } from "./issues";
@@ -38,6 +38,12 @@ import {
 } from "./dictation";
 import { dictationDraft } from "./dictation-draft";
 import { BlockDirection } from "./direction";
+import { MarkdownMarks, setShowMarkdown } from "./markdown-marks";
+import { looksLikeMarkdown, parseMarkdown, pasteMarkdown } from "./markdown-io";
+import { AiText, authorshipShare, insertAi, stripAi } from "./authorship";
+import { Focus, focusModeOf, type FocusMode } from "./focus";
+import { Typewriter } from "./typewriter";
+import { readingMinutes, wordCount } from "./reading-stats";
 import { loginView } from "./login-view";
 import { el, iconButton, ICONS, toast } from "./dom";
 import { migrateLegacyStorage } from "../../src/legacy-storage";
@@ -68,6 +74,13 @@ function applyLook() {
     "--font",
     fontStack(settings.font),
   );
+  // The text column reads in Vazirmatn, a quieter face for long Persian
+  // text, unless the writer picked another face; Estedad stays the UI's.
+  document.documentElement.style.setProperty(
+    "--write-font",
+    fontStack(settings.font === DEFAULT_FONT ? "vazirmatn" : settings.font),
+  );
+  root.classList.toggle("show-ai", settings.showAi);
 }
 
 async function start() {
@@ -114,6 +127,30 @@ const docTitle = el("span", { className: "doc-title" });
 const docList = el("nav", { className: "doc-list", "aria-label": "نوشته‌ها" });
 const panel = el("aside", { className: "panel", "aria-label": "پیشنهادها" });
 const sheet = el("div", { className: "sheet-layer", hidden: true });
+/** Words, reading time and the writer's own share, under the column. */
+const writeFooter = el("div", {
+  className: "write-footer",
+  "aria-live": "off",
+});
+const viewMenu = el("div", {
+  className: "view-menu",
+  role: "dialog",
+  "aria-label": t("view.menu"),
+  hidden: true,
+});
+const viewButton = iconButton("view", t("view.menu"), () => toggleViewMenu());
+viewButton.setAttribute("aria-expanded", "false");
+/** Opens .md and .txt files as new documents. */
+const openFile = el("input", {
+  type: "file",
+  accept: ".md,.markdown,.txt,text/markdown,text/plain",
+  hidden: true,
+});
+openFile.onchange = async () => {
+  const file = openFile.files?.[0];
+  openFile.value = "";
+  if (file) await openTextFile(file);
+};
 
 function showEditor() {
   const sidebar = el(
@@ -124,7 +161,9 @@ function showEditor() {
       { className: "sidebar-head" },
       el("img", { src: "brand/logo.svg", alt: "", className: "brand" }),
       el("strong", {}, "سرو"),
+      iconButton("open", t("file.openMarkdown"), () => openFile.click()),
       iconButton("plus", "نوشتهٔ تازه", () => openDoc(createDoc()), "icon"),
+      openFile,
     ),
     docList,
   );
@@ -147,6 +186,7 @@ function showEditor() {
       "div",
       { className: "actions" },
       mic,
+      viewButton,
       iconButton("sparkle", "بازنویسی و ترجمه", () => openRewrite()),
       iconButton("download", "خروجی", () => openExport()),
       iconButton("gear", "تنظیمات", () => openSettings()),
@@ -168,7 +208,11 @@ function showEditor() {
       header,
       toolbar,
       el("div", { className: "page" }, surface),
+      // Before the toggle: the footer's background would cover it.
+      writeFooter,
       suggestionsToggle,
+      // Outside the top bar, which focus mode dims.
+      viewMenu,
     ),
     panel,
     sheet,
@@ -177,10 +221,184 @@ function showEditor() {
     if ((event.target as HTMLElement).closest(".sidebar a"))
       root.classList.remove("show-docs");
   };
+  // The footer comes back when the pointer moves.
+  root.onmousemove = () => {
+    if (!root.classList.contains("typing")) return;
+    root.classList.remove("typing");
+    renderStats();
+  };
   const docs = listDocs();
   currentId = docs[0]?.id ?? createDoc();
   mountEditor(surface);
+  if (settings.focusMode !== "off") onFocusChange(settings.focusMode, "off");
   openDoc(currentId);
+}
+
+// ---------- View: focus, typewriter, Markdown marks, AI text ----------
+
+function toggleViewMenu(open = viewMenu.hidden) {
+  viewMenu.hidden = !open;
+  viewButton.setAttribute("aria-expanded", String(open));
+  if (open) {
+    renderViewMenu();
+    viewMenu.querySelector<HTMLElement>("button, input")?.focus();
+  }
+}
+
+const outsideViewMenu = (target: Node) =>
+  !viewMenu.contains(target) && !viewButton.contains(target);
+
+// A click anywhere else closes the view menu.
+addEventListener("pointerdown", (event) => {
+  if (!viewMenu.hidden && outsideViewMenu(event.target as Node))
+    toggleViewMenu(false);
+});
+// So does Tab moving on past it: it is a popover, and must not stay open
+// behind the keyboard. Only a real move elsewhere counts: redrawing the
+// menu drops focus to nowhere for a moment.
+viewMenu.addEventListener("focusout", (event) => {
+  const next = event.relatedTarget as Node | null;
+  if (next && outsideViewMenu(next)) toggleViewMenu(false);
+});
+
+function renderViewMenu() {
+  if (!editor) return;
+  const mode = focusModeOf(editor.state);
+  const modes = el(
+    "div",
+    { className: "segmented", role: "group", "aria-label": t("view.focus") },
+    ...(["off", "sentence", "paragraph"] as const).map((each) => {
+      const button = el(
+        "button",
+        { type: "button", "aria-pressed": String(each === mode) },
+        t(`view.focus.${each}`),
+      );
+      // Choosing a focus mode goes back to writing.
+      button.onclick = () => {
+        toggleViewMenu(false);
+        editor?.chain().focus().setFocusMode(each).run();
+      };
+      return button;
+    }),
+  );
+  const toggle = (
+    label: string,
+    hint: string,
+    checked: boolean,
+    change: (on: boolean) => void,
+  ) => {
+    const box = el("input", { type: "checkbox", checked });
+    box.onchange = () => change(box.checked);
+    return el(
+      "label",
+      { className: "view-toggle" },
+      box,
+      el("span", {}, el("span", {}, label), el("small", {}, hint)),
+    );
+  };
+  const mod = /Mac|iP(hone|ad|od)/.test(navigator.platform) ? "⌘" : "Ctrl";
+  // Keys read left to right, apart from the Persian around them.
+  const key = (letter: string) =>
+    el("kbd", { dir: "ltr" }, `${mod}+Shift+${letter}`);
+  viewMenu.replaceChildren(
+    el("h3", {}, t("view.focus")),
+    modes,
+    el("p", { className: "muted small" }, t("view.focus.hint")),
+    toggle(
+      t("view.typewriter"),
+      t("view.typewriter.hint"),
+      editor.storage.typewriter.scroller.enabled,
+      (on) => editor?.commands.setTypewriter(on),
+    ),
+    toggle(
+      t("view.showMarkdown"),
+      t("view.showMarkdown.hint"),
+      settings.showMarkdown,
+      (on) => {
+        if (editor) setShowMarkdown(editor.view, on);
+        void saveSetting({ showMarkdown: on });
+      },
+    ),
+    toggle(t("view.showAi"), t("view.showAi.hint"), settings.showAi, (on) => {
+      root.classList.toggle("show-ai", on);
+      void saveSetting({ showAi: on });
+    }),
+    // The apps' views have no keyboard shortcuts to speak of.
+    ...(isNative
+      ? []
+      : [
+          el(
+            "p",
+            { className: "muted small shortcuts" },
+            `${t("view.focus")} `,
+            key("F"),
+            `${t("stats.separator")}${t("view.typewriter")} `,
+            key("T"),
+          ),
+        ]),
+  );
+}
+
+/** Settings saved one after another: each save reads the last one's. */
+let saving = Promise.resolve();
+function saveSetting(patch: Partial<Settings>) {
+  saving = saving.then(async () => {
+    settings = await updateSettings(patch);
+  });
+  return saving;
+}
+
+/** Typewriter scrolling that focus mode turned on, not the writer; it goes
+ * off again when focus ends, and is never saved. */
+let typewriterByFocus = false;
+
+function onFocusChange(mode: FocusMode, previous: FocusMode) {
+  root.classList.toggle("focusing", mode !== "off");
+  root.classList.remove("show-docs", "show-panel");
+  if (settings.focusMode !== mode) void saveSetting({ focusMode: mode });
+  if (!viewMenu.hidden) renderViewMenu();
+  if (!editor) return;
+  if (
+    previous === "off" &&
+    settings.typewriterInFocus &&
+    !editor.storage.typewriter.scroller.enabled
+  ) {
+    typewriterByFocus = true;
+    editor.commands.setTypewriter(true, true);
+  } else if (mode === "off" && typewriterByFocus) {
+    typewriterByFocus = false;
+    editor.commands.setTypewriter(false, true);
+  }
+}
+
+/** The quiet footer: words and reading time, and the writer's own share
+ * once some of the text came from AI. */
+function renderStats() {
+  if (!editor) return;
+  const { doc } = editor.state;
+  const words = wordCount(doc.textBetween(0, doc.content.size, "\n", "\n"));
+  if (!words) {
+    writeFooter.textContent = "";
+    return;
+  }
+  const share = authorshipShare(doc);
+  const parts: [string, string][] = [
+    ["", t(words === 1 ? "stats.word" : "stats.words", { n: words })],
+    [
+      // Phones drop it to keep the footer on one line.
+      "stat-time",
+      // 200 words a minute, as reading-stats.ts counts.
+      words < 200
+        ? t("stats.underMinute")
+        : t("stats.minutes", { n: readingMinutes(words) }),
+    ],
+  ];
+  if (share.ai) parts.push(["", t("stats.own", { n: share.own })]);
+  writeFooter.replaceChildren(
+    ...parts.map(([className, text], index) =>
+      el("span", { className }, index ? t("stats.separator") + text : text),
+    ),
+  );
 }
 
 function renderDocList() {
@@ -317,6 +535,7 @@ let checkTimer: ReturnType<typeof setTimeout> | undefined;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let pendingMapping: Mapping | null = null;
 let checkRun = 0;
+let typingTimer: ReturnType<typeof setTimeout> | undefined;
 
 function mountEditor(surface: HTMLElement) {
   editor = new Editor({
@@ -327,8 +546,25 @@ function mountEditor(surface: HTMLElement) {
       Placeholder.configure({ placeholder: "بنویسید یا بچسبانید…" }),
       CharacterCount,
       BlockDirection,
+      MarkdownMarks.configure({ show: settings.showMarkdown }),
+      AiText,
       Issues,
       FixAsTyped,
+      Focus.configure({
+        mode: settings.focusMode,
+        // Escape closes an open sheet or the view menu first.
+        canLeave: () => sheet.hidden && viewMenu.hidden,
+        onChange: (mode, previous) => onFocusChange(mode, previous),
+      }),
+      Typewriter.configure({
+        enabled: settings.typewriter,
+        // Only the writer's own changes; focus mode's are quiet.
+        onChange: (on) => {
+          typewriterByFocus = false;
+          if (!viewMenu.hidden) renderViewMenu();
+          void saveSetting({ typewriter: on });
+        },
+      }),
     ],
     editorProps: {
       attributes: {
@@ -345,10 +581,20 @@ function mountEditor(surface: HTMLElement) {
         setActive(target?.dataset.issue ?? null, !!target);
         return false;
       },
+      // Plain text that reads as Markdown comes in formatted; rich paste
+      // and other text paste as before.
+      handlePaste: (view, event) => pasteMarkdown(view, event),
     },
     onUpdate: () => {
       scheduleCheck();
       scheduleSave();
+      // The footer steps aside while the writer types.
+      root.classList.add("typing");
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => {
+        root.classList.remove("typing");
+        renderStats();
+      }, 1200);
     },
     onTransaction: ({ transaction }) => {
       if (pendingMapping && transaction.docChanged)
@@ -387,6 +633,7 @@ function openDoc(id: string) {
   docTitle.textContent =
     listDocs().find((doc) => doc.id === id)?.title || "بی‌عنوان";
   root.classList.remove("show-docs");
+  renderStats();
   void runCheck();
 }
 
@@ -723,8 +970,20 @@ function closeSheet() {
   sheetClosed = undefined;
 }
 let sheetClosed: (() => void) | undefined;
+// Escape closes a sheet, then the view menu, then leaves focus mode (the
+// editor's own Escape does that when it has the keyboard).
 addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && event.isTrusted && !sheet.hidden) closeSheet();
+  if (event.key !== "Escape" || !event.isTrusted) return;
+  if (!sheet.hidden) closeSheet();
+  else if (!viewMenu.hidden) {
+    toggleViewMenu(false);
+    viewButton.focus();
+  } else if (
+    !event.defaultPrevented &&
+    editor &&
+    focusModeOf(editor.state) !== "off"
+  )
+    editor.commands.setFocusMode("off");
 });
 
 // ---------- Rewrite and translate ----------
@@ -798,7 +1057,7 @@ function openRewriteOnServer() {
       if ((error as Error).name === "AbortError") return null;
       throw new Error(errorMessage(error));
     }
-  });
+  }, "AI"); // the server does not say which model it used
 }
 
 /** The static website, when a part of it no longer loads (a newer version
@@ -841,7 +1100,7 @@ function openRewriteWithKey(byok: typeof import("./byok")) {
       signal,
     );
     return text === null ? null : { text, note: `با ${label}، با کلید خودتان` };
-  });
+  }, label);
 }
 
 /** The static website without a key of the visitor's own: Sarv's shared
@@ -877,12 +1136,14 @@ function openRewriteShared(byok: typeof import("./byok")) {
     );
     return;
   }
-  rewriteSheet((request, signal) =>
-    byok.runShared(
-      settings,
-      request as Parameters<typeof byok.runShared>[1],
-      signal,
-    ),
+  rewriteSheet(
+    (request, signal) =>
+      byok.runShared(
+        settings,
+        request as Parameters<typeof byok.runShared>[1],
+        signal,
+      ),
+    "Claude (Sarv shared)",
   );
 }
 
@@ -891,12 +1152,14 @@ type RewriteRequest = Parameters<typeof api.ai>[0] & {
 };
 
 /** The rewrite sheet; `send` gives null when the request was cancelled and
- * throws an Error whose message is shown. */
+ * throws an Error whose message is shown. `by` names who wrote the text
+ * (stored with the AI mark in the document, so not translated). */
 function rewriteSheet(
   send: (
     request: RewriteRequest,
     signal: AbortSignal,
   ) => Promise<{ text: string; note: string } | null>,
+  by: string,
 ) {
   const range = selectedRange();
   if (!range.text.trim()) {
@@ -983,25 +1246,24 @@ function rewriteSheet(
       return;
     }
     const lines = (result.textContent ?? "").split("\n");
-    const words = (line: string) =>
+    const words = (line: string): JSONContent[] =>
       line ? [{ type: "text", text: line }] : [];
     // Within one paragraph, lines become line breaks; across paragraphs,
     // each line becomes its own paragraph, so blocks are not merged.
     const $from = state.doc.resolve(range.from);
     const oneBlock =
       $from.parent.isTextblock && $from.sameParent(state.doc.resolve(range.to));
-    editor!
-      .chain()
-      .focus()
-      .insertContentAt(
-        { from: range.from, to: range.to },
-        oneBlock
-          ? lines.flatMap((line, index) =>
-              index ? [{ type: "hardBreak" }, ...words(line)] : words(line),
-            )
-          : lines.map((line) => ({ type: "paragraph", content: words(line) })),
-      )
-      .run();
+    // Marked as AI's, in a softer ink until the writer changes it.
+    insertAi(
+      editor!,
+      { from: range.from, to: range.to },
+      oneBlock
+        ? lines.flatMap((line, index) =>
+            index ? [{ type: "hardBreak" }, ...words(line)] : words(line),
+          )
+        : lines.map((line) => ({ type: "paragraph", content: words(line) })),
+      by,
+    );
     closeSheet();
   };
   const again = el("button", { type: "button" }, t("rewrite.anotherVersion"));
@@ -1244,7 +1506,9 @@ function offerModel() {
 
 function openExport() {
   if (!editor) return;
-  const json = editor.getJSON();
+  // Exports carry the text only; who wrote what stays in Sarv (and in the
+  // backup).
+  const json = stripAi(editor.getJSON());
   const title = titleOf(editor.getText({ blockSeparator: "\n" }));
   const option = (
     label: string,
@@ -1406,9 +1670,8 @@ async function openSettings(section?: string) {
           `${importAll(JSON.parse(text)).toLocaleString("fa-IR")} نوشته آمد.`,
         );
       else {
-        const id = createDoc(textToDoc(text), titleOf(text));
         closeSheet();
-        openDoc(id);
+        await openTextFile(file);
       }
       renderDocList();
     } catch {
@@ -1477,6 +1740,19 @@ async function openSettings(section?: string) {
       ],
       (theme) => save({ theme }),
     ),
+    (() => {
+      const box = el("input", {
+        type: "checkbox",
+        checked: settings.typewriterInFocus,
+      });
+      box.onchange = () => save({ typewriterInFocus: box.checked });
+      return el(
+        "label",
+        { className: "checks" },
+        box,
+        t("settings.typewriterInFocus"),
+      );
+    })(),
     el("h3", {}, "بررسی متن"),
     select(
       "سبک نوشتن",
@@ -1553,7 +1829,24 @@ async function openSettings(section?: string) {
     document.getElementById(section)?.scrollIntoView({ block: "start" });
 }
 
-function textToDoc(text: string) {
+/** A .md or .txt file as a new document: Markdown is read as formatting,
+ * plain text keeps its lines. */
+async function openTextFile(file: File) {
+  try {
+    const text = await file.text();
+    const markdown =
+      /\.(md|markdown)$/i.test(file.name) || looksLikeMarkdown(text);
+    const content = markdown ? parseMarkdown(text) : textToDoc(text);
+    // The title from the text, not its marks («# عنوان» is «عنوان»).
+    const doc = createDocument(content, editor!.schema);
+    const plain = doc.textBetween(0, doc.content.size, "\n");
+    openDoc(createDoc(content, titleOf(plain)));
+  } catch {
+    toast("این فایل خوانده نشد.");
+  }
+}
+
+function textToDoc(text: string): JSONContent {
   const blocks = text.replace(/\r\n?/g, "\n").split(/\n{2,}/);
   return {
     type: "doc",

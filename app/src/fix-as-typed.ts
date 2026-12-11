@@ -11,7 +11,6 @@ import {
   type EditorState,
   type Transaction,
 } from "@tiptap/pm/state";
-import { ReplaceStep } from "@tiptap/pm/transform";
 import { closeHistory } from "@tiptap/pm/history";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { madeFixCard } from "../../src/fix-as-you-type";
@@ -43,6 +42,15 @@ export const fixKey = new PluginKey<FixState>("sarv-fix-as-typed");
 /** prosemirror-history's undo and redo carry this meta. */
 const HISTORY = "history$";
 
+/** Marks added or removed only, with no text changed: authorship taking
+ * the AI mark off a typed letter, say. Checked by name: tests can load two
+ * copies of prosemirror. */
+function onlyMarks(tr: Transaction) {
+  return tr.steps.every((step) =>
+    /^(add|remove)(Node)?Mark$/.test(step.toJSON().stepType),
+  );
+}
+
 /** A key typed at the caret (a letter, a space, Enter) or Backspace there. */
 function followTyping(
   span: FixState["span"],
@@ -51,7 +59,8 @@ function followTyping(
 ): FixState["span"] {
   const step = tr.steps.length === 1 ? tr.steps[0] : null;
   if (
-    !(step instanceof ReplaceStep) ||
+    // By name, not instanceof: tests can load two copies of prosemirror.
+    step?.toJSON().stepType !== "replace" ||
     tr.getMeta("uiEvent") ||
     tr.getMeta(HISTORY) ||
     !state.selection.empty
@@ -112,14 +121,15 @@ export const FixAsTyped = Extension.create({
               }
               return at(from, fix.replacement) ? [{ ...fix, from }] : [];
             });
-            const span = meta?.made
-              ? value.span && {
-                  from: tr.mapping.map(value.span.from, -1),
-                  to: tr.mapping.map(value.span.to, 1),
-                }
-              : tr.docChanged
-                ? followTyping(value.span, tr, state)
-                : value.span;
+            const span =
+              meta?.made || onlyMarks(tr)
+                ? value.span && {
+                    from: tr.mapping.map(value.span.from, -1),
+                    to: tr.mapping.map(value.span.to, 1),
+                  }
+                : tr.docChanged
+                  ? followTyping(value.span, tr, state)
+                  : value.span;
             return {
               span,
               made: [...made, ...(meta?.made ?? [])].slice(-5),

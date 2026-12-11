@@ -76,6 +76,7 @@
     "docx": "^9.16.0",
     "lingotweaker-data-fa": "0.2.8",
     "lingotweaker-wasm": "0.2.8",
+    "marked": "^18.4.1",
     "nspell": "^2.1.5",
     "onnxruntime-web": "^1.22.0"
   },

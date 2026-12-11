@@ -56,10 +56,14 @@ function inlineMarkdown(nodes: JSONContent[] = []): string {
 
 /** A paragraph line that Markdown would read as a list or heading. */
 function escapeLineStart(line: string) {
-  return line
-    .replace(/^(\s*)([-+])(?=\s|$)/, "$1\\$2")
-    .replace(/^(\s*)(\d{1,9})([.)])(?=\s|$)/, "$1$2\\$3")
-    .replace(/^(\s*)(=+|-+)(\s*)$/, "$1\\$2$3");
+  return (
+    line
+      .replace(/^(\s*)([-+])(?=\s|$)/, "$1\\$2")
+      // Persian and Arabic-Indic digits too: markdown-io.ts reads «۱.» as a
+      // list number.
+      .replace(/^(\s*)([0-9۰-۹٠-٩]{1,9})([.)])(?=\s|$)/, "$1$2\\$3")
+      .replace(/^(\s*)(=+|-+)(\s*)$/, "$1\\$2$3")
+  );
 }
 
 function indentLines(text: string, pad: string) {
