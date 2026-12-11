@@ -1,6 +1,6 @@
 # Plan for Barg (برگ), since renamed Sarv: the rename and an open website
 
-> **Since renamed.** In December 2026 Barg became **Dast** (دست, "hand"), then **Sarv** (سرو, "cypress"). Its source is at https://github.com/baaqcheh/sarv and the website at https://baaqcheh.github.io/. The name and domain decisions below are kept as a record of this plan.
+> **Since renamed.** In December 2026 Barg became **Dast** (دست, "hand"), then **Sarv** (سرو, "cypress"). Its source is at https://github.com/baaqcheh/sarv and the website at https://baaqcheh.github.io/sarv/, inside the baaqcheh home page. The name and domain decisions below are kept as a record of this plan.
 
 Plan of 9 December 2026. It builds on `docs/web-platform-plan.md` (the
 invite-only pilot) and on the app in `app/`, which already has the editor,

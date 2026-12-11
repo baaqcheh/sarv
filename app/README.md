@@ -116,19 +116,21 @@ Open http://localhost:8000/sarv/.
 
 ### Publishing
 
-The site goes in the `baaqcheh` organization's own `baaqcheh.github.io`
-repository, so it has an address of its own (https://baaqcheh.github.io/).
+The site goes in the `sarv/` folder of the `baaqcheh` organization's own
+`baaqcheh.github.io` repository, at https://baaqcheh.github.io/sarv/. The
+root of that repository is the baaqcheh home page, which runs no scripts.
 The source lives at https://github.com/baaqcheh/sarv. Every page on one
 `github.io` host shares browser storage, so a site under a personal page
-would let that page's scripts read Sarv's documents and kept keys.
+would let that page's scripts read Sarv's documents and kept keys; keep
+anything else on baaqcheh.github.io free of scripts you don't control.
 
 ```bash
 npm run build:web
-npm run deploy:web -- baaqcheh/baaqcheh.github.io
+npm run deploy:web -- baaqcheh/baaqcheh.github.io sarv
 ```
 
-The script pushes the built files as a single commit to `main` of that
-repository (replacing the previous build). In that repository, Settings →
+The script replaces only the `sarv/` folder of that repository with the new
+build and pushes one commit to `main`; the home page is left alone. In that repository, Settings →
 Pages → Source is **Deploy from a branch**, `main`, `/ (root)`.
 
 Sarv is GPL-3.0, so whoever publishes the site must also offer its

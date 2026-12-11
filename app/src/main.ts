@@ -134,8 +134,7 @@ function showEditor() {
     "header",
     { className: "topbar" },
     menu,
-    docTitle,
-    status,
+    el("div", { className: "title-group" }, docTitle, status),
     el(
       "div",
       { className: "actions" },
@@ -207,28 +206,101 @@ function renderDocList() {
   );
 }
 
+// The format buttons show what they do: «ب» set bold, «خ» set slanted, the
+// word for a heading, and drawn marks for lists and quotes. Each one shows
+// when the text at the caret already has its style.
+const formatButtons: { node: HTMLButtonElement; active: () => boolean }[] = [];
+
 function formatBar() {
-  const button = (label: string, title: string, run: () => void) => {
+  const button = (
+    content: string | Node,
+    title: string,
+    run: () => void,
+    active: () => boolean,
+    className = "",
+  ) => {
     const node = el(
       "button",
-      { type: "button", title, "aria-label": title },
-      label,
-    );
+      {
+        type: "button",
+        title,
+        "aria-label": title,
+        "aria-pressed": "false",
+        className,
+      },
+      content,
+    ) as HTMLButtonElement;
     node.onmousedown = (event) => event.preventDefault();
     node.onclick = run;
+    formatButtons.push({ node, active });
     return node;
   };
+  const drawn = (icon: keyof typeof ICONS) => {
+    const span = el("span", { className: "drawn" });
+    span.innerHTML = ICONS[icon];
+    return span;
+  };
   const chain = () => editor!.chain().focus();
+  const is = (name: string, attrs?: Record<string, unknown>) => () =>
+    editor?.isActive(name, attrs) ?? false;
+  const gap = () => el("span", { className: "gap", "aria-hidden": "true" });
   return el(
     "div",
     { className: "format-bar", role: "toolbar", "aria-label": "قالب‌بندی" },
-    button("ب", "پررنگ", () => chain().toggleBold().run()),
-    button("خ", "کج", () => chain().toggleItalic().run()),
-    button("ع۱", "عنوان", () => chain().toggleHeading({ level: 2 }).run()),
-    button("•", "فهرست", () => chain().toggleBulletList().run()),
-    button("۱.", "فهرست شماره‌دار", () => chain().toggleOrderedList().run()),
-    button("«»", "نقل‌قول", () => chain().toggleBlockquote().run()),
+    el(
+      "div",
+      { className: "format-row" },
+      button(
+        "ب",
+        "پررنگ",
+        () => chain().toggleBold().run(),
+        is("bold"),
+        "glyph bold",
+      ),
+      button(
+        "خ",
+        "کج",
+        () => chain().toggleItalic().run(),
+        is("italic"),
+        "glyph italic",
+      ),
+      gap(),
+      button(
+        "عنوان",
+        "عنوان",
+        () => chain().toggleHeading({ level: 2 }).run(),
+        is("heading", { level: 2 }),
+        "word",
+      ),
+      gap(),
+      button(
+        drawn("list"),
+        "فهرست",
+        () => chain().toggleBulletList().run(),
+        is("bulletList"),
+        "flip",
+      ),
+      button(
+        drawn("numbered"),
+        "فهرست شماره‌دار",
+        () => chain().toggleOrderedList().run(),
+        is("orderedList"),
+        "flip",
+      ),
+      button(
+        drawn("quote"),
+        "نقل‌قول",
+        () => chain().toggleBlockquote().run(),
+        is("blockquote"),
+        "flip",
+      ),
+    ),
   );
+}
+
+function updateFormatButtons() {
+  for (const { node, active } of formatButtons)
+    node.setAttribute("aria-pressed", String(active()));
 }
 
 // ---------- Editor ----------
@@ -277,6 +349,7 @@ function mountEditor(surface: HTMLElement) {
       const { issues, active } = issueState(editor!.state);
       if (issues !== shownIssues) renderPanel();
       else if (active !== shownActive) markActive(active);
+      updateFormatButtons();
     },
   });
 }
@@ -492,7 +565,9 @@ function renderPanel() {
             "aria-selected": String(category === filter),
           },
           t(`category.${category}` as any),
-          el("b", {}, (counts[category] ?? 0).toLocaleString("fa-IR")),
+          counts[category]
+            ? el("b", {}, counts[category].toLocaleString("fa-IR"))
+            : "",
         );
         tab.onclick = () => {
           filter = category;
@@ -591,11 +666,20 @@ function renderPanel() {
     cards.length
       ? el("div", { className: "cards" }, ...cards)
       : el(
-          "p",
+          "div",
           { className: "empty" },
-          issues.length
-            ? "در این دسته پیشنهادی نیست."
-            : "متن شما پیشنهادی ندارد.",
+          el("img", {
+            src: "brand/logo.svg",
+            alt: "",
+            className: "empty-mark",
+          }),
+          el(
+            "p",
+            {},
+            issues.length
+              ? "در این دسته پیشنهادی نیست."
+              : "متن شما پیشنهادی ندارد.",
+          ),
         ),
   );
 }

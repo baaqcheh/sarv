@@ -154,8 +154,11 @@ try {
   );
   const manifestUrl = new URL("manifest.webmanifest", base).href;
   const manifest = await (await page.request.get(manifestUrl)).json();
+  // The one link out of the prefix goes up to the baaqcheh home page.
+  const home = new URL("../", base).href;
+  assert.ok(links.includes(home), "no link to the baaqcheh home page");
   for (const href of [
-    ...links,
+    ...links.filter((href) => href !== home),
     manifestUrl,
     new URL(manifest.start_url, manifestUrl).href,
     ...(manifest.icons ?? []).map(

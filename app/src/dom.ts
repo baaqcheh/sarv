@@ -32,6 +32,12 @@ export const ICONS = {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10"/></svg>',
   close:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  // Drawn for right-to-left text: bullets and numbers sit on the right.
+  list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h11M4 12h11M4 17.5h11"/><circle cx="19.5" cy="6.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="19.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19.5" cy="17.5" r="1.3" fill="currentColor" stroke="none"/></svg>',
+  numbered:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h11M3 12h11M3 17.5h11"/><path d="M19.5 4.5v4M18.5 15.5c.4-.7 2.4-.8 2.4.4 0 1-2.4 1.6-2.4 3.1h2.5" stroke-width="1.5"/></svg>',
+  quote:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v14"/><path d="M4 8h11M4 12h11M4 16h7"/></svg>',
 };
 
 export function iconButton(
