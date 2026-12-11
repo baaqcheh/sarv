@@ -1,6 +1,6 @@
 /**
- * Barg, the app: one code base for the website and the iOS and Android apps.
- * A Persian editor with Barg's checker, rewriting, dictation and export.
+ * Dast, the app: one code base for the website and the iOS and Android apps.
+ * A Persian editor with Dast's checker, rewriting, dictation and export.
  */
 import { Editor, createDocument } from "@tiptap/core";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
@@ -34,8 +34,9 @@ import { loginView } from "./login-view";
 import { el, iconButton, ICONS, toast } from "./dom";
 import { migrateLegacyStorage } from "../../src/legacy-storage";
 
-// Documents and settings saved while Barg was called Vira.
-migrateLegacyStorage();
+// Documents and settings saved while Dast was called Vira. Not on the static
+// website: its origin (github.io) is shared with other sites.
+if (!DAST_STATIC) migrateLegacyStorage();
 setUiLanguage("fa");
 document.documentElement.lang = "fa";
 document.documentElement.dir = "rtl";
@@ -68,13 +69,18 @@ async function start() {
     "change",
     applyLook,
   );
-  onSignedOut(() => showLogin());
   keepStorage();
-  try {
-    user = await api.me();
-    showEditor();
-  } catch {
-    showLogin();
+  // The static website has no server and no accounts. (An `else`, not an
+  // early return, so the static build leaves the sign-in code out.)
+  if (DAST_STATIC) showEditor();
+  else {
+    onSignedOut(() => showLogin());
+    try {
+      user = await api.me();
+      showEditor();
+    } catch {
+      showLogin();
+    }
   }
 }
 
@@ -109,7 +115,7 @@ function showEditor() {
       "div",
       { className: "sidebar-head" },
       el("img", { src: "brand/logo.svg", alt: "", className: "brand" }),
-      el("strong", {}, "برگ"),
+      el("strong", {}, "دست"),
       iconButton("plus", "نوشتهٔ تازه", () => openDoc(createDoc()), "icon"),
     ),
     docList,
@@ -334,8 +340,8 @@ document.addEventListener("visibilitychange", () => {
 // Another tab or window changed the documents.
 addEventListener("storage", (event) => {
   if (!editor) return;
-  if (event.key === "barg.docs") renderDocList();
-  if (!loadedId || event.key !== `barg.doc.${loadedId}`) return;
+  if (event.key === "dast.docs") renderDocList();
+  if (!loadedId || event.key !== `dast.doc.${loadedId}`) return;
   if (event.newValue === null) {
     loadedId = "";
     clearTimeout(saveTimer);
@@ -385,7 +391,7 @@ async function runCheck() {
     const located = locate(doc, found, mapping, editor.state.doc).filter(
       (issue) => !ignored.has(ignoreKey(issue)),
     );
-    // Typos Barg is sure of, in words just typed: fixed now, and checked again.
+    // Typos Dast is sure of, in words just typed: fixed now, and checked again.
     const fixed =
       settings.fixAsYouType && editor.isFocused && !editor.view.composing
         ? fixTransaction(editor.state, located)
@@ -528,7 +534,7 @@ function renderPanel() {
         }),
       );
     };
-    // A fix's card shows Barg's word; the writer's own is learned by
+    // A fix's card shows Dast's word; the writer's own is learned by
     // changing it back.
     const learn =
       issue.kind === "spelling" && issue.ruleId !== "fa-fixed"
@@ -549,7 +555,7 @@ function renderPanel() {
     const card = el(
       "article",
       {
-        className: `card barg-${issue.category}${issue.key === active ? " active" : ""}`,
+        className: `card dast-${issue.category}${issue.key === active ? " active" : ""}`,
         tabIndex: 0,
         "data-key": issue.key,
       },
@@ -664,7 +670,17 @@ function textOf(doc: EditorState["doc"], from: number, to: number) {
 }
 
 function openRewrite() {
-  if (!editor || !user) return;
+  if (!editor) return;
+  // The import stays inside the literal check so other builds leave it out;
+  // the server's path is a separate function so the website leaves it out.
+  if (DAST_STATIC)
+    void import("./byok").then(openRewriteWithKey, () => toast(STALE));
+  else openRewriteOnServer();
+}
+
+/** The server build: rewriting through the account's daily quota. */
+function openRewriteOnServer() {
+  if (!user) return;
   if (!user.ai) {
     openSheet(
       "بازنویسی و ترجمه",
@@ -678,19 +694,83 @@ function openRewrite() {
     );
     return;
   }
+  rewriteSheet(async (request, signal) => {
+    try {
+      const reply = await api.ai(request, signal);
+      return {
+        text: reply.text,
+        note: `${reply.aiLeft.toLocaleString("fa-IR")} درخواست دیگر تا فردا`,
+      };
+    } catch (error) {
+      if ((error as Error).name === "AbortError") return null;
+      throw new Error(errorMessage(error));
+    }
+  });
+}
+
+/** The static website, when a part of it no longer loads (a newer version
+ * was published since this tab opened, or it is offline). */
+const STALE =
+  "این بخش باز نشد؛ شاید «دست» به‌روز شده یا اینترنت قطع است. صفحه را دوباره باز کنید.";
+
+/** The static website: the visitor's own key, straight to their provider. */
+function openRewriteWithKey(byok: typeof import("./byok")) {
+  if (!byok.ready(settings)) {
+    const open = el(
+      "button",
+      { type: "button", className: "primary" },
+      "تنظیم هوش مصنوعی",
+    );
+    open.onclick = () => void openSettings("ai-settings");
+    openSheet(
+      "بازنویسی و ترجمه",
+      el(
+        "p",
+        { className: "note" },
+        byok.hasKey(settings)
+          ? `برای ${byok.providerLabel(settings)} یک مدل هم لازم است: در تنظیمات «فهرست مدل‌ها» را بزنید و یکی را انتخاب کنید.`
+          : "بازنویسی و ترجمه با کلید API خودتان کار می‌کند: متن از مرورگر شما مستقیم به سرویس هوش مصنوعی‌ای می‌رود که انتخاب می‌کنید و «دست» آن را نمی‌بیند. یک سرویس انتخاب کنید و کلیدش را بگذارید.",
+      ),
+      el("div", { className: "row" }, open),
+    );
+    return;
+  }
+  const label = byok.providerLabel(settings);
+  rewriteSheet(async (request, signal) => {
+    const text = await byok.run(
+      settings,
+      request as Parameters<typeof byok.run>[1],
+      signal,
+    );
+    return text === null ? null : { text, note: `با ${label}، با کلید خودتان` };
+  });
+}
+
+type RewriteRequest = Parameters<typeof api.ai>[0] & {
+  englishInLatin?: boolean;
+};
+
+/** The rewrite sheet; `send` gives null when the request was cancelled and
+ * throws an Error whose message is shown. */
+function rewriteSheet(
+  send: (
+    request: RewriteRequest,
+    signal: AbortSignal,
+  ) => Promise<{ text: string; note: string } | null>,
+) {
   const range = selectedRange();
   if (!range.text.trim()) {
     toast("متنی را انتخاب کنید یا مکان‌نما را در یک بند بگذارید.");
     return;
   }
   let controller: AbortController | undefined;
-  let lastRequest: Parameters<typeof api.ai>[0] | undefined;
+  let lastRequest: RewriteRequest | undefined;
   const result = el("div", { className: "result", dir: "auto" });
   const actions = el("div", { className: "result-actions", hidden: true });
   const left = el("p", { className: "muted small" });
-  const run = async (request: Parameters<typeof api.ai>[0]) => {
+  const run = async (request: RewriteRequest) => {
     controller?.abort();
-    controller = new AbortController();
+    const current = (controller = new AbortController());
     lastRequest = request;
     actions.hidden = true;
     result.className = "result busy";
@@ -699,15 +779,16 @@ function openRewrite() {
         ? t("rewrite.translating")
         : t("rewrite.rewriting");
     try {
-      const reply = await api.ai(request, controller.signal);
+      const reply = await send(request, current.signal);
+      if (!reply || current !== controller) return;
       result.className = "result";
       result.textContent = reply.text;
       actions.hidden = false;
-      left.textContent = `${reply.aiLeft.toLocaleString("fa-IR")} درخواست دیگر تا فردا`;
+      left.textContent = reply.note;
     } catch (error) {
-      if ((error as Error).name === "AbortError") return;
+      if (current !== controller) return;
       result.className = "result error";
-      result.textContent = errorMessage(error);
+      result.textContent = (error as Error).message;
     }
   };
   const tones = el(
@@ -876,7 +957,7 @@ async function startDictation(target: Editor) {
     );
   } catch {
     toast(
-      "«برگ» به میکروفون دسترسی ندارد. دسترسی را در تنظیمات دستگاه یا مرورگر بدهید.",
+      "«دست» به میکروفون دسترسی ندارد. دسترسی را در تنظیمات دستگاه یا مرورگر بدهید.",
     );
     return;
   }
@@ -960,9 +1041,9 @@ function offerModel() {
   const note = el("p", { className: "muted small" });
   start.onclick = async () => {
     start.disabled = true;
-    if (!(await modelOnServer())) {
+    if (!DAST_STATIC && !(await modelOnServer())) {
       note.textContent =
-        "مدل گفتار هنوز روی سرور «برگ» نیست. به مدیر آزمایش خبر بدهید.";
+        "مدل گفتار هنوز روی سرور «دست» نیست. به مدیر آزمایش خبر بدهید.";
       start.disabled = false;
       return;
     }
@@ -985,7 +1066,9 @@ function offerModel() {
     el(
       "p",
       {},
-      "«برگ» گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا به هیچ‌جا فرستاده نمی‌شود. برای این کار یک بار باید مدل گفتار (شنوا کوچیک، ۲۳۰ مگابایت) دانلود شود.",
+      DAST_STATIC
+        ? "«دست» گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا هرگز از دستگاه بیرون نمی‌رود. برای این کار یک بار مدل گفتار (شنوا کوچیک، حدود ۲۳۰ مگابایت) از Hugging Face دانلود می‌شود و از آن پس روی همین دستگاه می‌ماند."
+        : "«دست» گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا به هیچ‌جا فرستاده نمی‌شود. برای این کار یک بار باید مدل گفتار (شنوا کوچیک، ۲۳۰ مگابایت) دانلود شود.",
     ),
     start,
     progress,
@@ -1074,8 +1157,9 @@ function select<T extends string>(
   return el("label", { className: "field" }, el("span", {}, label), node);
 }
 
-async function openSettings() {
-  if (!user) return;
+/** `section`: the id of a heading to scroll to. */
+async function openSettings(section?: string) {
+  if (!user && !DAST_STATIC) return;
   const save = async (patch: Partial<Settings>) => {
     settings = await updateSettings(patch);
     applyLook();
@@ -1139,7 +1223,7 @@ async function openSettings() {
   backup.onclick = () =>
     saveFile(
       new Blob([JSON.stringify(exportAll())], { type: "application/json" }),
-      `barg-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      `dast-backup-${new Date().toISOString().slice(0, 10)}.json`,
     );
   const restore = el("input", {
     type: "file",
@@ -1167,13 +1251,43 @@ async function openSettings() {
       toast("این فایل خوانده نشد.");
     }
   };
-  const signOut = el("button", { type: "button" }, "خروج از حساب");
-  signOut.onclick = async () => {
-    flushSave();
-    await api.logout().catch(() => {});
-    closeSheet();
-    showLogin();
-  };
+  // The static website: the AI section with the visitor's own key. The
+  // server's: the account.
+  let account: Node[];
+  if (DAST_STATIC) {
+    let byok: typeof import("./byok");
+    try {
+      byok = await import("./byok");
+    } catch {
+      toast(STALE);
+      return;
+    }
+    account = byok.aiSettings(
+      settings,
+      async (patch) => {
+        settings = await updateSettings(patch);
+      },
+      () => void openSettings("ai-settings"),
+    );
+  } else {
+    const signedIn = user!;
+    const signOut = el("button", { type: "button" }, "خروج از حساب");
+    signOut.onclick = async () => {
+      flushSave();
+      await api.logout().catch(() => {});
+      closeSheet();
+      showLogin();
+    };
+    account = [
+      el("h3", {}, "حساب"),
+      el(
+        "p",
+        { className: "muted small" },
+        `${signedIn.username} · ${signedIn.ai ? `بازنویسی با هوش مصنوعی: ${signedIn.aiLeft.toLocaleString("fa-IR")} درخواست امروز` : "بازنویسی با هوش مصنوعی خاموش"}`,
+      ),
+      el("div", { className: "row" }, signOut),
+    ];
+  }
   openSheet(
     "تنظیمات",
     el("h3", {}, "نمایش"),
@@ -1246,25 +1360,21 @@ async function openSettings() {
     el(
       "p",
       { className: "muted small" },
-      "نوشته‌ها فقط روی همین دستگاه ذخیره می‌شوند و به سرور فرستاده نمی‌شوند. گاهی پشتیبان بگیرید.",
+      DAST_STATIC
+        ? "نوشته‌ها فقط در همین مرورگر ذخیره می‌شوند و به هیچ‌جا فرستاده نمی‌شوند. پاک کردن داده‌های این سایت در مرورگر آن‌ها را هم پاک می‌کند؛ گاهی پشتیبان بگیرید."
+        : "نوشته‌ها فقط روی همین دستگاه ذخیره می‌شوند و به سرور فرستاده نمی‌شوند. گاهی پشتیبان بگیرید.",
     ),
     el("div", { className: "row" }, backup, restoreButton, restore),
-    el("h3", {}, "حساب"),
-    el(
-      "p",
-      { className: "muted small" },
-      `${user.username} · ${user.ai ? `بازنویسی با هوش مصنوعی: ${user.aiLeft.toLocaleString("fa-IR")} درخواست امروز` : "بازنویسی با هوش مصنوعی خاموش"}`,
-    ),
-    el("div", { className: "row" }, signOut),
+    ...account,
     el(
       "p",
       { className: "muted small about" },
-      "«برگ» نرم‌افزار آزاد است (GPL-3.0). ",
+      "«دست» نرم‌افزار آزاد است (GPL-3.0). ",
       el("a", { href: "source.txt", target: "_blank" }, "کد منبع"),
       " · ",
       el(
         "a",
-        { href: "licenses/barg-grammar.txt", target: "_blank" },
+        { href: "licenses/dast-grammar.txt", target: "_blank" },
         "مدل‌ها و داده‌ها",
       ),
       " · ",
@@ -1275,6 +1385,8 @@ async function openSettings() {
       ),
     ),
   );
+  if (section)
+    document.getElementById(section)?.scrollIntoView({ block: "start" });
 }
 
 function textToDoc(text: string) {

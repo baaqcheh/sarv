@@ -1,5 +1,10 @@
-// Builds Barg, the app (website, iOS, Android) → app/www, and its test
+// Builds Dast, the app (website, iOS, Android) → app/www, and its test
 // server → app/server-dist. Reuses the extension build's packaged assets.
+//
+// DAST_STATIC=1 builds the static website instead → app/web: no server, no
+// sign-in, AI with the visitor's own key. Every URL is relative, so it works
+// under any path (GitHub Pages). app/web-static is copied on top of
+// app/static: the editor page (write.html), the landing page and the rest.
 import { build } from "esbuild";
 import {
   cp,
@@ -12,7 +17,8 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-const out = "app/www";
+const STATIC = process.env.DAST_STATIC === "1";
+const out = STATIC ? "app/web" : "app/www";
 try {
   await access("dist/lt.wasm");
 } catch {
@@ -21,6 +27,27 @@ try {
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await cp("app/static", out, { recursive: true });
+if (STATIC) {
+  // No sign-in page, and no editor without the content policy at the root
+  // (the landing page takes its place).
+  await rm(`${out}/login.html`, { force: true });
+  await rm(`${out}/index.html`, { force: true });
+  await cp("app/web-static", out, { recursive: true });
+  // The installed web app opens the editor.
+  try {
+    await access("app/web-static/manifest.webmanifest");
+  } catch {
+    const manifest = JSON.parse(
+      await readFile("app/static/manifest.webmanifest", "utf8"),
+    );
+    await writeFile(
+      `${out}/manifest.webmanifest`,
+      `${JSON.stringify({ ...manifest, start_url: "write.html", scope: "./" }, null, 2)}\n`,
+    );
+  }
+  // GitHub Pages serves the files as they are.
+  await writeFile(`${out}/.nojekyll`, "");
+}
 for (const item of [
   "lt.wasm",
   "fa.aff",
@@ -41,13 +68,19 @@ await cp("public/SOURCE.txt", `${out}/source.txt`);
 const common = {
   bundle: true,
   target: ["chrome120", "safari16"],
-  sourcemap: true,
+  // The public website ships no source maps: they would carry the server
+  // build's text, which the website leaves out.
+  sourcemap: !STATIC,
   legalComments: "none",
   minify: process.env.NODE_ENV === "production",
+  // Drops the branches DAST_STATIC turns off (the server's sign-in, quota
+  // and messages), so the website's files hold only what it uses.
+  minifySyntax: STATIC || process.env.NODE_ENV === "production",
   define: {
     process: "undefined",
-    BARG_SERVER: JSON.stringify(
-      process.env.BARG_SERVER ??
+    DAST_STATIC: JSON.stringify(STATIC),
+    DAST_SERVER: JSON.stringify(
+      process.env.DAST_SERVER ??
         process.env.VIRA_SERVER ??
         "http://localhost:8787",
     ),
@@ -57,7 +90,9 @@ const common = {
 const pages = await build({
   metafile: true,
   ...common,
-  entryPoints: ["app/src/main.ts", "app/src/login.ts"],
+  entryPoints: STATIC
+    ? ["app/src/main.ts"]
+    : ["app/src/main.ts", "app/src/login.ts"],
   outdir: out,
   format: "esm",
   splitting: true,
@@ -94,11 +129,16 @@ for (const root of [...packages.keys()].sort()) {
 }
 await writeFile(
   `${out}/licenses/app-libraries.txt`,
-  `Libraries bundled in Barg's app scripts, with their licences.\n\n${notices.join("\n")}`,
+  `Libraries bundled in Dast's app scripts, with their licences.\n\n${notices.join("\n")}`,
 );
 console.log(
   `${notices.length} bundled libraries listed in licenses/app-libraries.txt`,
 );
+
+if (STATIC) {
+  console.log("Built Dast static website → app/web");
+  process.exit(0);
+}
 
 // The test server and the owner's tool, for Node 22.
 await build({
@@ -113,4 +153,4 @@ await build({
     js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
   },
 });
-console.log("Built Barg app → app/www, server → app/server-dist");
+console.log("Built Dast app → app/www, server → app/server-dist");

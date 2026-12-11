@@ -1,5 +1,5 @@
 /**
- * Persian dictation on the device: Barg's speech worker and model, the same
+ * Persian dictation on the device: Dast's speech worker and model, the same
  * as the extension's. Audio never leaves the device.
  */
 import { serverUrl } from "./api";
@@ -10,12 +10,17 @@ let nextId = 0;
 const pending = new Map<number, (data: any) => void>();
 let onProgress: ((loaded: number, total: number) => void) | undefined;
 
-/** The model always comes from Barg's own server, never a third party. */
+/** The apps and the server's website take the model from Dast's own server.
+ * The static website has none: its worker downloads the pinned file from
+ * Hugging Face (size and SHA-256 checked there). */
 const mirror = () =>
-  new URL(`${serverUrl()}/models/koochik.onnx`, location.href).href;
+  DAST_STATIC
+    ? ""
+    : new URL(`${serverUrl()}/models/koochik.onnx`, location.href).href;
 
 /** Whether the server has the model to download. */
 export async function modelOnServer() {
+  if (DAST_STATIC) return true;
   try {
     return (await fetch(mirror(), { method: "HEAD" })).ok;
   } catch {
@@ -37,7 +42,11 @@ async function getWorker() {
   worker?.terminate();
   failAll("restarted");
   workerModel = model;
-  worker = new Worker(`speech-worker.js?model=${encodeURIComponent(model)}`);
+  worker = new Worker(
+    model
+      ? `speech-worker.js?model=${encodeURIComponent(model)}`
+      : "speech-worker.js",
+  );
   // A worker that fails to start or dies must not leave callers waiting.
   const fail = (event?: Event) => {
     event?.preventDefault();
@@ -78,7 +87,9 @@ export const speech = {
   },
   remove: () => ask({ type: "delete" }),
   transcribe: (audio: Float32Array, englishInLatin = false) =>
-    ask({ type: "transcribe", audio, englishInLatin }, [audio.buffer]) as Promise<{
+    ask({ type: "transcribe", audio, englishInLatin }, [
+      audio.buffer,
+    ]) as Promise<{
       text: string;
       seconds: number;
       backend: string;

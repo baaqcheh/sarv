@@ -28,8 +28,9 @@ bench/results/
 scripts/*.local.mjs
 scripts/*.local.ts
 
-# Barg app builds and the test server's accounts
+# Dast app builds and the test server's accounts
 app/www/
+app/web/
 app/server-dist/
 app/server/data/
 app/ios/App/App/public/
