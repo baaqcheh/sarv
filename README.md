@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/brand/icon.png" width="80" height="80" alt="Dast logo" />
+  <img src="public/brand/wordmark.png" width="120" height="120" alt="Dast (دست)" />
 </p>
 <h1 align="center">Dast · دست</h1>
 <p align="center"><strong>Persian writing assistance. Free &amp; open source.</strong></p>

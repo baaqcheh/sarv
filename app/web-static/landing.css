@@ -100,6 +100,11 @@ a:hover {
   font-weight: 800;
   line-height: 1;
 }
+.brand.wordmark img {
+  width: 112px;
+  height: 112px;
+  border-radius: 26px;
+}
 .brand.small img {
   width: 36px;
   height: 36px;
