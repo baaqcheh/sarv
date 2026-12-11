@@ -8,7 +8,7 @@ Candidates are real words one edit away from the typed word, labelled by the kin
 * typo: any other single deletion, insertion, substitution or swap of adjacent letters.
 
 Some one-edit pairs are never candidates, because changing them is a style or grammar choice
-that Dast's own rules handle, or because both words are right in their register:
+that Sarv's own rules handle, or because both words are right in their register:
 
 * spacing and hamza variants (آنها/آن‌ها, سوال/سؤال, پائین/پایین);
 * a grammatical prefix or ending added or dropped (رفتم/رفتیم, کتاب/کتابی, برو/نرو);
@@ -66,7 +66,7 @@ _HAMZA_STYLE = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ؤ": "و", "�
 
 
 def style_key(word: str) -> str:
-    """Collapses spacing and hamza spellings, which Dast's own rules handle."""
+    """Collapses spacing and hamza spellings, which Sarv's own rules handle."""
     return word.translate(_HAMZA_STYLE)
 
 

@@ -380,7 +380,7 @@ export function createBridge(
         );
       busy = true;
       locked = true;
-      workspace = await mkdtemp(join(tmpdir(), "dast-ai-"));
+      workspace = await mkdtemp(join(tmpdir(), "sarv-ai-"));
       const providers = [];
       for (const id of ["claude", "codex"]) {
         const path = config.providers?.[id];

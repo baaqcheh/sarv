@@ -29,7 +29,7 @@ const tracked = unzipSync(
   }),
 );
 const fixedTime = new Date("2020-01-01T00:00:00Z");
-const prefix = `Dast-${version}/`;
+const prefix = `Sarv-${version}/`;
 const files = {};
 for (const [name, bytes] of Object.entries(tracked)) {
   if (/^(?:artifacts|research|node_modules|dist|\.claude|awake)\//.test(name))
@@ -46,7 +46,7 @@ files[prefix + "SOURCE-MANIFEST.json"] = [
       {
         version,
         commit,
-        repository: "https://github.com/dastgah/dast",
+        repository: "https://github.com/baaqcheh/sarv",
         forkOf: "https://github.com/zilvestro/grammai",
         upstream: {
           commit: "819dc354224c9087ff486708adfd413ecb45f466",

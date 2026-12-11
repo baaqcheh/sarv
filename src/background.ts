@@ -43,7 +43,7 @@ async function apiRequest(
     if (provider === "ollama")
       await allowOllamaRequests(
         baseUrlFor({ provider, baseUrl: settings.aiBaseUrls[provider] }),
-      ).catch((error) => console.warn("Dast: Ollama rule", error));
+      ).catch((error) => console.warn("Sarv: Ollama rule", error));
     const text = await transform(
       {
         provider,
@@ -102,7 +102,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       .then(getSettings)
       .then(async (settings) => {
         if (!settings.enabled) return { ok: true, issues: [] };
-        // Dast checks Persian; English words inside it are left as written.
+        // Sarv checks Persian; English words inside it are left as written.
         const language = "fa" as const;
         if (!message.text.trim()) return { ok: true, issues: [], language };
         const response = await checkLocal(language, message.text, settings);
@@ -388,7 +388,7 @@ chrome.tabs.onUpdated.addListener((id, info) => {
  * frame the writer was last typing in, not to every frame of the tab.
  */
 async function dictateInTab(tabId: number) {
-  // Chrome's own pages, the Web Store and the PDF viewer never run Dast.
+  // Chrome's own pages, the Web Store and the PDF viewer never run Sarv.
   // Chrome shows the address only with access to the tab: judge when known.
   const tab = await chrome.tabs.get(tabId).catch(() => undefined);
   const url = tab?.url || tab?.pendingUrl;
@@ -411,10 +411,10 @@ async function dictateInTab(tabId: number) {
       reached = true;
       if (result?.ok) return { ok: true };
     } catch {
-      // That frame is gone or has no Dast: try the page itself.
+      // That frame is gone or has no Sarv: try the page itself.
     }
   }
-  // No Dast in the page: it was open before Dast was installed or updated.
+  // No Sarv in the page: it was open before Sarv was installed or updated.
   return { ok: false, error: reached ? "no-field" : "reload" };
 }
 async function savedFrames(): Promise<Record<string, number>> {

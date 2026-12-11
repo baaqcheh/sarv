@@ -19,7 +19,7 @@ import {
   type Scorer,
 } from "./wrong-word";
 
-// The runtime's files ship with Dast (the default is a CDN, which the
+// The runtime's files ship with Sarv (the default is a CDN, which the
 // extension's security policy blocks); the speech worker uses the same ones.
 ort.env.wasm.wasmPaths = new URL("ort/", self.location.href).href;
 ort.env.wasm.numThreads = 1;
@@ -34,7 +34,7 @@ let failedAt = -Infinity;
 /** One model run at a time: a session rejects overlapping runs. */
 let runs: Promise<unknown> = Promise.resolve();
 /** The context model for real words in the wrong place (tinyfix-fa, about
- * 12 MB, packaged with Dast). Loaded on the first Persian check. */
+ * 12 MB, packaged with Sarv). Loaded on the first Persian check. */
 function loadWrongWords() {
   if (!wrongWords && performance.now() - failedAt < RETRY_MS)
     return Promise.reject(new Error("Context model unavailable."));
@@ -203,7 +203,7 @@ self.onmessage = async ({ data }) => {
     self.postMessage({
       id: data.id,
       ok: false,
-      error: "Local checking could not start. Reload Dast and try again.",
+      error: "Local checking could not start. Reload Sarv and try again.",
     });
   }
 };

@@ -15,7 +15,7 @@ try {
     throw new Error("Origin mismatch");
 } catch {
   process.stderr.write(
-    "Dast native host: untrusted caller or invalid installation.\n",
+    "Sarv native host: untrusted caller or invalid installation.\n",
   );
   process.exit(1);
 }

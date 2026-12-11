@@ -1,6 +1,6 @@
 /**
- * Dast, the app: one code base for the website and the iOS and Android apps.
- * A Persian editor with Dast's checker, rewriting, dictation and export.
+ * Sarv, the app: one code base for the website and the iOS and Android apps.
+ * A Persian editor with Sarv's checker, rewriting, dictation and export.
  */
 import { Editor, createDocument } from "@tiptap/core";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
@@ -34,9 +34,9 @@ import { loginView } from "./login-view";
 import { el, iconButton, ICONS, toast } from "./dom";
 import { migrateLegacyStorage } from "../../src/legacy-storage";
 
-// Documents and settings saved while Dast was called Vira. Not on the static
+// Documents and settings saved while Sarv was called Vira. Not on the static
 // website: its origin (github.io) is shared with other sites.
-if (!DAST_STATIC) migrateLegacyStorage();
+if (!SARV_STATIC) migrateLegacyStorage();
 setUiLanguage("fa");
 document.documentElement.lang = "fa";
 document.documentElement.dir = "rtl";
@@ -72,7 +72,7 @@ async function start() {
   keepStorage();
   // The static website has no server and no accounts. (An `else`, not an
   // early return, so the static build leaves the sign-in code out.)
-  if (DAST_STATIC) showEditor();
+  if (SARV_STATIC) showEditor();
   else {
     onSignedOut(() => showLogin());
     try {
@@ -115,7 +115,7 @@ function showEditor() {
       "div",
       { className: "sidebar-head" },
       el("img", { src: "brand/logo.svg", alt: "", className: "brand" }),
-      el("strong", {}, "دست"),
+      el("strong", {}, "سرو"),
       iconButton("plus", "نوشتهٔ تازه", () => openDoc(createDoc()), "icon"),
     ),
     docList,
@@ -340,8 +340,8 @@ document.addEventListener("visibilitychange", () => {
 // Another tab or window changed the documents.
 addEventListener("storage", (event) => {
   if (!editor) return;
-  if (event.key === "dast.docs") renderDocList();
-  if (!loadedId || event.key !== `dast.doc.${loadedId}`) return;
+  if (event.key === "sarv.docs") renderDocList();
+  if (!loadedId || event.key !== `sarv.doc.${loadedId}`) return;
   if (event.newValue === null) {
     loadedId = "";
     clearTimeout(saveTimer);
@@ -391,7 +391,7 @@ async function runCheck() {
     const located = locate(doc, found, mapping, editor.state.doc).filter(
       (issue) => !ignored.has(ignoreKey(issue)),
     );
-    // Typos Dast is sure of, in words just typed: fixed now, and checked again.
+    // Typos Sarv is sure of, in words just typed: fixed now, and checked again.
     const fixed =
       settings.fixAsYouType && editor.isFocused && !editor.view.composing
         ? fixTransaction(editor.state, located)
@@ -534,7 +534,7 @@ function renderPanel() {
         }),
       );
     };
-    // A fix's card shows Dast's word; the writer's own is learned by
+    // A fix's card shows Sarv's word; the writer's own is learned by
     // changing it back.
     const learn =
       issue.kind === "spelling" && issue.ruleId !== "fa-fixed"
@@ -555,7 +555,7 @@ function renderPanel() {
     const card = el(
       "article",
       {
-        className: `card dast-${issue.category}${issue.key === active ? " active" : ""}`,
+        className: `card sarv-${issue.category}${issue.key === active ? " active" : ""}`,
         tabIndex: 0,
         "data-key": issue.key,
       },
@@ -673,7 +673,7 @@ function openRewrite() {
   if (!editor) return;
   // The import stays inside the literal check so other builds leave it out;
   // the server's path is a separate function so the website leaves it out.
-  if (DAST_STATIC)
+  if (SARV_STATIC)
     void import("./byok").then(openRewriteWithKey, () => toast(STALE));
   else openRewriteOnServer();
 }
@@ -711,7 +711,7 @@ function openRewriteOnServer() {
 /** The static website, when a part of it no longer loads (a newer version
  * was published since this tab opened, or it is offline). */
 const STALE =
-  "این بخش باز نشد؛ شاید «دست» به‌روز شده یا اینترنت قطع است. صفحه را دوباره باز کنید.";
+  "این بخش باز نشد؛ شاید «سرو» به‌روز شده یا اینترنت قطع است. صفحه را دوباره باز کنید.";
 
 /** The static website: the visitor's own key, straight to their provider. */
 function openRewriteWithKey(byok: typeof import("./byok")) {
@@ -729,7 +729,7 @@ function openRewriteWithKey(byok: typeof import("./byok")) {
         { className: "note" },
         byok.hasKey(settings)
           ? `برای ${byok.providerLabel(settings)} یک مدل هم لازم است: در تنظیمات «فهرست مدل‌ها» را بزنید و یکی را انتخاب کنید.`
-          : "بازنویسی و ترجمه با کلید API خودتان کار می‌کند: متن از مرورگر شما مستقیم به سرویس هوش مصنوعی‌ای می‌رود که انتخاب می‌کنید و «دست» آن را نمی‌بیند. یک سرویس انتخاب کنید و کلیدش را بگذارید.",
+          : "بازنویسی و ترجمه با کلید API خودتان کار می‌کند: متن از مرورگر شما مستقیم به سرویس هوش مصنوعی‌ای می‌رود که انتخاب می‌کنید و «سرو» آن را نمی‌بیند. یک سرویس انتخاب کنید و کلیدش را بگذارید.",
       ),
       el("div", { className: "row" }, open),
     );
@@ -957,7 +957,7 @@ async function startDictation(target: Editor) {
     );
   } catch {
     toast(
-      "«دست» به میکروفون دسترسی ندارد. دسترسی را در تنظیمات دستگاه یا مرورگر بدهید.",
+      "«سرو» به میکروفون دسترسی ندارد. دسترسی را در تنظیمات دستگاه یا مرورگر بدهید.",
     );
     return;
   }
@@ -1041,9 +1041,9 @@ function offerModel() {
   const note = el("p", { className: "muted small" });
   start.onclick = async () => {
     start.disabled = true;
-    if (!DAST_STATIC && !(await modelOnServer())) {
+    if (!SARV_STATIC && !(await modelOnServer())) {
       note.textContent =
-        "مدل گفتار هنوز روی سرور «دست» نیست. به مدیر آزمایش خبر بدهید.";
+        "مدل گفتار هنوز روی سرور «سرو» نیست. به مدیر آزمایش خبر بدهید.";
       start.disabled = false;
       return;
     }
@@ -1066,9 +1066,9 @@ function offerModel() {
     el(
       "p",
       {},
-      DAST_STATIC
-        ? "«دست» گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا هرگز از دستگاه بیرون نمی‌رود. برای این کار یک بار مدل گفتار (شنوا کوچیک، حدود ۲۳۰ مگابایت) از Hugging Face دانلود می‌شود و از آن پس روی همین دستگاه می‌ماند."
-        : "«دست» گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا به هیچ‌جا فرستاده نمی‌شود. برای این کار یک بار باید مدل گفتار (شنوا کوچیک، ۲۳۰ مگابایت) دانلود شود.",
+      SARV_STATIC
+        ? "«سرو» گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا هرگز از دستگاه بیرون نمی‌رود. برای این کار یک بار مدل گفتار (شنوا کوچیک، حدود ۲۳۰ مگابایت) از Hugging Face دانلود می‌شود و از آن پس روی همین دستگاه می‌ماند."
+        : "«سرو» گفتار فارسی را روی همین دستگاه به متن تبدیل می‌کند و صدا به هیچ‌جا فرستاده نمی‌شود. برای این کار یک بار باید مدل گفتار (شنوا کوچیک، ۲۳۰ مگابایت) دانلود شود.",
     ),
     start,
     progress,
@@ -1159,7 +1159,7 @@ function select<T extends string>(
 
 /** `section`: the id of a heading to scroll to. */
 async function openSettings(section?: string) {
-  if (!user && !DAST_STATIC) return;
+  if (!user && !SARV_STATIC) return;
   const save = async (patch: Partial<Settings>) => {
     settings = await updateSettings(patch);
     applyLook();
@@ -1223,7 +1223,7 @@ async function openSettings(section?: string) {
   backup.onclick = () =>
     saveFile(
       new Blob([JSON.stringify(exportAll())], { type: "application/json" }),
-      `dast-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      `sarv-backup-${new Date().toISOString().slice(0, 10)}.json`,
     );
   const restore = el("input", {
     type: "file",
@@ -1254,7 +1254,7 @@ async function openSettings(section?: string) {
   // The static website: the AI section with the visitor's own key. The
   // server's: the account.
   let account: Node[];
-  if (DAST_STATIC) {
+  if (SARV_STATIC) {
     let byok: typeof import("./byok");
     try {
       byok = await import("./byok");
@@ -1360,7 +1360,7 @@ async function openSettings(section?: string) {
     el(
       "p",
       { className: "muted small" },
-      DAST_STATIC
+      SARV_STATIC
         ? "نوشته‌ها فقط در همین مرورگر ذخیره می‌شوند و به هیچ‌جا فرستاده نمی‌شوند. پاک کردن داده‌های این سایت در مرورگر آن‌ها را هم پاک می‌کند؛ گاهی پشتیبان بگیرید."
         : "نوشته‌ها فقط روی همین دستگاه ذخیره می‌شوند و به سرور فرستاده نمی‌شوند. گاهی پشتیبان بگیرید.",
     ),
@@ -1369,12 +1369,12 @@ async function openSettings(section?: string) {
     el(
       "p",
       { className: "muted small about" },
-      "«دست» نرم‌افزار آزاد است (GPL-3.0). ",
+      "«سرو» نرم‌افزار آزاد است (GPL-3.0). ",
       el("a", { href: "source.txt", target: "_blank" }, "کد منبع"),
       " · ",
       el(
         "a",
-        { href: "licenses/dast-grammar.txt", target: "_blank" },
+        { href: "licenses/sarv-grammar.txt", target: "_blank" },
         "مدل‌ها و داده‌ها",
       ),
       " · ",

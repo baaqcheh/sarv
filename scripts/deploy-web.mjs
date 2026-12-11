@@ -1,7 +1,7 @@
 // Publishes the built website (app/web) to a GitHub Pages repository.
 //
 //   npm run build:web
-//   node scripts/deploy-web.mjs OWNER/REPO   (Dast: dastgah/dastgah.github.io)
+//   node scripts/deploy-web.mjs OWNER/REPO   (Sarv: baaqcheh/baaqcheh.github.io)
 //
 // The target repository holds only the built files, one commit per deploy,
 // on its `main` branch. Pages there serves `main` from the root folder. Use a
@@ -25,7 +25,7 @@ const run = (cmd, args, cwd) =>
 const commit = run("git", ["rev-parse", "--short", "HEAD"]);
 const dirty = run("git", ["status", "--porcelain", "--untracked-files=no"]);
 
-const dir = mkdtempSync(path.join(tmpdir(), "dast-deploy-"));
+const dir = mkdtempSync(path.join(tmpdir(), "sarv-deploy-"));
 try {
   cpSync(site, dir, { recursive: true });
   run("git", ["init", "-q", "-b", "main"], dir);

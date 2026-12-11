@@ -6,7 +6,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { startServer } from "../scripts/serve.mjs";
 import { useEnglishInterface } from "./ui-helpers.mjs";
-const browser = process.env.DAST_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.SARV_BROWSER === "helium" ? "helium" : "chromium";
 const profile = await mkdtemp(path.join(tmpdir(), "quill-live-"));
 const extension = path.resolve("dist");
 const server = await startServer(0);
@@ -114,7 +114,7 @@ try {
   pass(
     "all reported Persian spelling/half-space/punctuation mistakes appear together through real extension messages",
   );
-  const quill = page.locator("dast-assistant");
+  const quill = page.locator("sarv-assistant");
   await quill
     .getByRole("button", { name: "غلط املایی احتمالی: کتاپ", exact: true })
     .click();

@@ -6,7 +6,7 @@ import { loginView } from "./login-view";
 import { el } from "./dom";
 import { migrateLegacyStorage } from "../../src/legacy-storage";
 
-// Settings and sign-in saved while Dast was called Vira.
+// Settings and sign-in saved while Sarv was called Vira.
 migrateLegacyStorage();
 document.head.append(el("style", {}, themeStyles));
 void getSettings().then((settings) => {

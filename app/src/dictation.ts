@@ -1,5 +1,5 @@
 /**
- * Persian dictation on the device: Dast's speech worker and model, the same
+ * Persian dictation on the device: Sarv's speech worker and model, the same
  * as the extension's. Audio never leaves the device.
  */
 import { serverUrl } from "./api";
@@ -10,17 +10,17 @@ let nextId = 0;
 const pending = new Map<number, (data: any) => void>();
 let onProgress: ((loaded: number, total: number) => void) | undefined;
 
-/** The apps and the server's website take the model from Dast's own server.
+/** The apps and the server's website take the model from Sarv's own server.
  * The static website has none: its worker downloads the pinned file from
  * Hugging Face (size and SHA-256 checked there). */
 const mirror = () =>
-  DAST_STATIC
+  SARV_STATIC
     ? ""
     : new URL(`${serverUrl()}/models/koochik.onnx`, location.href).href;
 
 /** Whether the server has the model to download. */
 export async function modelOnServer() {
-  if (DAST_STATIC) return true;
+  if (SARV_STATIC) return true;
   try {
     return (await fetch(mirror(), { method: "HEAD" })).ok;
   } catch {

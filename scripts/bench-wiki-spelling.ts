@@ -1,4 +1,4 @@
-// Scores Dast on the spelling fixes Persian Wikipedia editors made.
+// Scores Sarv on the spelling fixes Persian Wikipedia editors made.
 //
 // Data: "Persian (Farsi) Wikipedia Spelling Corrections"
 //   (huggingface.co/datasets/Phazel/persian-wikipedia-spelling-corrections,
@@ -33,7 +33,7 @@
 // 3. With --candidates FILE: pairs from the TRAIN split (non_word, fix_tier
 //    sure, confidence high) where Hunspell (dictionary-fa) rejects the wrong
 //    word and accepts the right one: candidates for fixing as you type,
-//    written to FILE with whether Dast already auto-fixes each, alone and in
+//    written to FILE with whether Sarv already auto-fixes each, alone and in
 //    one of its train sentences.
 //
 // In the word groups, fixes that only join words across a space (a space the
@@ -317,7 +317,7 @@ function score(text: string, issues: Found[], expected: string) {
   const fixes = (i: Found, k: number) =>
     k < i.replacements.length && norm(applyFix(text, i, k)) === expected;
   const top1 = issues.find((i) => fixes(i, 0));
-  // The same, but blind to spaces and half-spaces: Dast's «می‌توانند» for an
+  // The same, but blind to spaces and half-spaces: Sarv's «می‌توانند» for an
   // editor's «میتوانند» or «می توانند».
   const loose = (t: string) => t.replace(/[\s\u200c]/g, "");
   const top1Lenient = issues.some(
@@ -634,7 +634,7 @@ async function candidates(file: string) {
     }
   }
   const out = [
-    ["wrong", "right", "edits", "editors", "p_fix", "dast_alone", "dast_alone_first", "dast_in_sentence", "dast_sentence_first"].join("\t"),
+    ["wrong", "right", "edits", "editors", "p_fix", "sarv_alone", "sarv_alone_first", "sarv_in_sentence", "sarv_sentence_first"].join("\t"),
   ];
   const t = { alone: 0, aloneFlagged: 0, aloneTop1: 0, inSentence: 0, sentences: 0, sentenceTop1: 0, either: 0 };
   const start = performance.now();
@@ -681,13 +681,13 @@ async function candidates(file: string) {
     trainPairsNonWordSureHigh: considered,
     hunspellRejectsWrongAcceptsRight: kept.length,
     editsCovered: kept.reduce((n, r) => n + Number(r.edits), 0),
-    dastFlagsAlone: t.aloneFlagged,
-    dastFirstSuggestionRightAlone: t.aloneTop1,
-    dastAutoFixesAlone: t.alone,
+    sarvFlagsAlone: t.aloneFlagged,
+    sarvFirstSuggestionRightAlone: t.aloneTop1,
+    sarvAutoFixesAlone: t.alone,
     withTrainSentence: t.sentences,
-    dastFirstSuggestionRightInSentence: t.sentenceTop1,
-    dastAutoFixesInSentence: t.inSentence,
-    dastAutoFixesEither: t.either,
+    sarvFirstSuggestionRightInSentence: t.sentenceTop1,
+    sarvAutoFixesInSentence: t.inSentence,
+    sarvAutoFixesEither: t.either,
     seconds: Math.round((performance.now() - start) / 1000),
   };
 }

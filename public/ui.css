@@ -1,5 +1,5 @@
 :root {
-  font-family: var(--font, "Dast Estedad", Vazirmatn, sans-serif);
+  font-family: var(--font, "Sarv Estedad", Vazirmatn, sans-serif);
   color: var(--fg);
   background: var(--bg);
   font-synthesis: none;
@@ -8,7 +8,7 @@
 /* Persian interface: a Persian-first font stack, and no tight tracking,
    which breaks joined Persian letters apart. */
 :root:lang(fa) {
-  font-family: var(--font, "Dast Estedad", Vazirmatn, sans-serif);
+  font-family: var(--font, "Sarv Estedad", Vazirmatn, sans-serif);
 }
 :root:lang(fa) * {
   letter-spacing: normal !important;
@@ -824,8 +824,8 @@ button:active {
    user: sections rise in on load, switches spring, buttons lift. All motion
    uses the duration tokens, which drop to nothing under reduced motion. */
 body {
-  /* Chrome gives extension pages its own body font; use Dast's. */
-  font-family: var(--font, "Dast Estedad", Vazirmatn, sans-serif);
+  /* Chrome gives extension pages its own body font; use Sarv's. */
+  font-family: var(--font, "Sarv Estedad", Vazirmatn, sans-serif);
   background:
     radial-gradient(
       60rem 26rem at 85% -8rem,
@@ -903,7 +903,7 @@ h1,
 .local-note,
 .popup-main > *,
 .popup-footer {
-  animation: dast-rise var(--slow) var(--ease) both;
+  animation: sarv-rise var(--slow) var(--ease) both;
 }
 .page-heading {
   animation-delay: 0ms;
@@ -940,7 +940,7 @@ h1,
     color-mix(in srgb, var(--saffron) 8%, var(--bg))
   );
 }
-@keyframes dast-rise {
+@keyframes sarv-rise {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -1045,7 +1045,7 @@ textarea:focus {
   padding-inline: 12px 4px;
   background: var(--tint);
   border-color: transparent;
-  animation: dast-rise var(--mid) var(--spring) both;
+  animation: sarv-rise var(--mid) var(--spring) both;
 }
 .remove-word {
   border-radius: 999px;
@@ -1062,9 +1062,9 @@ textarea:focus {
 .local-badge > span {
   background: var(--accent);
   box-shadow: 0 0 0 0 var(--accent);
-  animation: dast-breathe 2.8s var(--ease) infinite;
+  animation: sarv-breathe 2.8s var(--ease) infinite;
 }
-@keyframes dast-breathe {
+@keyframes sarv-breathe {
   50% {
     box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 0%, transparent);
   }
@@ -1195,7 +1195,7 @@ textarea:focus {
   transition:
     transform var(--mid) var(--spring),
     box-shadow var(--mid) var(--ease);
-  animation: dast-rise var(--slow) var(--ease) both;
+  animation: sarv-rise var(--slow) var(--ease) both;
 }
 .dictate-button svg {
   flex: none;
@@ -1223,9 +1223,9 @@ textarea:focus {
   line-height: 1.5;
 }
 .dictate-button.shake {
-  animation: dast-shake 0.4s var(--ease);
+  animation: sarv-shake 0.4s var(--ease);
 }
-@keyframes dast-shake {
+@keyframes sarv-shake {
   25% {
     transform: translateX(-4px);
   }

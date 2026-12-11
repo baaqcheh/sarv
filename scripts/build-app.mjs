@@ -1,7 +1,7 @@
-// Builds Dast, the app (website, iOS, Android) → app/www, and its test
+// Builds Sarv, the app (website, iOS, Android) → app/www, and its test
 // server → app/server-dist. Reuses the extension build's packaged assets.
 //
-// DAST_STATIC=1 builds the static website instead → app/web: no server, no
+// SARV_STATIC=1 builds the static website instead → app/web: no server, no
 // sign-in, AI with the visitor's own key. Every URL is relative, so it works
 // under any path (GitHub Pages). app/web-static is copied on top of
 // app/static: the editor page (write.html), the landing page and the rest.
@@ -17,7 +17,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-const STATIC = process.env.DAST_STATIC === "1";
+const STATIC = process.env.SARV_STATIC === "1";
 const out = STATIC ? "app/web" : "app/www";
 try {
   await access("dist/lt.wasm");
@@ -73,14 +73,14 @@ const common = {
   sourcemap: !STATIC,
   legalComments: "none",
   minify: process.env.NODE_ENV === "production",
-  // Drops the branches DAST_STATIC turns off (the server's sign-in, quota
+  // Drops the branches SARV_STATIC turns off (the server's sign-in, quota
   // and messages), so the website's files hold only what it uses.
   minifySyntax: STATIC || process.env.NODE_ENV === "production",
   define: {
     process: "undefined",
-    DAST_STATIC: JSON.stringify(STATIC),
-    DAST_SERVER: JSON.stringify(
-      process.env.DAST_SERVER ??
+    SARV_STATIC: JSON.stringify(STATIC),
+    SARV_SERVER: JSON.stringify(
+      process.env.SARV_SERVER ??
         process.env.VIRA_SERVER ??
         "http://localhost:8787",
     ),
@@ -129,14 +129,14 @@ for (const root of [...packages.keys()].sort()) {
 }
 await writeFile(
   `${out}/licenses/app-libraries.txt`,
-  `Libraries bundled in Dast's app scripts, with their licences.\n\n${notices.join("\n")}`,
+  `Libraries bundled in Sarv's app scripts, with their licences.\n\n${notices.join("\n")}`,
 );
 console.log(
   `${notices.length} bundled libraries listed in licenses/app-libraries.txt`,
 );
 
 if (STATIC) {
-  console.log("Built Dast static website → app/web");
+  console.log("Built Sarv static website → app/web");
   process.exit(0);
 }
 
@@ -153,4 +153,4 @@ await build({
     js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
   },
 });
-console.log("Built Dast app → app/www, server → app/server-dist");
+console.log("Built Sarv app → app/www, server → app/server-dist");

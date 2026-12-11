@@ -42,7 +42,7 @@ const config = JSON.parse(
 config.providers.claude = fake;
 await writeFile(path.join(bridge, "config.json"), JSON.stringify(config));
 const server = await startServer(0);
-const browser = process.env.DAST_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.SARV_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -94,7 +94,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("dast-assistant");
+  const q = page.locator("sarv-assistant");
   await draft.fill("شروع. این بخش به لحن تازه‌ای نیاز دارد. پایان.");
   await expect(q).toBeAttached();
   await draft.evaluate((node) => {

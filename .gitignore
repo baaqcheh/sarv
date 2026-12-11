@@ -28,7 +28,7 @@ bench/results/
 scripts/*.local.mjs
 scripts/*.local.ts
 
-# Dast app builds and the test server's accounts
+# Sarv app builds and the test server's accounts
 app/www/
 app/web/
 app/server-dist/

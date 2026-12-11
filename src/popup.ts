@@ -127,7 +127,7 @@ dictate.addEventListener("click", async () => {
   if (result?.error === "unavailable")
     dictateHelp.textContent = t("popup.dictateUnavailable");
   else if (result?.error === "reload" && tab?.id) {
-    // Pages open from before Dast was installed or updated have no Dast yet.
+    // Pages open from before Sarv was installed or updated have no Sarv yet.
     reloadTab = tab.id;
     dictateHelp.textContent = t("popup.dictateReload");
   } else dictateHelp.textContent = t("popup.dictateNoField");

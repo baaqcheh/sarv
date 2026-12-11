@@ -1,4 +1,4 @@
-/** Runs Dast's Persian checker (the extension's own worker) on the page. */
+/** Runs Sarv's Persian checker (the extension's own worker) on the page. */
 import type { EngineOptions, Issue } from "../../src/engine";
 
 const LIMIT = 18000;

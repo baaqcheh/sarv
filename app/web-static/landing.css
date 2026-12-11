@@ -1,4 +1,4 @@
-/* Dast's landing and privacy pages. No script runs here, so the colour
+/* Sarv's landing and privacy pages. No script runs here, so the colour
    tokens are copied from src/theme.ts (themeStyles) instead of injected. */
 :root {
   color-scheme: light dark;
@@ -14,7 +14,7 @@
   --focus: #2b8c71;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --fast: 140ms;
-  --font: "Dast Estedad", Vazirmatn, "Segoe UI", Tahoma, "Geeza Pro",
+  --font: "Sarv Estedad", Vazirmatn, "Segoe UI", Tahoma, "Geeza Pro",
     sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -102,7 +102,7 @@ a:hover {
 }
 .brand.wordmark img {
   width: 112px;
-  height: 112px;
+  height: 137px;
   border-radius: 26px;
 }
 .brand.small img {

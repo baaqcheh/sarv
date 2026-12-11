@@ -1,4 +1,4 @@
-"""Writes the fixture Dast's TypeScript port is checked against: python scripts/golden.py BUNDLE LEXICON PERSPELL OUTPUT
+"""Writes the fixture Sarv's TypeScript port is checked against: python scripts/golden.py BUNDLE LEXICON PERSPELL OUTPUT
 
 For raw strings (edge cases, then PerSpell sentences) it records what the Python engine does
 with the quantized ONNX model: the tokens, every judged word's model inputs and flags, the

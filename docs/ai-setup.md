@@ -1,6 +1,6 @@
 # Connect your own AI
 
-Spelling and grammar work immediately after installing Dast. This guide is only for rewrites, translation and AI context checks.
+Spelling and grammar work immediately after installing Sarv. This guide is only for rewrites, translation and AI context checks.
 
 ## What you need
 
@@ -8,12 +8,12 @@ Spelling and grammar work immediately after installing Dast. This guide is only 
 - An installed, signed-in **Claude Code** or **Codex** CLI, with access to the requested model.
 - Node.js 22 or newer to run the current helper.
 
-Your provider's account requirements and usage limits apply. A ChatGPT or Claude login in a browser tab alone does not connect Dast to its CLI.
+Your provider's account requirements and usage limits apply. A ChatGPT or Claude login in a browser tab alone does not connect Sarv to its CLI.
 
 ## Use the built-in guide
 
-1. Open Dast's **All settings** and choose **Help & setup**.
-2. Expand **Your AI**. Dast checks the local helper and installed CLIs automatically.
+1. Open Sarv's **All settings** and choose **Help & setup**.
+2. Expand **Your AI**. Sarv checks the local helper and installed CLIs automatically.
 3. If the helper is already connected, its installation steps are hidden. Choose your provider in the AI settings.
 4. If it is missing, follow the copyable commands in that page. Download the bundled helper ZIP and run the command shown for your installed extension.
 5. Generate a rewrite of a non-sensitive sample sentence to verify sign-in and model access.
@@ -40,7 +40,7 @@ Other options are `--extension-path`, `--browser-root` and `--install-dir`. Test
 
 ## Data and troubleshooting
 
-Only an explicit AI action sends text to your provider. The helper does not add an AI account to Dast or copy your login tokens into the extension.
+Only an explicit AI action sends text to your provider. The helper does not add an AI account to Sarv or copy your login tokens into the extension.
 
 - **Helper not found:** Run the guide's helper command for the extension ID you are using.
 - **CLI not found:** Install the chosen CLI, then refresh its registration through the guide.

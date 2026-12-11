@@ -2,7 +2,7 @@
 // prefix, the way GitHub Pages serves a project site (/<repo>/). No headers
 // beyond Content-Type: GitHub Pages sends no COOP/COEP either.
 //
-//   node scripts/serve-web.mjs [prefix] [port]     (defaults: /dast/ 4180)
+//   node scripts/serve-web.mjs [prefix] [port]     (defaults: /sarv/ 4180)
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -35,7 +35,7 @@ const TYPES = {
 
 export async function startWebServer({
   root = path.resolve("app/web"),
-  prefix = "/dast/",
+  prefix = "/sarv/",
   port = 0,
 } = {}) {
   root = path.resolve(root);
@@ -48,7 +48,7 @@ export async function startWebServer({
     } catch {
       return res.writeHead(400).end();
     }
-    // Like GitHub Pages: /dast redirects to /dast/.
+    // Like GitHub Pages: /sarv redirects to /sarv/.
     if (pathname === prefix.slice(0, -1))
       return res.writeHead(301, { Location: prefix }).end();
     if (!pathname.startsWith(prefix))
@@ -81,10 +81,10 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 ) {
-  const prefix = process.argv[2] || "/dast/";
+  const prefix = process.argv[2] || "/sarv/";
   const port = Number(process.argv[3] || process.env.PORT || 4180);
   const server = await startWebServer({ prefix, port });
   console.log(
-    `Dast website: http://127.0.0.1:${server.address().port}${prefix.startsWith("/") ? "" : "/"}${prefix}${prefix.endsWith("/") ? "" : "/"}`,
+    `Sarv website: http://127.0.0.1:${server.address().port}${prefix.startsWith("/") ? "" : "/"}${prefix}${prefix.endsWith("/") ? "" : "/"}`,
   );
 }

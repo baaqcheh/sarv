@@ -23,7 +23,7 @@ interface IssueState {
   decorations: DecorationSet;
 }
 
-export const issuesKey = new PluginKey<IssueState>("dast-issues");
+export const issuesKey = new PluginKey<IssueState>("sarv-issues");
 
 function decorate(doc: PMNode, issues: Located[], active: string | null) {
   return DecorationSet.create(
@@ -33,7 +33,7 @@ function decorate(doc: PMNode, issues: Located[], active: string | null) {
         issue.from,
         issue.to,
         {
-          class: `dast-issue dast-${issue.category}${issue.key === active ? " is-active" : ""}`,
+          class: `sarv-issue sarv-${issue.category}${issue.key === active ? " is-active" : ""}`,
           "data-issue": issue.key,
         },
         { key: issue.key },
@@ -73,7 +73,7 @@ export function issueState(state: EditorState) {
 }
 
 export const Issues = Extension.create({
-  name: "dastIssues",
+  name: "sarvIssues",
   addProseMirrorPlugins() {
     return [
       new Plugin<IssueState>({

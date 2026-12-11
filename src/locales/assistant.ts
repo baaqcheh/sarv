@@ -11,8 +11,8 @@ export const assistant = defineMessages(
 
     // In-page assistant panel
     "assistant.selectionToolbar": "Actions for selected text",
-    "assistant.panel": "Dast writing assistant",
-    "assistant.title": "Dast",
+    "assistant.panel": "Sarv writing assistant",
+    "assistant.title": "Sarv",
     "assistant.openSettings": "Open settings",
     "assistant.close": "Close assistant",
     "dictation.title": "Dictation",
@@ -28,14 +28,14 @@ export const assistant = defineMessages(
     "dictation.inserted": "Your words were written. Undo is available.",
     "dictation.setupTitle": "Persian dictation on your own computer",
     "dictation.setupNote":
-      "Dast needs to download the Shenava speech model once (230 MB). After that, dictation works offline and your voice never leaves this computer.",
+      "Sarv needs to download the Shenava speech model once (230 MB). After that, dictation works offline and your voice never leaves this computer.",
     "dictation.download": "Download the model (230 MB)",
     "dictation.downloading": "Downloading… {percent}%",
     "dictation.permissionTitle": "Allow the microphone once",
     "dictation.permissionNote":
-      "Chrome asks for microphone access on Dast's own page, once. After that you can dictate on any website.",
+      "Chrome asks for microphone access on Sarv's own page, once. After that you can dictate on any website.",
     "dictation.permissionDenied":
-      "The microphone is blocked for Dast. Open Dast's page, allow the microphone, then try again.",
+      "The microphone is blocked for Sarv. Open Sarv's page, allow the microphone, then try again.",
     "dictation.grant": "Open the microphone page",
     "dictation.tooShort":
       "Nothing was heard. Speak a little longer and try again.",
@@ -184,15 +184,15 @@ export const assistant = defineMessages(
     "shortcut.navigate": "Next / previous correction",
     "shortcut.accept": "Accept correction",
     "shortcut.dismiss": "Dismiss correction",
-    "shortcut.undo": "Undo Dast edit",
+    "shortcut.undo": "Undo Sarv edit",
     "shortcut.close": "Close",
 
     // Errors
     "error.checkUnavailable": "Local grammar check unavailable.",
     "error.checkUnavailableReload":
-      "Local grammar check unavailable. Reload Dast and try again.",
+      "Local grammar check unavailable. Reload Sarv and try again.",
     "error.localCheckStart":
-      "Local checking could not start. Reload Dast and try again.",
+      "Local checking could not start. Reload Sarv and try again.",
     "error.draftTooLong": "Draft exceeds the live check limit.",
     "error.selectLength":
       "Select between {min} and {max} characters to rewrite.",
@@ -205,9 +205,9 @@ export const assistant = defineMessages(
       "The draft changed. Select the text field to refresh suggestions.",
     "error.selectField": "Select a text field on this page first.",
     "error.helperMissing":
-      "Dast’s local helper is not installed. Open the setup guide to connect your AI.",
+      "Sarv’s local helper is not installed. Open the setup guide to connect your AI.",
     "error.helperNotConnected":
-      "Dast’s local helper is not connected. Open the setup guide and run the helper installation command.",
+      "Sarv’s local helper is not connected. Open the setup guide and run the helper installation command.",
     "error.aiTimeout":
       "The local AI request timed out. Try again or choose another provider in Settings.",
     "error.bridgeInvalid": "The local AI bridge returned an invalid response.",
@@ -216,22 +216,22 @@ export const assistant = defineMessages(
     "error.rewriteCancelled": "The rewrite was cancelled.",
     "error.bridgeUnreachable": "Could not contact the local AI bridge.",
     "provider.error.MISSING_KEY":
-      "Add your {provider} API key in Dast's settings.",
+      "Add your {provider} API key in Sarv's settings.",
     "provider.error.MISSING_MODEL":
-      "Choose a {provider} model in Dast's settings.",
-    "provider.error.MISSING_URL": "Enter the API address in Dast's settings.",
+      "Choose a {provider} model in Sarv's settings.",
+    "provider.error.MISSING_URL": "Enter the API address in Sarv's settings.",
     "provider.error.INVALID_KEY":
-      "{provider} did not accept the API key. Check it in Dast's settings.",
+      "{provider} did not accept the API key. Check it in Sarv's settings.",
     "provider.error.RATE_LIMITED":
       "{provider} rate limit reached. Wait a moment, or check your plan's limits.",
     "provider.error.MODEL_NOT_FOUND":
-      "{provider} could not find this model. Choose another in Dast's settings.",
+      "{provider} could not find this model. Choose another in Sarv's settings.",
     "provider.error.UNREACHABLE":
       "Could not reach {provider}. Check your connection and the API address.",
     "provider.error.UNREACHABLE_OLLAMA":
       "Could not reach Ollama. Make sure it is running, and allow extensions with OLLAMA_ORIGINS=chrome-extension://*.",
     "provider.error.ORIGIN_BLOCKED":
-      "Ollama blocked the request from Dast. Start Ollama with OLLAMA_ORIGINS=chrome-extension://* and try again.",
+      "Ollama blocked the request from Sarv. Start Ollama with OLLAMA_ORIGINS=chrome-extension://* and try again.",
     "provider.error.REFUSED": "{provider} declined this request.",
     "provider.error.EMPTY": "{provider} returned no text. Try again.",
     "provider.error.CANCELLED": "The rewrite was cancelled.",
@@ -248,8 +248,8 @@ export const assistant = defineMessages(
     "assistant.undoLast": "واگرد آخرین اصلاح",
 
     "assistant.selectionToolbar": "گزینه‌های متن انتخاب‌شده",
-    "assistant.panel": "دستیار نوشتن «دست»",
-    "assistant.title": "دست",
+    "assistant.panel": "دستیار نوشتن «سرو»",
+    "assistant.title": "سرو",
     "assistant.openSettings": "باز کردن تنظیمات",
     "assistant.close": "بستن دستیار",
     "dictation.title": "گفتار به نوشتار",
@@ -265,14 +265,14 @@ export const assistant = defineMessages(
     "dictation.inserted": "گفته‌هایتان نوشته شد. می‌توانید واگرد کنید.",
     "dictation.setupTitle": "گفتار فارسی به نوشتار، روی رایانهٔ خودتان",
     "dictation.setupNote":
-      "«دست» یک بار مدل گفتاری «شنوا» را بارگیری می‌کند (۲۳۰ مگابایت). پس از آن، تبدیل گفتار بدون اینترنت کار می‌کند و صدای شما از این رایانه بیرون نمی‌رود.",
+      "«سرو» یک بار مدل گفتاری «شنوا» را بارگیری می‌کند (۲۳۰ مگابایت). پس از آن، تبدیل گفتار بدون اینترنت کار می‌کند و صدای شما از این رایانه بیرون نمی‌رود.",
     "dictation.download": "بارگیری مدل (۲۳۰ مگابایت)",
     "dictation.downloading": "در حال بارگیری… {percent}٪",
     "dictation.permissionTitle": "یک بار اجازهٔ میکروفون بدهید",
     "dictation.permissionNote":
-      "کروم یک بار، در صفحهٔ خود «دست»، اجازهٔ میکروفون را می‌پرسد. پس از آن در هر وب‌سایتی می‌توانید بگویید و بنویسید.",
+      "کروم یک بار، در صفحهٔ خود «سرو»، اجازهٔ میکروفون را می‌پرسد. پس از آن در هر وب‌سایتی می‌توانید بگویید و بنویسید.",
     "dictation.permissionDenied":
-      "میکروفون برای «دست» بسته است. صفحهٔ «دست» را باز کنید، اجازهٔ میکروفون بدهید و دوباره امتحان کنید.",
+      "میکروفون برای «سرو» بسته است. صفحهٔ «سرو» را باز کنید، اجازهٔ میکروفون بدهید و دوباره امتحان کنید.",
     "dictation.grant": "باز کردن صفحهٔ میکروفون",
     "dictation.tooShort":
       "صدایی شنیده نشد. کمی بیشتر صحبت کنید و دوباره امتحان کنید.",
@@ -415,14 +415,14 @@ export const assistant = defineMessages(
     "shortcut.navigate": "اصلاح بعدی / قبلی",
     "shortcut.accept": "پذیرفتن اصلاح",
     "shortcut.dismiss": "نادیده گرفتن اصلاح",
-    "shortcut.undo": "واگرد ویرایش «دست»",
+    "shortcut.undo": "واگرد ویرایش «سرو»",
     "shortcut.close": "بستن",
 
     "error.checkUnavailable": "بررسی محلی دستور زبان در دسترس نیست.",
     "error.checkUnavailableReload":
-      "بررسی محلی دستور زبان در دسترس نیست. «دست» را از نو بارگذاری کنید و دوباره تلاش کنید.",
+      "بررسی محلی دستور زبان در دسترس نیست. «سرو» را از نو بارگذاری کنید و دوباره تلاش کنید.",
     "error.localCheckStart":
-      "بررسی محلی آغاز نشد. «دست» را از نو بارگذاری کنید و دوباره تلاش کنید.",
+      "بررسی محلی آغاز نشد. «سرو» را از نو بارگذاری کنید و دوباره تلاش کنید.",
     "error.draftTooLong": "متن از سقف بررسی زنده بلندتر است.",
     "error.selectLength":
       "برای بازنویسی، بین {min} تا {max} نویسه انتخاب کنید.",
@@ -436,9 +436,9 @@ export const assistant = defineMessages(
       "متن تغییر کرد. برای به‌روز شدن پیشنهادها، کادر متن را انتخاب کنید.",
     "error.selectField": "اول یک کادر متن در این صفحه انتخاب کنید.",
     "error.helperMissing":
-      "برنامهٔ کمکی محلی «دست» نصب نیست. برای اتصال هوش مصنوعی، راهنمای راه‌اندازی را باز کنید.",
+      "برنامهٔ کمکی محلی «سرو» نصب نیست. برای اتصال هوش مصنوعی، راهنمای راه‌اندازی را باز کنید.",
     "error.helperNotConnected":
-      "برنامهٔ کمکی محلی «دست» متصل نیست. راهنمای راه‌اندازی را باز کنید و فرمان نصب برنامهٔ کمکی را اجرا کنید.",
+      "برنامهٔ کمکی محلی «سرو» متصل نیست. راهنمای راه‌اندازی را باز کنید و فرمان نصب برنامهٔ کمکی را اجرا کنید.",
     "error.aiTimeout":
       "مهلت درخواست هوش مصنوعی محلی تمام شد. دوباره تلاش کنید یا در تنظیمات سرویس دیگری انتخاب کنید.",
     "error.bridgeInvalid": "پل هوش مصنوعی محلی پاسخ نامعتبری برگرداند.",
@@ -447,22 +447,22 @@ export const assistant = defineMessages(
     "error.rewriteCancelled": "بازنویسی لغو شد.",
     "error.bridgeUnreachable": "ارتباط با پل هوش مصنوعی محلی برقرار نشد.",
     "provider.error.MISSING_KEY":
-      "کلید API {provider} را در تنظیمات «دست» وارد کنید.",
+      "کلید API {provider} را در تنظیمات «سرو» وارد کنید.",
     "provider.error.MISSING_MODEL":
-      "یک مدل {provider} را در تنظیمات «دست» انتخاب کنید.",
-    "provider.error.MISSING_URL": "نشانی API را در تنظیمات «دست» وارد کنید.",
+      "یک مدل {provider} را در تنظیمات «سرو» انتخاب کنید.",
+    "provider.error.MISSING_URL": "نشانی API را در تنظیمات «سرو» وارد کنید.",
     "provider.error.INVALID_KEY":
-      "{provider} کلید API را نپذیرفت. آن را در تنظیمات «دست» بررسی کنید.",
+      "{provider} کلید API را نپذیرفت. آن را در تنظیمات «سرو» بررسی کنید.",
     "provider.error.RATE_LIMITED":
       "به سقف درخواست‌های {provider} رسیده‌اید. کمی صبر کنید یا محدودیت‌های طرح خود را بررسی کنید.",
     "provider.error.MODEL_NOT_FOUND":
-      "{provider} این مدل را پیدا نکرد. مدل دیگری را در تنظیمات «دست» انتخاب کنید.",
+      "{provider} این مدل را پیدا نکرد. مدل دیگری را در تنظیمات «سرو» انتخاب کنید.",
     "provider.error.UNREACHABLE":
       "ارتباط با {provider} برقرار نشد. اتصال اینترنت و نشانی API را بررسی کنید.",
     "provider.error.UNREACHABLE_OLLAMA":
       "ارتباط با Ollama برقرار نشد. مطمئن شوید در حال اجراست و با OLLAMA_ORIGINS=chrome-extension://* به افزونه‌ها اجازه دهید.",
     "provider.error.ORIGIN_BLOCKED":
-      "Ollama درخواست «دست» را مسدود کرد. Ollama را با OLLAMA_ORIGINS=chrome-extension://* اجرا کنید و دوباره تلاش کنید.",
+      "Ollama درخواست «سرو» را مسدود کرد. Ollama را با OLLAMA_ORIGINS=chrome-extension://* اجرا کنید و دوباره تلاش کنید.",
     "provider.error.REFUSED": "{provider} این درخواست را رد کرد.",
     "provider.error.EMPTY": "{provider} متنی برنگرداند. دوباره تلاش کنید.",
     "provider.error.CANCELLED": "بازنویسی لغو شد.",

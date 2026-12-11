@@ -1,4 +1,4 @@
-/* Dast, the app. Colours and motion come from Dast's theme (src/theme.ts). */
+/* Sarv, the app. Colours and motion come from Sarv's theme (src/theme.ts). */
 :root {
   font-family: var(--font);
   color: var(--fg);
@@ -360,7 +360,7 @@ p {
   height: 0;
   pointer-events: none;
 }
-.dast-issue {
+.sarv-issue {
   text-decoration: underline 2.5px;
   text-underline-offset: 7px;
   text-decoration-skip-ink: none;
@@ -368,19 +368,19 @@ p {
   border-radius: 3px;
   transition: background var(--fast) var(--ease);
 }
-.dast-correctness {
+.sarv-correctness {
   text-decoration-color: #d93025;
 }
-.dast-clarity {
+.sarv-clarity {
   text-decoration-color: #1a73e8;
 }
-.dast-engagement {
+.sarv-engagement {
   text-decoration-color: #188038;
 }
-.dast-delivery {
+.sarv-delivery {
   text-decoration-color: #9334e6;
 }
-.dast-issue.is-active {
+.sarv-issue.is-active {
   background: color-mix(in srgb, var(--saffron) 28%, transparent);
 }
 
@@ -444,16 +444,16 @@ p {
     box-shadow var(--mid) var(--ease),
     border-color var(--mid) var(--ease);
 }
-.card.dast-correctness {
+.card.sarv-correctness {
   border-inline-start-color: #d93025;
 }
-.card.dast-clarity {
+.card.sarv-clarity {
   border-inline-start-color: #1a73e8;
 }
-.card.dast-engagement {
+.card.sarv-engagement {
   border-inline-start-color: #188038;
 }
-.card.dast-delivery {
+.card.sarv-delivery {
   border-inline-start-color: #9334e6;
 }
 .card.active {
@@ -864,7 +864,7 @@ progress {
     font-size: 13pt;
     min-height: 0;
   }
-  .dast-issue {
+  .sarv-issue {
     text-decoration: none;
     background: none !important;
   }

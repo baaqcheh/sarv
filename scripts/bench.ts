@@ -1,4 +1,4 @@
-// Dast's Persian checking benchmark. See bench/README.md.
+// Sarv's Persian checking benchmark. See bench/README.md.
 //
 //   node bench/fetch.mjs                    # once: public data
 //   npx tsx scripts/bench.ts                # score this checkout
@@ -53,7 +53,7 @@ const [wasm, pack, aff, dic] = await Promise.all([
   readFile("node_modules/dictionary-fa/index.dic", "utf8"),
 ]);
 
-async function dastChecker(src: string): Promise<Check> {
+async function sarvChecker(src: string): Promise<Check> {
   const { createLtChecker } = await import(
     pathToFileURL(path.resolve(src, "src/lt-engine.ts")).href
   );
@@ -94,7 +94,7 @@ function hunspellChecker(): Check {
     });
 }
 
-const check = args.baseline ? hunspellChecker() : await dastChecker(args.src);
+const check = args.baseline ? hunspellChecker() : await sarvChecker(args.src);
 
 /** Applies the first suggestion of each issue, last first. */
 function apply(text: string, issues: Found[], choice = 0) {
@@ -408,7 +408,7 @@ async function cleanText() {
       register: "auto",
     },
   ];
-  // Prose from many fields: written for Dast (bench/domains) and real
+  // Prose from many fields: written for Sarv (bench/domains) and real
   // Wikipedia and Wikisource text (downloaded by bench/fetch.mjs).
   for (const dir of ["bench/domains", "bench/data/domains"])
     for (const file of (await readdir(dir).catch(() => [])).sort())

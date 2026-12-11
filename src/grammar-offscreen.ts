@@ -11,7 +11,7 @@ const pending = new Map<
 // Background replaces this English fallback with a message in the UI language.
 const failure = {
   ok: false,
-  error: "Local checking could not start. Reload Dast and try again.",
+  error: "Local checking could not start. Reload Sarv and try again.",
 };
 function stop() {
   clearTimeout(idle);

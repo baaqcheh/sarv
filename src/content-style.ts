@@ -14,24 +14,24 @@ export const styles = String.raw`
    suggestion slides in from the side it came from, new underlines draw in. */
 button{transition:background-color var(--fast) var(--ease),color var(--fast),transform var(--mid) var(--spring),box-shadow var(--mid) var(--ease)}button:active{transform:scale(.96)}
 .panel{border-radius:22px;border-color:color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);scrollbar-width:thin;transform-origin:50% 0}
-.panel.enter{animation:dast-open var(--slow) var(--spring) calc(0ms - var(--age,0ms)) both}
-@keyframes dast-open{from{opacity:0;transform:translateY(-6px) scale(.94);filter:blur(2px)}60%{opacity:1;filter:none}}
+.panel.enter{animation:sarv-open var(--slow) var(--spring) calc(0ms - var(--age,0ms)) both}
+@keyframes sarv-open{from{opacity:0;transform:translateY(-6px) scale(.94);filter:blur(2px)}60%{opacity:1;filter:none}}
 .head{background:transparent;padding:14px 16px 10px}.brand-icon{width:28px;height:28px;border-radius:9px;transition:transform var(--slow) var(--spring)}.head:hover .brand-icon{transform:rotate(-8deg) scale(1.06)}.title{font-size:15px;font-weight:750;letter-spacing:0}
 .icon{border-radius:10px}.icon:hover{background:var(--hover)}
 .chip{border-radius:999px;padding:4px 10px;transition:background-color var(--fast),color var(--fast)}.chip[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:600}
 .card{margin:0 14px 12px;padding:14px;border-radius:16px;border-color:var(--line);background:var(--bg);box-shadow:0 1px 0 #00000005,0 10px 26px -20px #12382c80}
-.card.enter{animation:dast-card var(--slow) var(--ease) calc(0ms - var(--age,0ms)) both}.card[data-from=next]{--dx:22px}.card[data-from=prev]{--dx:-22px}.card[data-from]:dir(rtl){--flip:-1}
-@keyframes dast-card{from{opacity:0;transform:translateX(calc(var(--dx,0px) * var(--flip,1))) translateY(var(--dy,4px))}}
-.card.enter .replacement{animation:dast-pop var(--slow) var(--spring) calc(90ms - var(--age,0ms)) both}
-@keyframes dast-pop{from{opacity:0;transform:scale(.85)}}
+.card.enter{animation:sarv-card var(--slow) var(--ease) calc(0ms - var(--age,0ms)) both}.card[data-from=next]{--dx:22px}.card[data-from=prev]{--dx:-22px}.card[data-from]:dir(rtl){--flip:-1}
+@keyframes sarv-card{from{opacity:0;transform:translateX(calc(var(--dx,0px) * var(--flip,1))) translateY(var(--dy,4px))}}
+.card.enter .replacement{animation:sarv-pop var(--slow) var(--spring) calc(90ms - var(--age,0ms)) both}
+@keyframes sarv-pop{from{opacity:0;transform:scale(.85)}}
 .card h3{font-weight:700}.replacement{background:var(--tint);color:var(--accent);border-radius:9px;padding:2px 9px;font-weight:700}.old{text-decoration-color:var(--correctness);text-decoration-thickness:1.5px}
 .accept{border-radius:999px;padding:8px 18px;font-weight:650}.accept:hover{background:var(--green-dark);transform:translateY(-1px);box-shadow:0 8px 18px -10px var(--accent)}.accept:active{transform:scale(.95)}
 .list-item{border-radius:12px;transition:background-color var(--fast),border-color var(--fast),transform var(--mid) var(--spring)}.list-item:hover{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 30%,var(--line));transform:translateX(calc(2px * var(--flip,1)))}.list-item:dir(rtl){--flip:-1}
 .letters{margin:-8px 0 12px;font-size:12px;color:var(--accent);background:var(--tint);border-radius:999px;padding:3px 10px;width:fit-content}.panel.standalone{left:auto;inset-inline-end:16px;bottom:16px;top:auto}.panel.standalone .head{justify-content:space-between}.foot{border-top-color:color-mix(in srgb,var(--line) 70%,transparent)}
 .underline{height:6px;border-bottom-width:2.5px;border-radius:0 0 2px 2px;transform-origin:var(--origin,0) 50%;transition:background-color var(--fast)}.underline:hover{background:color-mix(in srgb,currentColor 0%,transparent);border-bottom-width:3px}
-.underline.fresh{animation:dast-draw var(--slow) var(--ease) calc(0ms - var(--age,0ms)) both}
-@keyframes dast-draw{from{transform:scaleX(0);opacity:.2}}
+.underline.fresh{animation:sarv-draw var(--slow) var(--ease) calc(0ms - var(--age,0ms)) both}
+@keyframes sarv-draw{from{transform:scaleX(0);opacity:.2}}
 .word-highlight{border-radius:6px;transition:opacity var(--fast)}
-.selection-actions{border-radius:16px;padding:5px;animation:dast-open var(--mid) var(--spring) both;transform-origin:50% 100%;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.selection-action{border-radius:11px}.selection-action:hover{background:var(--tint);color:var(--accent)}
+.selection-actions{border-radius:16px;padding:5px;animation:sarv-open var(--mid) var(--spring) both;transform-origin:50% 100%;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.selection-action{border-radius:11px}.selection-action:hover{background:var(--tint);color:var(--accent)}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 `;

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fa</string>
 	<key>CFBundleDisplayName</key>
-	<string>دست</string>
+	<string>سرو</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -30,7 +30,7 @@
 		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>«دست» صدای شما را فقط روی همین دستگاه به متن تبدیل می‌کند. Dast turns your speech into text on this device only.</string>
+	<string>«سرو» صدای شما را فقط روی همین دستگاه به متن تبدیل می‌کند. Sarv turns your speech into text on this device only.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

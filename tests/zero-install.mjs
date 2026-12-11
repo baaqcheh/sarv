@@ -7,10 +7,10 @@ import path from "node:path";
 import { startServer } from "../scripts/serve.mjs";
 
 // No helper installation, no Java/LanguageTool, no user account or AI calls.
-const profile = await mkdtemp(path.join(tmpdir(), "dast-zero-install-"));
+const profile = await mkdtemp(path.join(tmpdir(), "sarv-zero-install-"));
 const server = await startServer(0);
-const extension = path.resolve(process.env.DAST_EXTENSION_PATH || "dist");
-const browser = process.env.DAST_BROWSER === "helium" ? "helium" : "chromium";
+const extension = path.resolve(process.env.SARV_EXTENSION_PATH || "dist");
+const browser = process.env.SARV_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -68,7 +68,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("dast-assistant");
+  const q = page.locator("sarv-assistant");
   await editor.fill("من دیروز به بازارر رفتم.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await expect(q).toHaveAttribute("dir", "rtl");
@@ -87,7 +87,7 @@ try {
   // Browser is now offline and all HTTP requests, including loopback, count.
   const initialRequests = requests.length;
   await context.setOffline(true);
-  // Dast is Persian-only: every text is checked by the Persian checker.
+  // Sarv is Persian-only: every text is checked by the Persian checker.
   const update = async (text, language = "fa") => {
     const before = (await state())?.version ?? 0;
     const start = performance.now();

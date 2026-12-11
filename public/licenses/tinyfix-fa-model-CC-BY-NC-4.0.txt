@@ -7,11 +7,11 @@ Attribution-NonCommercial 4.0 International licence (CC BY-NC 4.0):
 https://creativecommons.org/licenses/by-nc/4.0/
 
 You may share and adapt them for non-commercial purposes, with credit to
-Dast (https://github.com/dastgah/dast). Commercial use needs permission.
+Sarv (https://github.com/baaqcheh/sarv). Commercial use needs permission.
 
-This licence covers only those model files. Dast's program code, including
+This licence covers only those model files. Sarv's program code, including
 the code that trains and runs the model, is licensed under GPL-3.0-only (see
-dast-GPL-3.0.txt). tinyfix/english.tsv is derived from CMUdict and keeps
+sarv-GPL-3.0.txt). tinyfix/english.tsv is derived from CMUdict and keeps
 CMUdict's BSD 2-Clause licence (see cmudict-BSD-2-Clause.txt).
 
 The model was trained on Persian web text from HPLT 2.0 (CC0 1.0).

@@ -4,9 +4,9 @@
  * GET requests from the extension, so listing models works, but adds it to
  * the POST that asks for a rewrite, which Ollama answers with 403.
  *
- * This session rule drops the Origin header, only from requests Dast itself
- * makes, and only to the Ollama address in Dast's settings. Web pages are
- * not affected: they still cannot reach Ollama through Dast.
+ * This session rule drops the Origin header, only from requests Sarv itself
+ * makes, and only to the Ollama address in Sarv's settings. Web pages are
+ * not affected: they still cannot reach Ollama through Sarv.
  */
 const RULE_ID = 1;
 

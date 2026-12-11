@@ -1,9 +1,9 @@
 /**
- * Dast was called Vira until December 2026. Page storage saved under the old
+ * Sarv was called Vira until December 2026. Page storage saved under the old
  * name (settings, documents, the sign-in token, the server address and the
  * interface language) moves to the new names.
  *
- * Only for storage that belongs to Dast: the app's own pages and the
+ * Only for storage that belongs to Sarv: the app's own pages and the
  * extension's pages. Never call it from code a content script runs, where
  * localStorage belongs to the website.
  *
@@ -13,7 +13,7 @@
  */
 const OLD = /^vira([.-])/;
 const OLD_INDEX = "vira.docs";
-const INDEX = "dast.docs";
+const INDEX = "sarv.docs";
 const DOC = /^vira\.doc\.(.+)$/;
 
 interface Entry {
@@ -23,7 +23,7 @@ interface Entry {
 }
 
 export function renamedKey(key: string) {
-  return key.replace(OLD, "dast$1");
+  return key.replace(OLD, "sarv$1");
 }
 
 function index(storage: Storage, key: string): Entry[] {
@@ -82,7 +82,7 @@ export function migrateLegacyStorage(storage?: Storage) {
     const oldIndex = storage.getItem(OLD_INDEX) !== null;
     if (oldIndex)
       for (const [id, entry] of oldDocs)
-        if (!docs.has(id) && storage.getItem(`dast.doc.${id}`) !== null)
+        if (!docs.has(id) && storage.getItem(`sarv.doc.${id}`) !== null)
           docs.set(id, entry);
     if (oldIndex || listed)
       storage.setItem(INDEX, JSON.stringify([...docs.values()]));

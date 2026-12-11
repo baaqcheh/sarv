@@ -1,4 +1,4 @@
-# Contributing to Dast
+# Contributing to Sarv
 
 Thanks for helping make writing assistance easier to use.
 
@@ -31,4 +31,4 @@ Run Prettier on changed supported files. Avoid generated output, browser profile
 
 ## License
 
-Dast is a fork of [grammai](https://github.com/zilvestro/grammai). Contributions are made under GPL-3.0-only. Preserve upstream notices and licenses when modifying or redistributing third-party components. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+Sarv is a fork of [grammai](https://github.com/zilvestro/grammai). Contributions are made under GPL-3.0-only. Preserve upstream notices and licenses when modifying or redistributing third-party components. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

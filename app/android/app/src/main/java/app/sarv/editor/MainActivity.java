@@ -1,4 +1,4 @@
-package app.dast.editor;
+package app.sarv.editor;
 
 import com.getcapacitor.BridgeActivity;
 

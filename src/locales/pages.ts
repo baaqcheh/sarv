@@ -4,8 +4,8 @@ import { defineMessages } from "./define";
 export const pages = defineMessages(
   {
     // Shared between pages
-    "pages.brand": "Dast",
-    "pages.settingsTitle": "Dast settings",
+    "pages.brand": "Sarv",
+    "pages.settingsTitle": "Sarv settings",
     "pages.checkWriting": "Check my writing",
     "pages.writingSuggestions": "Writing suggestions",
     "pages.saved": "Preferences saved.",
@@ -22,9 +22,9 @@ export const pages = defineMessages(
     "popup.dictateNoField":
       "First click in a text field on the page, then try again.",
     "popup.dictateUnavailable":
-      "Dast does not run on this page (Chrome's own pages, the Web Store or a PDF). Open a website instead.",
+      "Sarv does not run on this page (Chrome's own pages, the Web Store or a PDF). Open a website instead.",
     "popup.dictateReload":
-      "This page was open before Dast was installed or updated. Press here to reload it, then click in a text field.",
+      "This page was open before Sarv was installed or updated. Press here to reload it, then click in a text field.",
     "popup.checking": "Checking",
     "popup.checkHelp": "Suggestions as you type",
     "popup.allowSite": "Allow on this website",
@@ -35,18 +35,18 @@ export const pages = defineMessages(
     "popup.help.delivery": "Formal or colloquial wording",
     "popup.writingRoom": "Writing room",
     "popup.saveError": "Could not save. Try changing this setting again.",
-    "popup.loadError": "Could not load preferences. Reopen Dast to retry.",
+    "popup.loadError": "Could not load preferences. Reopen Sarv to retry.",
 
     // Settings page
-    "options.title": "Dast — Writing preferences",
+    "options.title": "Sarv — Writing preferences",
     "options.openWritingRoom": "Open writing room",
     "options.headline": "Make room for your voice.",
     "options.intro":
-      "Choose how Dast checks your writing. Changes save automatically.",
+      "Choose how Sarv checks your writing. Changes save automatically.",
     "options.preferences": "Writing preferences",
     "options.font": "Typeface",
     "options.fontHelp":
-      "The typeface of Dast's panels and settings. Your own text keeps the website's font.",
+      "The typeface of Sarv's panels and settings. Your own text keeps the website's font.",
     "options.fontSample": "Write more clearly",
     "font.estedad": "Estedad",
     "font.estedadNote": "Modern and clear (default)",
@@ -71,7 +71,7 @@ export const pages = defineMessages(
     "options.checkHelp": "Show suggestions in supported text fields.",
     "options.fixAsYouType": "Fix typos as I type",
     "options.fixAsYouTypeHelp":
-      "When a word is finished, typos Dast is sure of are fixed. Each fix stays marked so you can change it back.",
+      "When a word is finished, typos Sarv is sure of are fixed. Each fix stays marked so you can change it back.",
     "options.englishInLatin": "English words in English letters",
     "options.englishInLatinHelp":
       "English words Persian has not adopted, such as ریکامند, are written in English letters: a suggestion when typed, and directly in dictation. Words like کامپیوتر stay Persian.",
@@ -95,7 +95,7 @@ export const pages = defineMessages(
     "options.shortcut.navigate": "Next / previous correction",
     "options.shortcut.accept": "Accept correction",
     "options.shortcut.dismiss": "Dismiss correction",
-    "options.shortcut.undo": "Undo Dast edit",
+    "options.shortcut.undo": "Undo Sarv edit",
     "options.shortcut.close": "Close",
     "options.ai": "Bring your own AI",
     "options.aiDescription":
@@ -104,7 +104,7 @@ export const pages = defineMessages(
     "options.aiProviderHelp":
       "Choose the AI tool for rewrites and translations.",
     "options.aiProviderAuto": "Automatic",
-    "options.aiGroupHelper": "On this computer (Dast helper)",
+    "options.aiGroupHelper": "On this computer (Sarv helper)",
     "options.aiGroupApi": "Your API key",
     "options.aiOllama": "Ollama (on this computer)",
     "options.aiCustom": "Custom (OpenAI-compatible)",
@@ -119,7 +119,7 @@ export const pages = defineMessages(
     "options.aiUrlHelp":
       "Base URL of an OpenAI-compatible API, ending before /chat/completions.",
     "options.aiApiNote":
-      "Requests go straight from your browser to the provider with your key; Dast has no server. The provider's terms, privacy policy and usage limits apply.",
+      "Requests go straight from your browser to the provider with your key; Sarv has no server. The provider's terms, privacy policy and usage limits apply.",
     "options.aiModelChoose": "Choose a model from the list, or type its ID.",
     "options.aiModelApiHelp":
       "Type a model ID, or test the connection to pick from the provider's list.",
@@ -130,19 +130,19 @@ export const pages = defineMessages(
     "options.aiApiNextNoKey":
       "Test the connection to load the available models.",
     "options.aiPermissionDenied":
-      "Dast needs permission to contact {provider}. Allow it when Chrome asks, then test again.",
+      "Sarv needs permission to contact {provider}. Allow it when Chrome asks, then test again.",
     "options.aiModel": "Model (optional)",
     "options.aiModelRequired": "Model",
     "options.aiModelHelp":
       "Rewrites use this model or your CLI's default. Translation uses Haiku 5.5 or GPT-6 Luna for speed and cost.",
     "options.aiModelPlaceholder": "CLI default",
     "options.aiFree":
-      "Dast is free. AI features use your own Claude Code or Codex account.",
+      "Sarv is free. AI features use your own Claude Code or Codex account.",
     "options.aiSetupGuide": "Setup guide & copyable commands ↗",
     "options.aiTest": "Test AI connection",
     "options.voice": "Dictation",
     "options.voiceHelp":
-      "Speak Persian and Dast writes it into the text field. Press the microphone in Dast's panel. Speech is turned into text on this computer by the Shenava Koochik model; your voice is never sent anywhere.",
+      "Speak Persian and Sarv writes it into the text field. Press the microphone in Sarv's panel. Speech is turned into text on this computer by the Shenava Koochik model; your voice is never sent anywhere.",
     "options.voiceModel": "Speech model",
     "options.voiceReady": "Ready. Works offline.",
     "options.voiceMissing":
@@ -153,14 +153,14 @@ export const pages = defineMessages(
     "options.voiceDownload": "Download (230 MB)",
     "options.voiceDelete": "Delete",
     "options.voiceMic": "Microphone",
-    "options.voiceMicGranted": "Allowed for Dast.",
+    "options.voiceMicGranted": "Allowed for Sarv.",
     "options.voiceMicPrompt": "Not allowed yet. Chrome asks once.",
     "options.voiceMicDenied":
       "Blocked. Allow it from the icon in the address bar, then reload this page.",
     "options.voiceGrant": "Allow microphone",
     "options.ganjoor": "Real verses from Ganjoor",
     "options.ganjoorHelp":
-      "For the poetic tone, Dast looks up up to three key words of your text on ganjoor.net and lets the AI quote a real couplet with its poet, instead of inventing one.",
+      "For the poetic tone, Sarv looks up up to three key words of your text on ganjoor.net and lets the AI quote a real couplet with its poet, instead of inventing one.",
     "options.aiStatusIdle":
       "Test the connection to check whether your AI tools are available.",
     "options.aiProviderSaved":
@@ -169,7 +169,7 @@ export const pages = defineMessages(
     "options.aiTimeout":
       "The connection check timed out. Check the native bridge installation and try again.",
     "options.aiNoBridge":
-      "Could not reach the local bridge. Install the Dast native bridge, then try again.",
+      "Could not reach the local bridge. Install the Sarv native bridge, then try again.",
     "options.aiInvalidResponse":
       "The local bridge returned an invalid response. Update the bridge and try again.",
     "options.aiDetected": "{name}: detected",
@@ -188,7 +188,7 @@ export const pages = defineMessages(
       "Save your voice, tone or recurring instructions. Your prompts appear in every Rewrite menu.",
     "options.promptsUpdated": "Saved prompts updated.",
     "options.dictionaryDescription":
-      "Add names or words you use often. Dast will leave them as you wrote them.",
+      "Add names or words you use often. Sarv will leave them as you wrote them.",
     "options.wordToAdd": "Word to add",
     "options.addWordPlaceholder": "Add a word",
     "options.addWord": "Add word",
@@ -202,9 +202,9 @@ export const pages = defineMessages(
     "options.duplicateWord": "That word is already in your dictionary.",
     "options.sites": "Paused websites",
     "options.sitesDescription":
-      "Dast stays quiet on these websites. Resume checking whenever you like.",
+      "Sarv stays quiet on these websites. Resume checking whenever you like.",
     "options.sitesEmpty":
-      "No paused websites. You can pause any website from the Dast popup.",
+      "No paused websites. You can pause any website from the Sarv popup.",
     "options.resume": "Resume checking",
     "options.resumeOn": "Resume checking on {domain}",
     "options.resumed": "Checking resumed on {domain}.",
@@ -221,7 +221,7 @@ export const pages = defineMessages(
     "options.privacy": "Privacy policy",
 
     // Side panel
-    "sidepanel.title": "Dast writing assistant",
+    "sidepanel.title": "Sarv writing assistant",
     "sidepanel.openSettings": "Open settings",
     "sidepanel.welcome": "A little clarity, right here.",
     "sidepanel.welcomeBody":
@@ -253,8 +253,8 @@ export const pages = defineMessages(
   },
   {
     // Shared between pages
-    "pages.brand": "دست",
-    "pages.settingsTitle": "تنظیمات «دست»",
+    "pages.brand": "سرو",
+    "pages.settingsTitle": "تنظیمات «سرو»",
     "pages.checkWriting": "بررسی نوشته‌هایم",
     "pages.writingSuggestions": "پیشنهادهای نگارشی",
     "pages.saved": "تنظیمات ذخیره شد.",
@@ -273,9 +273,9 @@ export const pages = defineMessages(
     "popup.dictateNoField":
       "اول در یک کادر متن در صفحه کلیک کنید و دوباره امتحان کنید.",
     "popup.dictateUnavailable":
-      "«دست» در این صفحه کار نمی‌کند (صفحه‌های خود کروم، فروشگاه وب یا فایل پی‌دی‌اف). یک وب‌سایت را باز کنید.",
+      "«سرو» در این صفحه کار نمی‌کند (صفحه‌های خود کروم، فروشگاه وب یا فایل پی‌دی‌اف). یک وب‌سایت را باز کنید.",
     "popup.dictateReload":
-      "این صفحه پیش از نصب یا به‌روزرسانی «دست» باز شده است. اینجا را بزنید تا دوباره بارگذاری شود، سپس در یک کادر متن کلیک کنید.",
+      "این صفحه پیش از نصب یا به‌روزرسانی «سرو» باز شده است. اینجا را بزنید تا دوباره بارگذاری شود، سپس در یک کادر متن کلیک کنید.",
     "popup.checking": "بررسی",
     "popup.checkHelp": "پیشنهاد هم‌زمان با نوشتن",
     "popup.allowSite": "فعال در این وب‌سایت",
@@ -286,18 +286,18 @@ export const pages = defineMessages(
     "popup.help.delivery": "واژه‌های رسمی یا محاوره‌ای",
     "popup.writingRoom": "اتاق نوشتن",
     "popup.saveError": "ذخیره نشد. دوباره این تنظیم را تغییر دهید.",
-    "popup.loadError": "تنظیمات بارگیری نشد. «دست» را دوباره باز کنید.",
+    "popup.loadError": "تنظیمات بارگیری نشد. «سرو» را دوباره باز کنید.",
 
     // Settings page
-    "options.title": "دست — ترجیحات نوشتن",
+    "options.title": "سرو — ترجیحات نوشتن",
     "options.openWritingRoom": "باز کردن اتاق نوشتن",
     "options.headline": "جایی برای صدای خودتان.",
     "options.intro":
-      "انتخاب کنید «دست» چطور نوشته‌هایتان را بررسی کند. تغییرات خودکار ذخیره می‌شوند.",
+      "انتخاب کنید «سرو» چطور نوشته‌هایتان را بررسی کند. تغییرات خودکار ذخیره می‌شوند.",
     "options.preferences": "ترجیحات نوشتن",
     "options.font": "قلم",
     "options.fontHelp":
-      "قلم پنجره‌ها و تنظیمات «دست». متن خودتان با قلم همان وب‌سایت نمایش داده می‌شود.",
+      "قلم پنجره‌ها و تنظیمات «سرو». متن خودتان با قلم همان وب‌سایت نمایش داده می‌شود.",
     "options.fontSample": "روشن‌تر بنویسید",
     "font.estedad": "استعداد",
     "font.estedadNote": "امروزی و خوانا (پیش‌فرض)",
@@ -322,7 +322,7 @@ export const pages = defineMessages(
     "options.checkHelp": "نمایش پیشنهادها در کادرهای متنی پشتیبانی‌شده.",
     "options.fixAsYouType": "درست کردن غلط‌ها هنگام نوشتن",
     "options.fixAsYouTypeHelp":
-      "وقتی کلمه‌ای تمام می‌شود، غلط‌هایی که «دست» از آن‌ها مطمئن است درست می‌شوند. هر اصلاح علامت می‌خورد تا اگر خواستید برش گردانید.",
+      "وقتی کلمه‌ای تمام می‌شود، غلط‌هایی که «سرو» از آن‌ها مطمئن است درست می‌شوند. هر اصلاح علامت می‌خورد تا اگر خواستید برش گردانید.",
     "options.englishInLatin": "واژه‌های انگلیسی با حروف انگلیسی",
     "options.englishInLatinHelp":
       "واژه‌های انگلیسی‌ای که در فارسی جا نیفتاده‌اند، مثل ریکامند، با حروف انگلیسی نوشته می‌شوند: هنگام نوشتن به‌صورت پیشنهاد و در نوشتن با صدا به‌طور مستقیم. واژه‌هایی مثل کامپیوتر فارسی می‌مانند.",
@@ -346,7 +346,7 @@ export const pages = defineMessages(
     "options.shortcut.navigate": "اصلاح بعدی / قبلی",
     "options.shortcut.accept": "پذیرفتن اصلاح",
     "options.shortcut.dismiss": "رد کردن اصلاح",
-    "options.shortcut.undo": "واگرد ویرایش «دست»",
+    "options.shortcut.undo": "واگرد ویرایش «سرو»",
     "options.shortcut.close": "بستن",
     "options.ai": "هوش مصنوعی خودتان",
     "options.aiDescription":
@@ -355,7 +355,7 @@ export const pages = defineMessages(
     "options.aiProviderHelp":
       "ابزار هوش مصنوعی را برای بازنویسی و ترجمه انتخاب کنید.",
     "options.aiProviderAuto": "خودکار",
-    "options.aiGroupHelper": "روی همین رایانه (برنامهٔ کمکی «دست»)",
+    "options.aiGroupHelper": "روی همین رایانه (برنامهٔ کمکی «سرو»)",
     "options.aiGroupApi": "کلید API خودتان",
     "options.aiOllama": "Ollama (روی همین رایانه)",
     "options.aiCustom": "سفارشی (سازگار با OpenAI)",
@@ -370,7 +370,7 @@ export const pages = defineMessages(
     "options.aiUrlHelp":
       "نشانی پایهٔ یک API سازگار با OpenAI، پیش از ‎/chat/completions.",
     "options.aiApiNote":
-      "درخواست‌ها با کلید شما مستقیم از مرورگر به ارائه‌دهنده می‌روند؛ «دست» سروری ندارد. شرایط، سیاست حریم خصوصی و محدودیت‌های ارائه‌دهنده اعمال می‌شود.",
+      "درخواست‌ها با کلید شما مستقیم از مرورگر به ارائه‌دهنده می‌روند؛ «سرو» سروری ندارد. شرایط، سیاست حریم خصوصی و محدودیت‌های ارائه‌دهنده اعمال می‌شود.",
     "options.aiModelChoose":
       "مدلی را از فهرست انتخاب کنید یا شناسه‌اش را بنویسید.",
     "options.aiModelApiHelp":
@@ -382,19 +382,19 @@ export const pages = defineMessages(
     "options.aiApiNextNoKey":
       "اتصال را آزمایش کنید تا مدل‌های در دسترس بارگذاری شوند.",
     "options.aiPermissionDenied":
-      "«دست» برای ارتباط با {provider} به اجازه نیاز دارد. وقتی Chrome پرسید اجازه دهید و دوباره آزمایش کنید.",
+      "«سرو» برای ارتباط با {provider} به اجازه نیاز دارد. وقتی Chrome پرسید اجازه دهید و دوباره آزمایش کنید.",
     "options.aiModel": "مدل (اختیاری)",
     "options.aiModelRequired": "مدل",
     "options.aiModelHelp":
       "بازنویسی از این مدل یا مدل پیش‌فرض CLI شما استفاده می‌کند. ترجمه برای سرعت و هزینهٔ کمتر از Haiku 5.5 یا GPT-6 Luna استفاده می‌کند.",
     "options.aiModelPlaceholder": "پیش‌فرض CLI",
     "options.aiFree":
-      "«دست» رایگان است. قابلیت‌های هوش مصنوعی از حساب Claude Code یا Codex خودتان استفاده می‌کنند.",
+      "«سرو» رایگان است. قابلیت‌های هوش مصنوعی از حساب Claude Code یا Codex خودتان استفاده می‌کنند.",
     "options.aiSetupGuide": "راهنمای راه‌اندازی و فرمان‌های آمادهٔ کپی ↗",
     "options.aiTest": "آزمایش اتصال هوش مصنوعی",
     "options.voice": "گفتار به نوشتار",
     "options.voiceHelp":
-      "فارسی بگویید تا «دست» آن را در کادر متن بنویسد. در پنجرهٔ «دست» روی میکروفون بزنید. صدای شما روی همین رایانه با مدل «شنوا کوچیک» به متن تبدیل می‌شود و به جایی فرستاده نمی‌شود.",
+      "فارسی بگویید تا «سرو» آن را در کادر متن بنویسد. در پنجرهٔ «سرو» روی میکروفون بزنید. صدای شما روی همین رایانه با مدل «شنوا کوچیک» به متن تبدیل می‌شود و به جایی فرستاده نمی‌شود.",
     "options.voiceModel": "مدل گفتاری",
     "options.voiceReady": "آماده است و بدون اینترنت کار می‌کند.",
     "options.voiceMissing":
@@ -405,14 +405,14 @@ export const pages = defineMessages(
     "options.voiceDownload": "بارگیری (۲۳۰ مگابایت)",
     "options.voiceDelete": "حذف",
     "options.voiceMic": "میکروفون",
-    "options.voiceMicGranted": "برای «دست» مجاز است.",
+    "options.voiceMicGranted": "برای «سرو» مجاز است.",
     "options.voiceMicPrompt": "هنوز اجازه داده نشده است. کروم یک بار می‌پرسد.",
     "options.voiceMicDenied":
       "بسته است. از نماد نوار نشانی اجازه بدهید و این صفحه را دوباره بارگذاری کنید.",
     "options.voiceGrant": "اجازهٔ میکروفون",
     "options.ganjoor": "شعر واقعی از گنجور",
     "options.ganjoorHelp":
-      "در لحن ادبی و شاعرانه، «دست» حداکثر سه واژهٔ کلیدی متن شما را در کتابخانهٔ شعر گنجور جستجو می‌کند تا هوش مصنوعی به جای ساختن شعر، بیتی واقعی را با نام شاعرش بیاورد.",
+      "در لحن ادبی و شاعرانه، «سرو» حداکثر سه واژهٔ کلیدی متن شما را در کتابخانهٔ شعر گنجور جستجو می‌کند تا هوش مصنوعی به جای ساختن شعر، بیتی واقعی را با نام شاعرش بیاورد.",
     "options.aiStatusIdle":
       "اتصال را آزمایش کنید تا ببینید ابزارهای هوش مصنوعی‌تان در دسترس‌اند یا نه.",
     "options.aiProviderSaved":
@@ -421,7 +421,7 @@ export const pages = defineMessages(
     "options.aiTimeout":
       "زمان بررسی اتصال تمام شد. نصب پل محلی (native bridge) را بررسی کنید و دوباره امتحان کنید.",
     "options.aiNoBridge":
-      "به پل محلی دسترسی نیست. پل محلی «دست» را نصب کنید و دوباره امتحان کنید.",
+      "به پل محلی دسترسی نیست. پل محلی «سرو» را نصب کنید و دوباره امتحان کنید.",
     "options.aiInvalidResponse":
       "پاسخ پل محلی نامعتبر بود. پل را به‌روزرسانی کنید و دوباره امتحان کنید.",
     "options.aiDetected": "{name}: پیدا شد",
@@ -440,7 +440,7 @@ export const pages = defineMessages(
       "صدا، لحن یا دستورهای همیشگی‌تان را ذخیره کنید. دستورهای شما در همهٔ منوهای بازنویسی نمایش داده می‌شوند.",
     "options.promptsUpdated": "دستورهای ذخیره‌شده به‌روز شد.",
     "options.dictionaryDescription":
-      "نام‌ها یا واژه‌هایی را که زیاد به کار می‌برید اضافه کنید. «دست» آن‌ها را همان‌طور که نوشته‌اید نگه می‌دارد.",
+      "نام‌ها یا واژه‌هایی را که زیاد به کار می‌برید اضافه کنید. «سرو» آن‌ها را همان‌طور که نوشته‌اید نگه می‌دارد.",
     "options.wordToAdd": "واژهٔ تازه",
     "options.addWordPlaceholder": "یک واژه بنویسید",
     "options.addWord": "افزودن واژه",
@@ -454,9 +454,9 @@ export const pages = defineMessages(
     "options.duplicateWord": "این واژه از قبل در واژه‌نامهٔ شما هست.",
     "options.sites": "وب‌سایت‌های متوقف‌شده",
     "options.sitesDescription":
-      "«دست» در این وب‌سایت‌ها ساکت می‌ماند. هر وقت خواستید، بررسی را از سر بگیرید.",
+      "«سرو» در این وب‌سایت‌ها ساکت می‌ماند. هر وقت خواستید، بررسی را از سر بگیرید.",
     "options.sitesEmpty":
-      "هیچ وب‌سایتی متوقف نشده است. می‌توانید بررسی هر وب‌سایتی را از پنجرهٔ کوچک «دست» متوقف کنید.",
+      "هیچ وب‌سایتی متوقف نشده است. می‌توانید بررسی هر وب‌سایتی را از پنجرهٔ کوچک «سرو» متوقف کنید.",
     "options.resume": "ازسرگیری بررسی",
     "options.resumeOn": "ازسرگیری بررسی در {domain}",
     "options.resumed": "بررسی در {domain} از سر گرفته شد.",
@@ -474,7 +474,7 @@ export const pages = defineMessages(
     "options.privacy": "سیاست حریم خصوصی",
 
     // Side panel
-    "sidepanel.title": "دستیار نوشتن «دست»",
+    "sidepanel.title": "دستیار نوشتن «سرو»",
     "sidepanel.openSettings": "باز کردن تنظیمات",
     "sidepanel.welcome": "کمی وضوح، همین‌جا.",
     "sidepanel.welcomeBody":

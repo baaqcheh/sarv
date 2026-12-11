@@ -1,5 +1,5 @@
 /**
- * The website without a server (DAST_STATIC): rewriting and translation with
+ * The website without a server (SARV_STATIC): rewriting and translation with
  * the visitor's own API key, sent from the browser straight to the provider
  * they pick. Loaded only by the static build.
  *
@@ -37,8 +37,8 @@ const WEB_DEFAULT_MODEL: Partial<Record<ApiProviderId, string>> = {
   anthropic: "claude-haiku-5-5",
 };
 
-const KEY_PREFIX = "dast.aiKey.";
-const REMEMBER = "dast.aiKey.remember";
+const KEY_PREFIX = "sarv.aiKey.";
+const REMEMBER = "sarv.aiKey.remember";
 
 export function webProvider(settings: Settings): ApiProviderId {
   const id = settings.aiProvider as ApiProviderId;
@@ -236,7 +236,7 @@ export function aiSettings(
     el(
       "p",
       { className: "muted small note" },
-      "بازنویسی و ترجمه با کلید API خودتان انجام می‌شود. متنی که می‌فرستید از مرورگر شما مستقیم به سرویسی می‌رود که این‌جا انتخاب می‌کنید و تابع شرایط همان سرویس است؛ «دست» سروری ندارد و آن را نمی‌بیند.",
+      "بازنویسی و ترجمه با کلید API خودتان انجام می‌شود. متنی که می‌فرستید از مرورگر شما مستقیم به سرویسی می‌رود که این‌جا انتخاب می‌کنید و تابع شرایط همان سرویس است؛ «سرو» سروری ندارد و آن را نمی‌بیند.",
     ),
     el(
       "label",

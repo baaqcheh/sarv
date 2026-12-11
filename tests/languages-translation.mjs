@@ -24,7 +24,7 @@ execFileSync(
   { stdio: "pipe" },
 );
 const server = await startServer(0);
-const browser = process.env.DAST_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.SARV_BROWSER === "helium" ? "helium" : "chromium";
 const ext = path.resolve("dist");
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
@@ -72,7 +72,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("dast-assistant");
+  const q = page.locator("sarv-assistant");
   await draft.click();
   await expect
     .poll(async () => {
@@ -80,7 +80,7 @@ try {
       return s && !s.checking && !s.checkError;
     })
     .toBeTruthy();
-  // Dast is Persian-only: every text is checked by the Persian checker.
+  // Sarv is Persian-only: every text is checked by the Persian checker.
   const update = async (text, language = "fa") => {
     const before = (await state()).version;
     const start = performance.now();

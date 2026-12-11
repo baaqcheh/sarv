@@ -1,6 +1,6 @@
-# Dast benchmark
+# Sarv benchmark
 
-Measures how well Dast checks Persian, so every change can be scored against
+Measures how well Sarv checks Persian, so every change can be scored against
 the last one instead of judged by a few examples.
 
 ```bash
@@ -27,12 +27,12 @@ details: misses, false alarms and examples.
    plurals (امورات → امور), tanvin (ناچارا → به ناچار), «هیچ» compounds and
    common variants (پائیز → پاییز). Its errors were generated from a large
    list of real confusions. Its corrections keep some mistakes of their own
-   (نرم افزار without a half-space), so Dast's precision here is a lower
+   (نرم افزار without a half-space), so Sarv's precision here is a lower
    bound; lines garbled by a stray hamza are dropped.
 3. **Your sentences** (`bench/sentences.tsv`): real writing with mistakes and the
    corrected version, formal and casual. Each difference is one mistake.
 4. **Prose from many fields** (correct text, so every flag is a false alarm):
-   `bench/domains/` has short texts written for Dast in twelve domains (chat,
+   `bench/domains/` has short texts written for Sarv in twelve domains (chat,
    work email, software, legal, medical, news, academic, literary, recipe,
    sport, finance, social media), and `bench/fetch.mjs` downloads real
    Wikipedia introductions in ten fields plus the preface of Saadi's Golestan
@@ -43,9 +43,9 @@ details: misses, false alarms and examples.
 
 ## Numbers
 
-- **precision**: of Dast's flags, how many are real mistakes. Matters most:
+- **precision**: of Sarv's flags, how many are real mistakes. Matters most:
   wrong suggestions annoy more than missed ones.
-- **caught**: of the real mistakes, how many Dast flags.
+- **caught**: of the real mistakes, how many Sarv flags.
 - **right first fix** / **in top 3**: whether accepting the suggestion gives
   the corrected text.
 - **false alarms per 1,000 words** of correct text, and **ms per 1,000 words**.
@@ -59,7 +59,7 @@ test	casual	kasreh	you	این فیلم خیلی قشنگِ!	این فیلم خی
 ```
 
 - Use **test** for your own writing. Test sentences are only scored in total,
-  never tuned on one by one, so the score shows how Dast does on writing it
+  never tuned on one by one, so the score shows how Sarv does on writing it
   was not fixed for. Put sentences you want fixed now in **dev**.
 - Copy sentences as you really typed them, mistakes included, then write the
   corrected version as you would want it. Include correct sentences too (the
@@ -77,5 +77,5 @@ test	casual	kasreh	you	این فیلم خیلی قشنگِ!	این فیلم خی
   2,140 clips of 1–20 s, about a quarter casual). Run with `--set neyshekar`.
 
 Each set is run through the model once (`--logits`), then decoders are scored
-on the cached output. Casual clips (by Dast's own register detector) are also
+on the cached output. Casual clips (by Sarv's own register detector) are also
 scored on their own.

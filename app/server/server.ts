@@ -1,5 +1,5 @@
 /**
- * Dast's test server: serves the web app to signed-in testers, signs them in
+ * Sarv's test server: serves the web app to signed-in testers, signs them in
  * with an invite code and password, and forwards AI rewriting to the
  * provider with the owner's key, within a daily allowance.
  *
@@ -100,7 +100,7 @@ const SECURITY_HEADERS = {
 
 /**
  * The client for sign-in limits. Behind a proxy on the same machine every
- * request comes from 127.0.0.1, so without DAST_TRUST_PROXY=1 (use the
+ * request comes from 127.0.0.1, so without SARV_TRUST_PROXY=1 (use the
  * proxy's X-Forwarded-For) only the per-username limit applies.
  */
 const TRUST_PROXY = setting("TRUST_PROXY") === "1";
@@ -188,15 +188,15 @@ async function readJson(request: IncomingMessage): Promise<any> {
 function tokenOf(request: IncomingMessage) {
   const bearer = /^Bearer (\S+)$/.exec(request.headers.authorization ?? "");
   if (bearer) return bearer[1];
-  // vira_session: signed in while Dast was called Vira.
+  // vira_session: signed in while Sarv was called Vira.
   const cookies = request.headers.cookie ?? "";
   const cookie =
-    /(?:^|;\s*)dast_session=([^;]+)/.exec(cookies) ??
+    /(?:^|;\s*)sarv_session=([^;]+)/.exec(cookies) ??
     /(?:^|;\s*)vira_session=([^;]+)/.exec(cookies);
   return cookie?.[1];
 }
 
-function sessionCookie(token: string, maxAge: number, name = "dast_session") {
+function sessionCookie(token: string, maxAge: number, name = "sarv_session") {
   return `${name}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${SECURE ? "; Secure" : ""}`;
 }
 
@@ -479,7 +479,7 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Dast test server on http://${HOST}:${PORT} (app: ${WWW})`);
+  console.log(`Sarv test server on http://${HOST}:${PORT} (app: ${WWW})`);
   if (!AI?.apiKey && provider !== "ollama")
-    console.log("No DAST_AI_KEY: AI rewriting is off.");
+    console.log("No SARV_AI_KEY: AI rewriting is off.");
 });

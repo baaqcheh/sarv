@@ -1,7 +1,7 @@
-# Dast, the app
+# Sarv, the app
 
 One code base for the **website**, the **iOS app** and the **Android app**: a
-Persian editor with Dast's checker, rewriting and translation, on-device
+Persian editor with Sarv's checker, rewriting and translation, on-device
 dictation, and export to Word, PDF, Markdown and text. A small server signs
 testers in and forwards AI requests with the owner's key.
 
@@ -11,10 +11,10 @@ app/
   static/       pages, styles, web manifest
   server/       test server: sign-in, invites, AI proxy with daily quotas
   ios/ android/ native shells (Capacitor); they load the same app
-../src/         Dast's shared core: checker, Persian rules, AI prompts, speech
+../src/         Sarv's shared core: checker, Persian rules, AI prompts, speech
 ```
 
-The app imports Dast's core directly from `src/`.
+The app imports Sarv's core directly from `src/`.
 `tests/core-boundary.test.ts` keeps extension-only code out of those core
 modules.
 
@@ -26,33 +26,33 @@ npm run build:app
 ```
 
 ```bash
-DAST_DATA=app/server/data node app/server-dist/owner.mjs invite outside 2
+SARV_DATA=app/server/data node app/server-dist/owner.mjs invite outside 2
 ```
 
 ```bash
-DAST_DATA=app/server/data DAST_AI_PROVIDER=anthropic DAST_AI_KEY=… node app/server-dist/server.mjs
+SARV_DATA=app/server/data SARV_AI_PROVIDER=anthropic SARV_AI_KEY=… node app/server-dist/server.mjs
 ```
 
 Open http://localhost:8787, choose «کد دعوت دارم», and sign up with one of the
 codes. For AI without a key, use a local Ollama model instead:
-`DAST_AI_PROVIDER=ollama DAST_AI_BASE_URL=http://localhost:11434/v1
-DAST_AI_MODEL=qwen3.5:9b`.
+`SARV_AI_PROVIDER=ollama SARV_AI_BASE_URL=http://localhost:11434/v1
+SARV_AI_MODEL=qwen3.5:9b`.
 
 ### Server settings (environment)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DAST_PORT`, `DAST_HOST` | `8787`, `127.0.0.1` | Where it listens. Put it behind a TLS proxy (Caddy or nginx). |
-| `DAST_DATA` | `app/server/data` | Accounts, invites, sessions and quotas (one JSON file, mode 600). |
-| `DAST_AI_PROVIDER` | `anthropic` | Any provider in `src/ai-providers.ts`. |
-| `DAST_AI_KEY`, `DAST_AI_MODEL`, `DAST_AI_BASE_URL` | none | The owner's key and model. The key stays on the server. |
-| `DAST_MODEL_FILE` | none | The speech model (Shenava Koochik fp16, 230 MB), served at `/models/koochik.onnx` with resumable downloads. Dictation needs it: the app never fetches from Hugging Face or any other third party. The app checks the file's size and SHA-256. |
-| `DAST_SITE_ORIGINS` | none | The site's public address (`https://…`) when the proxy rewrites the Host header (nginx without `proxy_set_header Host $host;`). |
-| `DAST_TRUST_PROXY` | off | Set to `1` behind a proxy that sets `X-Forwarded-For`, so sign-in limits apply per client as well as per username. |
-| `DAST_SECURE_COOKIE` | off | Set to `1` behind HTTPS. |
-| `DAST_ORIGINS` | none | Extra allowed origins, comma-separated. |
+| `SARV_PORT`, `SARV_HOST` | `8787`, `127.0.0.1` | Where it listens. Put it behind a TLS proxy (Caddy or nginx). |
+| `SARV_DATA` | `app/server/data` | Accounts, invites, sessions and quotas (one JSON file, mode 600). |
+| `SARV_AI_PROVIDER` | `anthropic` | Any provider in `src/ai-providers.ts`. |
+| `SARV_AI_KEY`, `SARV_AI_MODEL`, `SARV_AI_BASE_URL` | none | The owner's key and model. The key stays on the server. |
+| `SARV_MODEL_FILE` | none | The speech model (Shenava Koochik fp16, 230 MB), served at `/models/koochik.onnx` with resumable downloads. Dictation needs it: the app never fetches from Hugging Face or any other third party. The app checks the file's size and SHA-256. |
+| `SARV_SITE_ORIGINS` | none | The site's public address (`https://…`) when the proxy rewrites the Host header (nginx without `proxy_set_header Host $host;`). |
+| `SARV_TRUST_PROXY` | off | Set to `1` behind a proxy that sets `X-Forwarded-For`, so sign-in limits apply per client as well as per username. |
+| `SARV_SECURE_COOKIE` | off | Set to `1` behind HTTPS. |
+| `SARV_ORIGINS` | none | Extra allowed origins, comma-separated. |
 
-The old `VIRA_` names (from when Dast was called Vira) still work for now; a `DAST_` setting wins when both are set.
+The old `VIRA_` names (from when Sarv was called Vira) still work for now; a `SARV_` setting wins when both are set.
 
 ### The owner's tool
 
@@ -86,7 +86,7 @@ npm run build:web
 
 This builds a static copy of the app into `app/web`: plain files, no server,
 no sign-in. Every link in it is relative, so it works under any path (for
-example `https://<user>.github.io/dast/`). It has a landing page
+example `https://<user>.github.io/sarv/`). It has a landing page
 (`index.html`), the editor (`write.html`) and a privacy page
 (`privacy.html`).
 
@@ -108,30 +108,30 @@ example `https://<user>.github.io/dast/`). It has a landing page
 
 ```bash
 npm run build:web
-mkdir -p /tmp/pages && ln -sfn "$PWD/app/web" /tmp/pages/dast
+mkdir -p /tmp/pages && ln -sfn "$PWD/app/web" /tmp/pages/sarv
 python3 -m http.server 8000 --directory /tmp/pages
 ```
 
-Open http://localhost:8000/dast/.
+Open http://localhost:8000/sarv/.
 
 ### Publishing
 
-The site goes in the `dastgah` organization's own `dastgah.github.io`
-repository, so it has an address of its own (https://dastgah.github.io/).
-The source lives at https://github.com/dastgah/dast. Every page on one
+The site goes in the `baaqcheh` organization's own `baaqcheh.github.io`
+repository, so it has an address of its own (https://baaqcheh.github.io/).
+The source lives at https://github.com/baaqcheh/sarv. Every page on one
 `github.io` host shares browser storage, so a site under a personal page
-would let that page's scripts read Dast's documents and kept keys.
+would let that page's scripts read Sarv's documents and kept keys.
 
 ```bash
 npm run build:web
-npm run deploy:web -- dastgah/dastgah.github.io
+npm run deploy:web -- baaqcheh/baaqcheh.github.io
 ```
 
 The script pushes the built files as a single commit to `main` of that
 repository (replacing the previous build). In that repository, Settings →
 Pages → Source is **Deploy from a branch**, `main`, `/ (root)`.
 
-Dast is GPL-3.0, so whoever publishes the site must also offer its
+Sarv is GPL-3.0, so whoever publishes the site must also offer its
 corresponding source (`npm run package:source`); `source.txt` on the site
 says where.
 
@@ -148,7 +148,7 @@ npm run app:android
 These rebuild the app and copy it into the native projects. Then open
 `app/ios/App/App.xcodeproj` in Xcode, or `app/android` in Android Studio. The
 apps sign in with a token instead of a cookie. They ask for the server address
-on the sign-in screen; the default is `DAST_SERVER` at build time
+on the sign-in screen; the default is `SARV_SERVER` at build time
 (`http://localhost:8787`).
 
 - **iOS:** builds for the simulator (`xcodebuild … CODE_SIGNING_ALLOWED=NO`).

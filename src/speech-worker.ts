@@ -22,7 +22,7 @@ import { EnglishWords, latinTranscript } from "./english-words";
 
 const REVISION = "9c0d63563596d2fdd071554c0b0c5807c6ac448c";
 const HUGGING_FACE_URL = `https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-ONNX-fp16/resolve/${REVISION}/shenava_koochik_1_0_ctc_fixed2005_len_att70_13_fp16_full_io_embedded.onnx`;
-/** The apps fetch the same file from Dast's own server (`?model=`); the
+/** The apps fetch the same file from Sarv's own server (`?model=`); the
  * size and SHA-256 below are checked wherever it comes from. */
 const mirror =
   typeof self !== "undefined" && "location" in self
@@ -34,10 +34,10 @@ export const MODEL_URL = mirror
 const MODEL_SHA256 =
   "17ed7b16604823bb0dcccb32363f4bd8a183fc57bfb67bca58be6603c44ef9de";
 const MODEL_BYTES = 230075609;
-const CACHE = "dast-speech-v1";
+const CACHE = "sarv-speech-v1";
 /** Stored under one name wherever it came from (its hash is checked). */
 const CACHE_KEY = HUGGING_FACE_URL;
-/** Where the model was kept while Dast was called Vira (until December 2026). */
+/** Where the model was kept while Sarv was called Vira (until December 2026). */
 const LEGACY_CACHE = "vira-speech-v1";
 let renamed: Promise<void> | undefined;
 /** The model cache, with a model downloaded under the old name moved into it. */
@@ -58,7 +58,7 @@ function openCache() {
 }
 
 const base = new URL("./", self.location.href).href;
-// The runtime's own files ship with Dast: the default is a CDN, which the
+// The runtime's own files ship with Sarv: the default is a CDN, which the
 // extension's security policy blocks, and it cannot start helper threads.
 ort.env.wasm.wasmPaths = `${base}ort/`;
 ort.env.wasm.numThreads = 1;

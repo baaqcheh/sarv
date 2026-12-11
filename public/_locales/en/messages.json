@@ -1,23 +1,23 @@
 {
   "name": {
-    "message": "Dast"
+    "message": "Sarv"
   },
   "description": {
     "message": "Persian grammar and spelling on your device, formal or colloquial, with English words in either alphabet. Rewrites with your own AI."
   },
   "actionTitle": {
-    "message": "Dast settings"
+    "message": "Sarv settings"
   },
   "commandAssistant": {
-    "message": "Open or close Dast for the focused text field"
+    "message": "Open or close Sarv for the focused text field"
   },
   "commandTranslate": {
-    "message": "Translate selected text with Dast"
+    "message": "Translate selected text with Sarv"
   },
   "commandRewrite": {
-    "message": "Rewrite selected text with Dast"
+    "message": "Rewrite selected text with Sarv"
   },
   "commandDictate": {
-    "message": "Speak Persian and Dast writes it"
+    "message": "Speak Persian and Sarv writes it"
   }
 }

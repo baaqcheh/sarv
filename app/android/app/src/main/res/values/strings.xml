@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">دست</string>
-    <string name="title_activity_main">دست</string>
-    <string name="package_name">app.dast.editor</string>
-    <string name="custom_url_scheme">app.dast.editor</string>
+    <string name="app_name">سرو</string>
+    <string name="title_activity_main">سرو</string>
+    <string name="package_name">app.sarv.editor</string>
+    <string name="custom_url_scheme">app.sarv.editor</string>
 </resources>

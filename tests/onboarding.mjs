@@ -9,9 +9,9 @@ import { unzipSync, strFromU8 } from "fflate";
 import { startServer } from "../scripts/serve.mjs";
 import { openAssistant, useEnglishInterface } from "./ui-helpers.mjs";
 
-const profile = await mkdtemp(path.join(tmpdir(), "dast-onboarding-"));
+const profile = await mkdtemp(path.join(tmpdir(), "sarv-onboarding-"));
 const server = await startServer(0);
-const browser = process.env.DAST_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.SARV_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -38,7 +38,7 @@ const pass = (name) => {
   checks++;
   console.log("PASS", name);
 };
-// Dast has no feedback form; no surface may link to one.
+// Sarv has no feedback form; no surface may link to one.
 const assertNoFeedbackLink = (link) => expect(link).toHaveCount(0);
 try {
   const worker =
@@ -72,7 +72,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("dast-assistant");
+  const q = page.locator("sarv-assistant");
   await editor.fill("اين متن DRAFT_SENTINEL_987 است.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await openAssistant(page, editor, q);
@@ -152,7 +152,7 @@ try {
   );
   assert.equal(preference, "codex");
   await help
-    .getByRole("button", { name: "Copy Dast helper installation command" })
+    .getByRole("button", { name: "Copy Sarv helper installation command" })
     .click();
   assert(
     (await help.evaluate(() => navigator.clipboard.readText())).includes(
@@ -181,7 +181,7 @@ try {
     .getByRole("link", { name: "Download helper", exact: true })
     .click();
   const download = await downloadPromise;
-  assert.equal(download.suggestedFilename(), `dast-helper-${version}.zip`);
+  assert.equal(download.suggestedFilename(), `sarv-helper-${version}.zip`);
   const zipPath = path.join(profile, "helper.zip");
   await download.saveAs(zipPath);
   const files = unzipSync(new Uint8Array(await readFile(zipPath)));
@@ -223,7 +223,7 @@ try {
   );
   const host = JSON.parse(
     await readFile(
-      path.join(profile, "NativeMessagingHosts/com.dast.helper.json"),
+      path.join(profile, "NativeMessagingHosts/com.sarv.helper.json"),
       "utf8",
     ),
   );
@@ -232,7 +232,7 @@ try {
   const providerFixture = path.join(install, "fixture-cli");
   await writeFile(
     providerFixture,
-    `#!${process.execPath}\nconsole.log("dast-helper-fixture 1.0");\n`,
+    `#!${process.execPath}\nconsole.log("sarv-helper-fixture 1.0");\n`,
     { mode: 0o700 },
   );
   const configFile = path.join(install, "config.json");
@@ -255,7 +255,7 @@ try {
   );
   assert(
     connectedStatus.providers.every(
-      (provider) => provider.version === "dast-helper-fixture 1.0",
+      (provider) => provider.version === "sarv-helper-fixture 1.0",
     ),
     JSON.stringify(connectedStatus),
   );
@@ -350,14 +350,14 @@ try {
   await help.evaluate(() => window.scrollTo(0, 0));
   await mkdir("artifacts", { recursive: true });
   await help.screenshot({
-    path: "artifacts/dast-help-light.png",
+    path: "artifacts/sarv-help-light.png",
     fullPage: true,
   });
   const themeButton = help.getByRole("button", { name: "Switch to dark mode" });
   await themeButton.click();
   await expect(help.locator("html")).toHaveAttribute("data-theme", "dark");
   await help.screenshot({
-    path: "artifacts/dast-help-dark.png",
+    path: "artifacts/sarv-help-dark.png",
     fullPage: true,
   });
   await help.setViewportSize({ width: 390, height: 844 });
@@ -367,7 +367,7 @@ try {
     )
     .toBe(true);
   await help.screenshot({
-    path: "artifacts/dast-help-mobile.png",
+    path: "artifacts/sarv-help-mobile.png",
     fullPage: true,
   });
   await help.setViewportSize({ width: 1280, height: 950 });
@@ -385,10 +385,10 @@ try {
     );
   html = html
     .replace(/<script[^>]*src="help.js"[^>]*><\/script>/g, "")
-    .replace('src="brand/icon.png"', 'src="dast-icon.png"');
-  await writeFile("artifacts/dast-help-preview.html", html);
+    .replace('src="brand/icon.png"', 'src="sarv-icon.png"');
+  await writeFile("artifacts/sarv-help-preview.html", html);
   await writeFile(
-    "artifacts/dast-icon.png",
+    "artifacts/sarv-icon.png",
     await readFile("public/brand/icon.png"),
   );
   assert.deepEqual(errors, []);

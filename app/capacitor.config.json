@@ -1,6 +1,6 @@
 {
-  "appId": "app.dast.editor",
-  "appName": "دست",
+  "appId": "app.sarv.editor",
+  "appName": "سرو",
   "webDir": "www",
   "backgroundColor": "#fdfbf7",
   "ios": {

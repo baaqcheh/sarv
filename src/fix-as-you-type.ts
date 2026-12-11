@@ -77,12 +77,12 @@ export function fixesToMake(
     .sort((a, b) => b.offset - a.offset);
 }
 
-/** A fix Dast made, offered back as a card until the text around it changes. */
+/** A fix Sarv made, offered back as a card until the text around it changes. */
 export interface MadeFix {
   offset: number;
   /** What the writer typed. */
   original: string;
-  /** What Dast wrote instead. */
+  /** What Sarv wrote instead. */
   replacement: string;
 }
 
@@ -106,7 +106,7 @@ export function madeFixCard(fix: MadeFix): Issue {
     length: fix.replacement.length,
     original: fix.replacement,
     replacements: [fix.original],
-    message: `«دست» «${fix.original}» را به «${fix.replacement}» تغییر داد. اگر همان «${fix.original}» درست بود، برش گردانید.`,
+    message: `«سرو» «${fix.original}» را به «${fix.replacement}» تغییر داد. اگر همان «${fix.original}» درست بود، برش گردانید.`,
     shortMessage: "درست شد",
     category: "correctness",
     kind: "spelling",

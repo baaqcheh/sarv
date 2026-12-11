@@ -1,6 +1,6 @@
 ---
 name: Feature idea
-about: Suggest an improvement to Dast
+about: Suggest an improvement to Sarv
 title: ""
 labels: enhancement
 ---

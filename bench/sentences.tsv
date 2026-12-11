@@ -1,6 +1,6 @@
-# Dast benchmark sentences: real Persian writing with mistakes, and the corrected text.
+# Sarv benchmark sentences: real Persian writing with mistakes, and the corrected text.
 # Columns, separated by tabs:
-#   split     dev = we look at results and tune Dast on them; test = held out, only scored in total
+#   split     dev = we look at results and tune Sarv on them; test = held out, only scored in total
 #   register  formal or casual: how the corrected version is written
 #   type      half-space, homophone, typo, space, kasreh, register, punctuation, arabic-letters, real-word, clean, ...
 #   source    who wrote it (claude = drafted for review; you = your own writing)

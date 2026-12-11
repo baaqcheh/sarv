@@ -58,8 +58,8 @@ export class Store {
   private file: string;
   constructor(directory: string) {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
-    this.file = join(directory, "dast.json");
-    // vira.json: saved while Dast was called Vira (until December 2026).
+    this.file = join(directory, "sarv.json");
+    // vira.json: saved while Sarv was called Vira (until December 2026).
     const legacy = join(directory, "vira.json");
     if (!existsSync(this.file) && existsSync(legacy))
       try {

@@ -8,11 +8,11 @@ import { startWebServer } from "../scripts/serve-web.mjs";
 // The static website (app/web, from `npm run build:web`) as GitHub Pages
 // serves it: under a path prefix, no server, no sign-in, AI with the
 // visitor's own key. Every provider and Hugging Face is stubbed: nothing
-// leaves this machine. DAST_WEB_SHOTS=<dir> saves screenshots.
-const PREFIX = "/dast/";
+// leaves this machine. SARV_WEB_SHOTS=<dir> saves screenshots.
+const PREFIX = "/sarv/";
 const KEY = "sk-ant-test-0000";
 const REPLY = "این متن بازنویسی‌شده است.";
-const shots = process.env.DAST_WEB_SHOTS;
+const shots = process.env.SARV_WEB_SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
 const shot = (page, name) =>
   shots ? page.screenshot({ path: path.join(shots, `${name}.png`) }) : null;
@@ -122,14 +122,14 @@ const closeSheet = (page) =>
   page.locator('.sheet-head button[aria-label="بستن"]').click();
 const keyStores = (page) =>
   page.evaluate(() => ({
-    session: sessionStorage.getItem("dast.aiKey.anthropic"),
-    local: localStorage.getItem("dast.aiKey.anthropic"),
+    session: sessionStorage.getItem("sarv.aiKey.anthropic"),
+    local: localStorage.getItem("sarv.aiKey.anthropic"),
   }));
 /** Every localStorage value except the key's own entry. */
 const otherStorage = (page) =>
   page.evaluate(() =>
     Object.keys(localStorage)
-      .filter((name) => !name.startsWith("dast.aiKey."))
+      .filter((name) => !name.startsWith("sarv.aiKey."))
       .map((name) => `${name}=${localStorage.getItem(name)}`)
       .join("\n"),
   );
@@ -141,7 +141,7 @@ try {
   // Landing page under the prefix.
   const landing = await page.goto(base);
   assert.equal(landing.status(), 200);
-  await expect(page).toHaveTitle("دست");
+  await expect(page).toHaveTitle("سرو");
   const start = page.getByRole("link", { name: "شروع نوشتن" });
   await expect(start).toHaveAttribute("href", "write.html");
   await shot(page, "landing");
@@ -209,7 +209,7 @@ try {
   assert.deepEqual(await keyStores(page), { session: KEY, local: null });
   assert.equal(await keyField.inputValue(), "");
   const other = await otherStorage(page);
-  assert.ok(!other.includes(KEY), "key outside dast.aiKey.*");
+  assert.ok(!other.includes(KEY), "key outside sarv.aiKey.*");
   assert.ok(/anthropic/.test(other), "provider choice saved in settings");
   await shot(page, "settings-ai");
   pass("key kept in sessionStorage only, not in settings");

@@ -55,7 +55,7 @@ const extensionId =
 if (!/^[a-p]{32}$/.test(extensionId)) throw new Error("Invalid extension ID.");
 const installDirectory = resolve(
   options["install-dir"] ||
-    join(homedir(), "Library/Application Support/Dast/native"),
+    join(homedir(), "Library/Application Support/Sarv/native"),
 );
 await mkdir(installDirectory, { recursive: true, mode: 0o700 });
 await chmod(installDirectory, 0o700);
@@ -95,7 +95,7 @@ await writeFile(
   { mode: 0o600 },
 );
 const shellQuote = (value) => `'${value.replaceAll("'", "'\\''")}'`;
-const wrapper = join(installDirectory, "dast-host");
+const wrapper = join(installDirectory, "sarv-host");
 await writeFile(
   wrapper,
   `#!/bin/sh\nexec ${shellQuote(process.execPath)} ${shellQuote(join(installDirectory, "host.mjs"))} ${shellQuote(configFile)} "$@"\n`,
@@ -113,8 +113,8 @@ for (const browserRoot of browserRoots) {
   const directory = join(browserRoot, "NativeMessagingHosts");
   await mkdir(directory, { recursive: true });
   const hostManifest = {
-    name: "com.dast.helper",
-    description: "Dast local Claude/Codex rewrite bridge",
+    name: "com.sarv.helper",
+    description: "Sarv local Claude/Codex rewrite bridge",
     path: wrapper,
     type: "stdio",
     allowed_origins: [`chrome-extension://${extensionId}/`],
@@ -124,7 +124,7 @@ for (const browserRoot of browserRoots) {
     const previous = JSON.parse(await readFile(destination, "utf8"));
     if (
       previous.name !== hostManifest.name ||
-      !/^(Dast) /.test(String(previous.description))
+      !/^(Sarv) /.test(String(previous.description))
     )
       throw new Error(
         `Refusing to overwrite an unrelated native host: ${destination}`,
@@ -136,7 +136,7 @@ for (const browserRoot of browserRoots) {
     mode: 0o600,
   });
   console.log(`Registered ${destination}`);
-  // Dast was called Vira until December 2026: unregister the old host name.
+  // Sarv was called Vira until December 2026: unregister the old host name.
   const legacy = join(directory, "com.vira.helper.json");
   try {
     const previous = JSON.parse(await readFile(legacy, "utf8"));
@@ -170,5 +170,5 @@ console.log(
   }`,
 );
 console.log(
-  "Reload Dast in chrome://extensions after installing. Text is sent to the selected AI provider only when you request a rewrite or translation.",
+  "Reload Sarv in chrome://extensions after installing. Text is sent to the selected AI provider only when you request a rewrite or translation.",
 );
