@@ -9,15 +9,9 @@
  * in this extension's cache; audio never leaves the computer.
  */
 import * as ort from "onnxruntime-web/webgpu";
-import {
-  FRAMES,
-  SAMPLE_RATE,
-  WINDOW_SAMPLES,
-  ctcDecode,
-  logMel,
-  toHalf,
-} from "./speech-features";
+import { FRAMES, ctcDecode, logMel, toHalf } from "./speech-features";
 import { tidyTranscript } from "./speech-tidy";
+import { SpeechStream, windows } from "./speech-stream";
 import { EnglishWords, latinTranscript } from "./english-words";
 
 const REVISION = "9c0d63563596d2fdd071554c0b0c5807c6ac448c";
@@ -155,30 +149,6 @@ async function getSession() {
   throw new Error("runtime");
 }
 
-/** Window ends at the quietest moment of the last three seconds. */
-function windows(audio: Float32Array): Float32Array[] {
-  const out: Float32Array[] = [];
-  let start = 0;
-  while (audio.length - start > WINDOW_SAMPLES) {
-    let cut = start + WINDOW_SAMPLES;
-    const step = SAMPLE_RATE / 10;
-    let quietest = Infinity;
-    for (
-      let at = start + WINDOW_SAMPLES - 3 * SAMPLE_RATE;
-      at + step <= start + WINDOW_SAMPLES;
-      at += step / 2
-    ) {
-      let energy = 0;
-      for (let i = at; i < at + step; i++) energy += audio[i] * audio[i];
-      if (energy < quietest) [quietest, cut] = [energy, at + step / 2];
-    }
-    out.push(audio.subarray(start, cut));
-    start = cut;
-  }
-  if (audio.length - start > SAMPLE_RATE / 5) out.push(audio.subarray(start));
-  return out;
-}
-
 let english: Promise<EnglishWords> | undefined;
 /** English words in Persian letters (the englishInLatin setting). */
 function loadEnglish() {
@@ -194,41 +164,95 @@ function loadEnglish() {
     }));
 }
 
-async function transcribe(audio: Float32Array, englishInLatin = false) {
+/** Transcribes one piece of audio (at most one window). */
+async function hear(piece: Float32Array) {
   const model = await getSession();
   const { filters, tokens, blank } = await loadSidecars();
-  const parts: string[] = [];
-  for (const piece of windows(audio)) {
-    const { features, frames } = logMel(piece, filters);
-    const result = await model.run({
-      processed_signal: new ort.Tensor("float16", toHalf(features), [
-        1,
-        80,
-        FRAMES,
-      ]),
-      processed_signal_length: new ort.Tensor(
-        "int64",
-        BigInt64Array.from([BigInt(frames)]),
-        [1],
-      ),
-    });
-    const logits = result.logits;
-    const [, steps, vocab] = logits.dims as number[];
-    const usable = Math.min(
-      Number((result.encoded_lengths.data as BigInt64Array)[0]),
-      steps,
-    );
-    const data = await logits.getData();
-    parts.push(ctcDecode(data as Uint16Array, usable, vocab, tokens, blank));
-  }
+  const { features, frames } = logMel(piece, filters);
+  const result = await model.run({
+    processed_signal: new ort.Tensor("float16", toHalf(features), [
+      1,
+      80,
+      FRAMES,
+    ]),
+    processed_signal_length: new ort.Tensor(
+      "int64",
+      BigInt64Array.from([BigInt(frames)]),
+      [1],
+    ),
+  });
+  const logits = result.logits;
+  const [, steps, vocab] = logits.dims as number[];
+  const usable = Math.min(
+    Number((result.encoded_lengths.data as BigInt64Array)[0]),
+    steps,
+  );
+  const data = await logits.getData();
+  return ctcDecode(data as Uint16Array, usable, vocab, tokens, blank);
+}
+
+/** The text of the pieces, tidied, with English words in English letters
+ * when the person asked for that. */
+async function joined(parts: string[], englishInLatin: boolean) {
   const text = tidyTranscript(parts.filter(Boolean).join(" "));
-  if (!englishInLatin) return text;
+  if (!englishInLatin || !text) return text;
   // Without the table the words stay in Persian letters, as before.
   const table = await loadEnglish().catch(() => undefined);
   return table ? latinTranscript(text, table) : text;
 }
 
+/** One model run at a time, whoever asks. */
+let running: Promise<unknown> = Promise.resolve();
+function hearInTurn(piece: Float32Array) {
+  const result = running.then(() => hear(piece));
+  running = result.catch(() => {});
+  return result;
+}
+
+async function transcribe(audio: Float32Array, englishInLatin = false) {
+  const parts: string[] = [];
+  for (const piece of windows(audio)) parts.push(await hearInTurn(piece));
+  return joined(parts, englishInLatin);
+}
+
+/** Live dictation: one stream at a time, fed while the person speaks. */
+let live:
+  | { id: number; stream: SpeechStream; englishInLatin: boolean }
+  | undefined;
+
+function startStream(id: number, englishInLatin: boolean) {
+  live?.stream.cancel();
+  const stream = new SpeechStream({
+    run: hearInTurn,
+    partial: async ({ committed, tail }) => {
+      const [stable, all] = await Promise.all([
+        joined([committed], englishInLatin),
+        joined([committed, tail], englishInLatin),
+      ]);
+      if (live?.stream === stream)
+        self.postMessage({ type: "partial", stream: id, stable, text: all });
+    },
+  });
+  live = { id, stream, englishInLatin };
+  // Load the model while the person starts speaking, not at the first
+  // update; in turn, so two loads never run at once.
+  running = running.then(() => getSession()).catch(() => {});
+}
+
 self.onmessage = async ({ data }) => {
+  // Audio for live dictation comes many times a second and gets no reply.
+  if (data.type === "stream-audio") {
+    if (live && live.id === data.stream)
+      live.stream.push(data.audio as Float32Array);
+    return;
+  }
+  if (data.type === "stream-cancel") {
+    if (live && live.id === data.stream) {
+      live.stream.cancel();
+      live = undefined;
+    }
+    return;
+  }
   const reply = (message: object) =>
     self.postMessage({ id: data.id, ...message });
   try {
@@ -259,6 +283,30 @@ self.onmessage = async ({ data }) => {
         backend,
         seconds: (performance.now() - started) / 1000,
       });
+    } else if (data.type === "stream-start") {
+      startStream(data.stream, data.englishInLatin === true);
+      reply({ ok: true });
+    } else if (data.type === "stream-stop") {
+      const current = live?.id === data.stream ? live : undefined;
+      if (!current) throw new Error("no stream");
+      const started = performance.now();
+      try {
+        const text = await joined(
+          await current.stream.finish(),
+          current.englishInLatin,
+        );
+        reply({
+          ok: true,
+          text,
+          backend,
+          seconds: (performance.now() - started) / 1000,
+        });
+      } finally {
+        if (live === current) live = undefined;
+      }
+    } else {
+      // An app newer than this worker must hear "no", not wait for ever.
+      throw new Error(`unknown message: ${String(data.type)}`);
     }
   } catch (error) {
     reply({ ok: false, error: String((error as Error)?.message ?? error) });

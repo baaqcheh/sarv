@@ -432,6 +432,30 @@ p {
   height: 0;
   pointer-events: none;
 }
+/* Each block's direction is set from its first letter (direction.ts); a
+   block with none, like the empty editor, follows the interface. */
+.editor.dictating p.is-editor-empty:first-child::before {
+  content: none;
+}
+/* Live dictation: the words heard so far, not yet written, on a light
+   tint. Settled words are in the text colour; words that may still change
+   are muted with a dotted underline, not faded, so both stay readable. */
+.dictation-draft {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  pointer-events: none;
+  user-select: none;
+}
+.dictation-draft .changing {
+  /* Muted, darkened a little to stay above 4.5:1 on the tint. */
+  color: color-mix(in srgb, var(--muted) 85%, var(--fg));
+  text-decoration: underline dotted 1.5px;
+  text-underline-offset: 6px;
+  text-decoration-skip-ink: none;
+}
 .sarv-issue {
   text-decoration: underline 2.5px;
   text-underline-offset: 7px;

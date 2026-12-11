@@ -18,9 +18,13 @@ When you explicitly request a rewrite, translation or AI context check, Sarv sen
 
 **With the local helper**, Sarv passes the request to an optional helper that runs your installed, signed-in Claude Code or Codex CLI, which sends it to Anthropic or OpenAI using your own account. Requested AI output returns through the helper to the extension.
 
-Text you choose to process with AI may contain personal information or private communications. Only request these actions for text you want to share with that provider. The provider's terms, privacy policy, account settings and usage limits apply. Sarv does not operate an AI proxy or receive these AI requests on its own servers. The local AI helper installer currently supports macOS.
+Text you choose to process with AI may contain personal information or private communications. Only request these actions for text you want to share with that provider. The provider's terms, privacy policy, account settings and usage limits apply. The Sarv extension does not operate an AI proxy or receive these AI requests on its own servers. The local AI helper installer currently supports macOS.
 
 With the helper, sign-in takes place through the provider's official software; the extension does not request, copy or store that software's password or login tokens. Some free AI models are offered by providers that may log or train on requests: check your provider's policy before sending private text.
+
+## The Sarv website's shared Claude
+
+The Sarv website (https://baaqcheh.github.io/sarv/) is separate from the extension and may offer "Sarv's shared Claude" to visitors who have not added their own API key. In that mode, when a visitor requests a rewrite or translation, the selected text and the requested task (for example the tone or the target language) go to baaqcheh's server, a Cloudflare Worker, which sends them to Anthropic with baaqcheh's key and returns the reply. The Worker does not store or log the text or the reply; it keeps only the number of requests made that day, for everyone together, and, for each visitor, that day's count filed under a keyed hash (HMAC) of the visitor's IP address (an IPv6 address by its first 64 bits) made with a random key created for that day. The IP address itself is not stored; the day's key, hashes and counts are deleted the next day. The per-visitor count lets the Worker cap each visitor's daily share so that one visitor cannot use up the day for everyone. The country Cloudflare derives from the visitor's IP address is checked for a regional restriction and is not stored. Cloudflare and Anthropic process the request under their own terms. Adding your own key, or turning the shared mode off in the website's AI settings, keeps text off this path. While the shared mode is on, opening the website's AI settings asks the same server how many requests are left today; that request carries no text. The extension never uses this server.
 
 ## What is stored locally
 

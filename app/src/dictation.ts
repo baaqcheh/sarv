@@ -9,6 +9,16 @@ let worker: Worker | undefined;
 let nextId = 0;
 const pending = new Map<number, (data: any) => void>();
 let onProgress: ((loaded: number, total: number) => void) | undefined;
+/** Live dictation's text so far, by stream. */
+const partials = new Map<number, (text: LiveText) => void>();
+let nextStream = 0;
+
+export interface LiveText {
+  /** Words that will not change. */
+  stable: string;
+  /** Everything heard so far; its last words may still change. */
+  text: string;
+}
 
 /** The apps and the server's website take the model from Sarv's own server.
  * The static website has none: its worker downloads the pinned file from
@@ -33,6 +43,7 @@ let workerModel = "";
 function failAll(error: string) {
   for (const settle of pending.values()) settle({ ok: false, error });
   pending.clear();
+  partials.clear();
 }
 
 async function getWorker() {
@@ -58,6 +69,7 @@ async function getWorker() {
   worker.onmessageerror = fail;
   worker.onmessage = ({ data }) => {
     if (data.type === "progress") return onProgress?.(data.loaded, data.total);
+    if (data.type === "partial") return partials.get(data.stream)?.(data);
     pending.get(data.id)?.(data);
     pending.delete(data.id);
   };
@@ -67,13 +79,23 @@ async function getWorker() {
 async function ask(
   message: object,
   transfer: Transferable[] = [],
+  timeout?: number,
 ): Promise<any> {
   const target = await getWorker();
   return new Promise((resolve, reject) => {
     const id = ++nextId;
-    pending.set(id, (data) =>
-      data.ok ? resolve(data) : reject(new Error(data.error)),
-    );
+    const timer =
+      timeout === undefined
+        ? undefined
+        : setTimeout(() => {
+            pending.delete(id);
+            reject(new Error("timeout"));
+          }, timeout);
+    pending.set(id, (data) => {
+      clearTimeout(timer);
+      if (data.ok) resolve(data);
+      else reject(new Error(data.error));
+    });
     target.postMessage({ id, ...message }, transfer);
   });
 }
@@ -94,17 +116,66 @@ export const speech = {
       seconds: number;
       backend: string;
     }>,
+  /** Transcribes while the person speaks: `push` each piece of audio as it
+   * is recorded; `partial` hears the text so far about once a second. */
+  async live(
+    englishInLatin: boolean,
+    partial: (text: LiveText) => void,
+  ): Promise<LiveTranscription> {
+    const stream = ++nextStream;
+    const target = await getWorker();
+    partials.set(stream, partial);
+    // The worker answers at once. A worker older than this page (cached
+    // separately) never answers at all; then dictation is one-shot.
+    await ask({ type: "stream-start", stream, englishInLatin }, [], 3000).catch(
+      (error) => {
+        partials.delete(stream);
+        throw error;
+      },
+    );
+    let open = true;
+    return {
+      push(audio) {
+        if (open && worker === target)
+          target.postMessage({ type: "stream-audio", stream, audio });
+      },
+      async stop() {
+        open = false;
+        try {
+          const { text } = await ask({ type: "stream-stop", stream });
+          return text as string;
+        } finally {
+          partials.delete(stream);
+        }
+      },
+      cancel() {
+        open = false;
+        partials.delete(stream);
+        if (worker === target)
+          target.postMessage({ type: "stream-cancel", stream });
+      },
+    };
+  },
 };
+
+export interface LiveTranscription {
+  push(audio: Float32Array): void;
+  /** The finished text: the same as transcribing the whole recording. */
+  stop(): Promise<string>;
+  cancel(): void;
+}
 
 export interface Recording {
   stop(): Promise<Float32Array>;
   cancel(): void;
 }
 
-/** Records 16 kHz mono until stopped, or for two minutes at most. */
+/** Records 16 kHz mono until stopped, or for two minutes at most. `audio`
+ * hears each piece as it is recorded. */
 export async function record(
   level: (value: number) => void,
   capped: () => void,
+  audio?: (piece: Float32Array) => void,
 ): Promise<Recording> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
@@ -137,8 +208,10 @@ export async function record(
   processor.onaudioprocess = (event) => {
     if (finished) return;
     const input = event.inputBuffer.getChannelData(0);
-    chunks.push(new Float32Array(input));
+    const piece = new Float32Array(input);
+    chunks.push(piece);
     length += input.length;
+    audio?.(piece);
     let peak = 0;
     for (const sample of input) peak = Math.max(peak, Math.abs(sample));
     level(Math.min(1, peak * 2.5));

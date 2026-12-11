@@ -29,7 +29,15 @@ import {
   titleOf,
 } from "./docs";
 import { fileName, saveFile, toDocx, toMarkdown, toText } from "./export";
-import { modelOnServer, record, speech, type Recording } from "./dictation";
+import {
+  modelOnServer,
+  record,
+  speech,
+  type LiveTranscription,
+  type Recording,
+} from "./dictation";
+import { dictationDraft } from "./dictation-draft";
+import { BlockDirection } from "./direction";
 import { loginView } from "./login-view";
 import { el, iconButton, ICONS, toast } from "./dom";
 import { migrateLegacyStorage } from "../../src/legacy-storage";
@@ -318,6 +326,7 @@ function mountEditor(surface: HTMLElement) {
       StarterKit.configure({ link: { openOnClick: false } }),
       Placeholder.configure({ placeholder: "بنویسید یا بچسبانید…" }),
       CharacterCount,
+      BlockDirection,
       Issues,
       FixAsTyped,
     ],
@@ -813,10 +822,15 @@ function openRewriteWithKey(byok: typeof import("./byok")) {
         { className: "note" },
         byok.hasKey(settings)
           ? `برای ${byok.providerLabel(settings)} یک مدل هم لازم است: در تنظیمات «فهرست مدل‌ها» را بزنید و یکی را انتخاب کنید.`
-          : "بازنویسی و ترجمه با کلید API خودتان کار می‌کند: متن از مرورگر شما مستقیم به سرویس هوش مصنوعی‌ای می‌رود که انتخاب می‌کنید و «سرو» آن را نمی‌بیند. یک سرویس انتخاب کنید و کلیدش را بگذارید.",
+          : "بازنویسی و ترجمه با کلید API خودتان کار می‌کند: متن از مرورگر شما مستقیم به سرویس هوش مصنوعی‌ای می‌رود که انتخاب می‌کنید و «سرو» آن را نمی‌بیند. یک سرویس انتخاب کنید و کلیدش را بگذارید." +
+              (byok.SHARED_URL ? ` ${t("sharedAi.orTurnOn")}` : ""),
       ),
       el("div", { className: "row" }, open),
     );
+    return;
+  }
+  if (byok.usesShared(settings)) {
+    openRewriteShared(byok);
     return;
   }
   const label = byok.providerLabel(settings);
@@ -828,6 +842,48 @@ function openRewriteWithKey(byok: typeof import("./byok")) {
     );
     return text === null ? null : { text, note: `با ${label}، با کلید خودتان` };
   });
+}
+
+/** The static website without a key of the visitor's own: Sarv's shared
+ * Claude, under one daily ceiling for everyone. The first time, it says
+ * where the text goes before anything is sent. */
+function openRewriteShared(byok: typeof import("./byok")) {
+  const ownKey = el("button", { type: "button" }, t("sharedAi.useOwnKey"));
+  ownKey.onclick = () => void openSettings("ai-settings");
+  if (!byok.sharedIntroSeen()) {
+    const go = el(
+      "button",
+      { type: "button", className: "primary" },
+      t("sharedAi.continue"),
+    );
+    go.onclick = () => {
+      byok.markSharedIntroSeen();
+      closeSheet();
+      openRewriteShared(byok);
+    };
+    openSheet(
+      t("sharedAi.introTitle"),
+      el("p", { className: "note" }, t("sharedAi.optionHelp")),
+      el("div", { className: "row" }, go, ownKey),
+    );
+    return;
+  }
+  const usedUp = byok.sharedUsedUp();
+  if (usedUp) {
+    openSheet(
+      "بازنویسی و ترجمه",
+      el("p", { className: "note" }, usedUp),
+      el("div", { className: "row" }, ownKey),
+    );
+    return;
+  }
+  rewriteSheet((request, signal) =>
+    byok.runShared(
+      settings,
+      request as Parameters<typeof byok.runShared>[1],
+      signal,
+    ),
+  );
 }
 
 type RewriteRequest = Parameters<typeof api.ai>[0] & {
@@ -873,6 +929,8 @@ function rewriteSheet(
       if (current !== controller) return;
       result.className = "result error";
       result.textContent = (error as Error).message;
+      // The last success's note (such as uses left) no longer holds.
+      left.textContent = "";
     }
   };
   const tones = el(
@@ -1025,6 +1083,14 @@ async function startDictation(target: Editor) {
     cancel,
   );
   let tick: ReturnType<typeof setInterval> | undefined;
+  // The words appear at the caret while the person speaks. Without live
+  // transcription (the worker failed to start it), they appear at the end.
+  let showDraft: ((stable: string, text: string) => void) | undefined;
+  const live: LiveTranscription | undefined = await speech
+    .live(settings.englishInLatin, ({ stable, text }) =>
+      showDraft?.(stable, text),
+    )
+    .catch(() => undefined);
   let active: Recording;
   try {
     active = await record(
@@ -1038,8 +1104,10 @@ async function startDictation(target: Editor) {
         toast("دو دقیقه شد؛ ضبط تمام شد.");
         void stopDictation();
       },
+      (piece) => live?.push(piece),
     );
   } catch {
+    live?.cancel();
     toast(
       "«سرو» به میکروفون دسترسی ندارد. دسترسی را در تنظیمات دستگاه یا مرورگر بدهید.",
     );
@@ -1047,9 +1115,14 @@ async function startDictation(target: Editor) {
   }
   recording = active;
   target.on("transaction", follow);
+  const draft = dictationDraft(target, from);
+  showDraft = draft.update;
   const finish = () => {
     clearInterval(tick);
     target.off("transaction", follow);
+    showDraft = undefined;
+    live?.cancel();
+    draft.remove();
     pill.remove();
     if (recording === active) recording = null;
     document.querySelector(".mic")?.classList.remove("on");
@@ -1080,7 +1153,14 @@ async function startDictation(target: Editor) {
     const audio = await active.stop();
     try {
       if (audio.length < 16000 / 2) throw new Error("short");
-      const { text } = await speech.transcribe(audio, settings.englishInLatin);
+      let text: string;
+      try {
+        if (!live) throw new Error("not live");
+        text = await live.stop();
+      } catch {
+        // The same text, from the whole recording at once.
+        ({ text } = await speech.transcribe(audio, settings.englishInLatin));
+      }
       if (!text) toast("چیزی شنیده نشد.");
       else if (editor !== target || loadedId !== docId) {
         // The document changed: keep the words rather than misplace them.

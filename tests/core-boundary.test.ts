@@ -29,6 +29,7 @@ export const CORE = [
   "shared",
   "speech-decoder",
   "speech-features",
+  "speech-stream",
   "speech-tidy",
   "speech-worker",
   "statistics",

@@ -1,0 +1,32 @@
+# Sarv's shared Claude. See README.md for deployment.
+# The key is a secret (`npx wrangler secret put ANTHROPIC_API_KEY`), never a var.
+name = "sarv-shared-ai"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# One global count for everyone, per UTC day, in a SQLite-backed Durable
+# Object (available on the free plan).
+[[durable_objects.bindings]]
+name = "COUNTER"
+class_name = "DailyCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCounter"]
+
+[vars]
+# Requests per UTC day for everyone together. 0 pauses the service.
+DAILY_LIMIT = "300"
+# Requests per UTC day for one visitor (one IPv4 address, or one IPv6 /64),
+# so a single client cannot use up the day for everyone. Visitors are counted
+# under a keyed hash that changes daily; addresses are not stored. 0: no cap.
+CLIENT_DAILY_LIMIT = "20"
+MODEL = "claude-haiku-5-5"
+# Comma-separated, exact origins (scheme://host[:port], no path).
+ALLOWED_ORIGINS = "https://baaqcheh.github.io,http://localhost:4180"
+MAX_INPUT_CHARS = "6000"
+MAX_OUTPUT_TOKENS = "12000"
+# Two-letter country codes (Cloudflare's request.cf.country) refused with 451,
+# like the account server's Iran rule. Empty to refuse none.
+BLOCKED_COUNTRIES = "IR"

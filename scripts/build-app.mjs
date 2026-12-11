@@ -19,6 +19,19 @@ import { dirname, join } from "node:path";
 
 const STATIC = process.env.SARV_STATIC === "1";
 const out = STATIC ? "app/web" : "app/www";
+// The static website's shared Claude (worker/): its address, set at build
+// time. Empty leaves the mode out of the website entirely.
+const SHARED_AI_URL = sharedAiUrl(process.env.SARV_SHARED_AI_URL ?? "");
+function sharedAiUrl(value) {
+  if (!value.trim()) return "";
+  const url = new URL(value.trim());
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && local))
+    throw new Error("SARV_SHARED_AI_URL must be an https:// address.");
+  if (url.search || url.hash || url.username || url.password)
+    throw new Error("SARV_SHARED_AI_URL is a plain address, without ?, # or a login.");
+  return url.href.replace(/\/+$/, "");
+}
 try {
   await access("dist/lt.wasm");
 } catch {
@@ -33,6 +46,17 @@ if (STATIC) {
   await rm(`${out}/login.html`, { force: true });
   await rm(`${out}/index.html`, { force: true });
   await cp("app/web-static", out, { recursive: true });
+  // The editor may call the shared Claude's worker.
+  if (SHARED_AI_URL) {
+    const page = `${out}/write.html`;
+    const html = await readFile(page, "utf8");
+    const allowed = html.replace(
+      "connect-src 'self'",
+      `connect-src 'self' ${new URL(SHARED_AI_URL).origin}`,
+    );
+    if (allowed === html) throw new Error("write.html has no connect-src.");
+    await writeFile(page, allowed);
+  }
   // The installed web app opens the editor.
   try {
     await access("app/web-static/manifest.webmanifest");
@@ -79,6 +103,7 @@ const common = {
   define: {
     process: "undefined",
     SARV_STATIC: JSON.stringify(STATIC),
+    SARV_SHARED_AI_URL: JSON.stringify(STATIC ? SHARED_AI_URL : ""),
     SARV_SERVER: JSON.stringify(
       process.env.SARV_SERVER ??
         process.env.VIRA_SERVER ??
@@ -136,7 +161,9 @@ console.log(
 );
 
 if (STATIC) {
-  console.log("Built Sarv static website → app/web");
+  console.log(
+    `Built Sarv static website → app/web${SHARED_AI_URL ? ` (shared Claude: ${SHARED_AI_URL})` : ""}`,
+  );
   process.exit(0);
 }
 

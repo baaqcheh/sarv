@@ -3,6 +3,11 @@
  * the visitor's own API key, sent from the browser straight to the provider
  * they pick. Loaded only by the static build.
  *
+ * Without a key of their own, and when the build sets SARV_SHARED_AI_URL,
+ * visitors can use Sarv's shared Claude instead: a Cloudflare Worker
+ * (worker/) that holds one key and a daily ceiling for everyone. Their own
+ * key always wins.
+ *
  * The key is kept apart from everything else: never in settings, backups or
  * exports. By default it lives in sessionStorage (this tab, until it closes);
  * with «کلید را روی این دستگاه نگه دار» it lives in localStorage.
@@ -17,6 +22,7 @@ import {
 } from "../../src/ai-providers";
 import { providerErrorMessage } from "../../src/provider-errors";
 import { findVerses } from "../../src/ganjoor";
+import { t } from "../../src/i18n";
 import type { Settings } from "../../src/shared";
 import type { TransformRequest } from "../../native/prompts.mjs";
 import { el } from "./dom";
@@ -113,8 +119,9 @@ function errorMessage(error: unknown, provider: ApiProviderId) {
     : providerErrorMessage(error, provider);
 }
 
-/** A key and a model: rewriting can start. */
+/** A key and a model, or the shared Claude: rewriting can start. */
 export function ready(settings: Settings) {
+  if (usesShared(settings)) return true;
   const current = config(settings);
   return !!current.apiKey && !!current.model;
 }
@@ -142,6 +149,224 @@ export async function run(
       return null;
     throw new Error(errorMessage(error, current.provider));
   }
+}
+
+// ---------- Sarv's shared Claude ----------
+
+/** The worker's address, set at build time; "" when this build has none. */
+export const SHARED_URL = SARV_SHARED_AI_URL;
+const SHARED_OFF = "sarv.sharedAi.off";
+const SHARED_SEEN = "sarv.sharedAi.seen";
+
+/** The shared Claude exists in this build and the visitor has not turned it off. */
+export function sharedChosen() {
+  return !!SHARED_URL && store("local")?.getItem(SHARED_OFF) !== "1";
+}
+
+function setSharedChosen(on: boolean) {
+  if (on) store("local")?.removeItem(SHARED_OFF);
+  else store("local")?.setItem(SHARED_OFF, "1");
+}
+
+/** Rewriting goes through the shared Claude: no key of their own, and the
+ * shared mode on. A key of their own always wins. */
+export function usesShared(settings: Settings) {
+  return !hasKey(settings) && sharedChosen();
+}
+
+/** Whether the visitor has read what the shared mode sends where. */
+export function sharedIntroSeen() {
+  return store("local")?.getItem(SHARED_SEEN) === "1";
+}
+
+export function markSharedIntroSeen() {
+  store("local")?.setItem(SHARED_SEEN, "1");
+}
+
+export interface Quota {
+  remaining: number;
+  limit: number;
+  resetAt: string;
+  /** This visitor's share of the day (the worker's per-visitor cap). */
+  clientRemaining?: number;
+  clientLimit?: number;
+}
+
+let lastQuota: Quota | undefined;
+
+function readQuota(data: any): Quota | undefined {
+  return typeof data?.remaining === "number" &&
+    typeof data?.limit === "number" &&
+    typeof data?.resetAt === "string"
+    ? {
+        remaining: data.remaining,
+        limit: data.limit,
+        resetAt: data.resetAt,
+        ...(typeof data.clientRemaining === "number" &&
+        typeof data.clientLimit === "number"
+          ? { clientRemaining: data.clientRemaining, clientLimit: data.clientLimit }
+          : {}),
+      }
+    : undefined;
+}
+
+/** Why the shared Claude can't be used until the day turns, as last seen:
+ * the day's ceiling for everyone, or this visitor's share. "" when it can. */
+export function sharedUsedUp(): string {
+  if (!lastQuota || Date.parse(lastQuota.resetAt) <= Date.now()) return "";
+  if (lastQuota.remaining === 0) return t("sharedAi.limitReached");
+  if (lastQuota.clientRemaining === 0)
+    return t("sharedAi.clientLimit", { limit: lastQuota.clientLimit ?? 0 });
+  return "";
+}
+
+/** Today's remaining uses for everyone; null when the worker can't say. */
+export async function sharedQuota(): Promise<Quota | null> {
+  if (!SHARED_URL) return null;
+  try {
+    const response = await fetch(`${SHARED_URL}/v1/quota`, {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(8000),
+    });
+    const quota = readQuota(await response.json());
+    if (!response.ok || !quota) return null;
+    lastQuota = quota;
+    return quota;
+  } catch {
+    return null;
+  }
+}
+
+function sharedError(status: number, data: any) {
+  switch (data?.error) {
+    case "daily_limit":
+      return t("sharedAi.limitReached");
+    case "client_limit":
+      return t("sharedAi.clientLimit", {
+        limit: typeof data.clientLimit === "number" ? data.clientLimit : 0,
+      });
+    case "region":
+      return t("sharedAi.region");
+    case "too_long":
+      return t("sharedAi.tooLong", {
+        max: typeof data.maxChars === "number" ? data.maxChars : 6000,
+      });
+    case "body_too_large":
+      return t("sharedAi.tooLong", { max: 6000 });
+    case "refused":
+      return t("sharedAi.refused");
+    case "busy":
+    case "timeout":
+      return t("sharedAi.busy");
+    case "unavailable":
+    case "not_configured":
+      return t("sharedAi.unavailable");
+  }
+  return status === 429 ? t("sharedAi.busy") : t("sharedAi.failed");
+}
+
+/** Rewrite or translate with the shared Claude; `null` when cancelled. Only
+ * the fields the worker allows are sent: it builds the prompt itself. */
+export async function runShared(
+  settings: Settings,
+  request: TransformRequest,
+  signal: AbortSignal,
+): Promise<{ text: string; note: string } | null> {
+  let verses: { text: string; poet: string }[] | undefined;
+  if (request.style === "poetic" && settings.ganjoor) {
+    try {
+      const found = await findVerses(request.text, signal);
+      verses = found
+        .filter((verse) => verse.text.length <= 300 && verse.poet.length <= 60)
+        .slice(0, 5)
+        .map(({ text, poet }) => ({ text, poet }));
+    } catch {}
+    if (signal.aborted) return null;
+  }
+  const body = {
+    operation: request.operation,
+    text: request.text,
+    ...(request.operation === "translate"
+      ? { targetLanguage: request.targetLanguage }
+      : { style: request.style }),
+    ...(request.register ? { register: request.register } : {}),
+    ...(request.englishInLatin ? { englishInLatin: true } : {}),
+    ...(verses?.length ? { verses } : {}),
+  };
+  let response: Response;
+  try {
+    response = await fetch(`${SHARED_URL}/v1/write`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      // The worker gives Anthropic 120 seconds; wait a little longer.
+      signal: AbortSignal.any([signal, AbortSignal.timeout(135_000)]),
+    });
+  } catch (error) {
+    if (signal.aborted) return null;
+    throw new Error(
+      (error as Error).name === "TimeoutError"
+        ? t("sharedAi.busy")
+        : t("sharedAi.offline"),
+    );
+  }
+  const data = await response.json().catch(() => ({}));
+  if (signal.aborted) return null;
+  lastQuota = readQuota(data) ?? lastQuota;
+  if (!response.ok || typeof data?.text !== "string" || !data.text)
+    throw new Error(sharedError(response.status, data));
+  return {
+    text: data.text,
+    note:
+      lastQuota?.clientRemaining !== undefined
+        ? t("sharedAi.noteYours", { remaining: lastQuota.clientRemaining })
+        : t("sharedAi.note", { remaining: lastQuota?.remaining ?? 0 }),
+  };
+}
+
+/** The shared Claude's part of the «هوش مصنوعی» settings. */
+function sharedSettings(settings: Settings): Node[] {
+  const toggle = el("input", { type: "checkbox", checked: sharedChosen() });
+  const state = el("p", { className: "muted small", "aria-live": "polite" });
+  const update = async () => {
+    if (hasKey(settings)) {
+      state.textContent = t("sharedAi.ownKeyWins");
+      return;
+    }
+    if (!sharedChosen()) {
+      state.textContent = "";
+      return;
+    }
+    const quota = await sharedQuota();
+    state.textContent = !quota
+      ? t("sharedAi.quotaUnknown")
+      : quota.clientRemaining !== undefined
+        ? t("sharedAi.remainingYours", {
+            clientRemaining: quota.clientRemaining,
+            clientLimit: quota.clientLimit ?? 0,
+            remaining: quota.remaining,
+            limit: quota.limit,
+          })
+        : t("sharedAi.remaining", {
+            remaining: quota.remaining,
+            limit: quota.limit,
+          });
+  };
+  toggle.onchange = () => {
+    setSharedChosen(toggle.checked);
+    // Turning it on in settings is reading the note right below.
+    if (toggle.checked) markSharedIntroSeen();
+    void update();
+  };
+  void update();
+  return [
+    el("label", { className: "checks" }, toggle, t("sharedAi.option")),
+    el("p", { className: "muted small note" }, t("sharedAi.optionHelp")),
+    state,
+  ];
 }
 
 /** The «هوش مصنوعی» section of the settings sheet. */
@@ -233,10 +458,13 @@ export function aiSettings(
   ganjoor.onchange = () => void save({ ganjoor: ganjoor.checked });
   const nodes: (Node | null)[] = [
     el("h3", { id: "ai-settings" }, "هوش مصنوعی"),
+    ...(SHARED_URL ? sharedSettings(settings) : []),
     el(
       "p",
       { className: "muted small note" },
-      "بازنویسی و ترجمه با کلید API خودتان انجام می‌شود. متنی که می‌فرستید از مرورگر شما مستقیم به سرویسی می‌رود که این‌جا انتخاب می‌کنید و تابع شرایط همان سرویس است؛ «سرو» سروری ندارد و آن را نمی‌بیند.",
+      SHARED_URL
+        ? t("sharedAi.ownKeyNote")
+        : "بازنویسی و ترجمه با کلید API خودتان انجام می‌شود. متنی که می‌فرستید از مرورگر شما مستقیم به سرویسی می‌رود که این‌جا انتخاب می‌کنید و تابع شرایط همان سرویس است؛ «سرو» سروری ندارد و آن را نمی‌بیند.",
     ),
     el(
       "label",

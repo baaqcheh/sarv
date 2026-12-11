@@ -250,6 +250,52 @@ export const pages = defineMessages(
     "sidepanel.addedToDictionary": "Added to your dictionary.",
     "sidepanel.why": "Why?",
     "sidepanel.checkContext": "Check context",
+
+    // The website's shared Claude (worker/)
+    "sharedAi.option":
+      "Sarv's shared Claude (limited daily)",
+    "sharedAi.optionHelp":
+      "Without a key of your own, rewriting and translation use a Claude key that Sarv shares with everyone, up to one daily limit for all visitors together and a smaller daily share for each visitor. The text you choose to rewrite or translate goes through baaqcheh's server on Cloudflare to Anthropic. That server keeps no text. It keeps only the day's count of requests and, for each visitor, a count filed under a code made from their internet (IP) address that changes every day; the address itself is not kept.",
+    "sharedAi.ownKeyWins":
+      "You have added your own key, so your own key is used.",
+    "sharedAi.remaining":
+      "{remaining} of {limit} requests left today, for everyone together.",
+    "sharedAi.remainingYours":
+      "Your share today: {clientRemaining} of {clientLimit} requests left. For everyone together: {remaining} of {limit} left.",
+    "sharedAi.quotaUnknown":
+      "Could not check how many requests are left today.",
+    "sharedAi.limitReached":
+      "Today's shared Claude requests are used up, for everyone. Try again tomorrow, or add your own API key in settings.",
+    "sharedAi.note":
+      "With Sarv's shared Claude · {remaining} left today for everyone",
+    "sharedAi.noteYours":
+      "With Sarv's shared Claude · {remaining} left today for you",
+    "sharedAi.clientLimit":
+      "You have used your share of Sarv's shared Claude for today ({limit} requests a day for each visitor). Try again tomorrow, or add your own API key in settings.",
+    "sharedAi.introTitle":
+      "Sarv's shared Claude",
+    "sharedAi.continue":
+      "Continue",
+    "sharedAi.useOwnKey":
+      "Add my own key",
+    "sharedAi.offline":
+      "Could not reach Sarv's shared Claude. Check your internet connection and try again.",
+    "sharedAi.busy":
+      "Claude is busy right now. Try again in a little while.",
+    "sharedAi.unavailable":
+      "Sarv's shared Claude is not available right now. You can add your own API key in settings.",
+    "sharedAi.tooLong":
+      "The selected text is too long for the shared Claude ({max} characters at most). Select a shorter part.",
+    "sharedAi.refused":
+      "Claude did not rewrite this text.",
+    "sharedAi.region":
+      "AI services do not permit use from Iran, so Sarv's shared Claude is not available there. Checking, dictation and export still work.",
+    "sharedAi.failed":
+      "That did not work. Try again.",
+    "sharedAi.orTurnOn":
+      "Or turn on Sarv's shared Claude in settings.",
+    "sharedAi.ownKeyNote":
+      "With your own API key, the text you send goes from your browser straight to the service you choose here, under that service's terms; it does not pass through baaqcheh's server.",
   },
   {
     // Shared between pages
@@ -503,5 +549,51 @@ export const pages = defineMessages(
     "sidepanel.addedToDictionary": "به واژه‌نامهٔ شما افزوده شد.",
     "sidepanel.why": "چرا؟",
     "sidepanel.checkContext": "بررسی با توجه به بافت",
+
+    // The website's shared Claude (worker/)
+    "sharedAi.option":
+      "Claude مشترک «سرو» (سهم روزانهٔ محدود)",
+    "sharedAi.optionHelp":
+      "بدون کلید خودتان، بازنویسی و ترجمه با یک کلید Claude انجام می‌شود که «سرو» با همه به اشتراک گذاشته است، تا یک سقف روزانه برای همهٔ کاربران با هم و سهم روزانهٔ کوچک‌تری برای هر نفر. متنی که برای بازنویسی یا ترجمه انتخاب می‌کنید از سرور «باغچه» روی Cloudflare به Anthropic می‌رود. این سرور هیچ متنی را نگه نمی‌دارد. فقط شمار درخواست‌های هر روز را نگه می‌دارد و برای هر نفر شماری با کدی که از نشانی اینترنتی (IP) او ساخته می‌شود و هر روز عوض می‌شود؛ خود نشانی نگه داشته نمی‌شود.",
+    "sharedAi.ownKeyWins":
+      "کلید خودتان را گذاشته‌اید، پس از کلید خودتان استفاده می‌شود.",
+    "sharedAi.remaining":
+      "امروز {remaining} درخواست از {limit} درخواست برای همه باقی مانده است.",
+    "sharedAi.remainingYours":
+      "سهم امروز شما: {clientRemaining} درخواست از {clientLimit} درخواست باقی مانده است. برای همه با هم: {remaining} درخواست از {limit} درخواست.",
+    "sharedAi.quotaUnknown":
+      "معلوم نشد امروز چند درخواست باقی مانده است.",
+    "sharedAi.limitReached":
+      "سهم امروز Claude مشترک «سرو» برای همه تمام شده است. فردا دوباره امتحان کنید، یا در تنظیمات کلید API خودتان را بگذارید.",
+    "sharedAi.note":
+      "با Claude مشترک «سرو» · امروز {remaining} درخواست دیگر برای همه",
+    "sharedAi.noteYours":
+      "با Claude مشترک «سرو» · امروز {remaining} درخواست دیگر برای شما",
+    "sharedAi.clientLimit":
+      "سهم امروز شما از Claude مشترک «سرو» تمام شده است (هر نفر {limit} درخواست در روز). فردا دوباره امتحان کنید، یا در تنظیمات کلید API خودتان را بگذارید.",
+    "sharedAi.introTitle":
+      "Claude مشترک «سرو»",
+    "sharedAi.continue":
+      "ادامه",
+    "sharedAi.useOwnKey":
+      "کلید خودم را می‌گذارم",
+    "sharedAi.offline":
+      "به Claude مشترک «سرو» وصل نشد. اتصال اینترنت را بررسی کنید و دوباره امتحان کنید.",
+    "sharedAi.busy":
+      "Claude الان شلوغ است. کمی بعد دوباره امتحان کنید.",
+    "sharedAi.unavailable":
+      "Claude مشترک «سرو» الان در دسترس نیست. می‌توانید در تنظیمات کلید API خودتان را بگذارید.",
+    "sharedAi.tooLong":
+      "متن انتخاب‌شده برای Claude مشترک خیلی بلند است (حداکثر {max} نویسه). بخش کوتاه‌تری را انتخاب کنید.",
+    "sharedAi.refused":
+      "Claude این متن را بازنویسی نکرد.",
+    "sharedAi.region":
+      "سرویس‌های هوش مصنوعی استفاده از ایران را مجاز نمی‌دانند، پس Claude مشترک «سرو» در ایران در دسترس نیست. بررسی متن، نوشتن با صدا و خروجی گرفتن کار می‌کنند.",
+    "sharedAi.failed":
+      "کار انجام نشد. دوباره امتحان کنید.",
+    "sharedAi.orTurnOn":
+      "یا Claude مشترک «سرو» را در تنظیمات روشن کنید.",
+    "sharedAi.ownKeyNote":
+      "با کلید API خودتان، متنی که می‌فرستید از مرورگر شما مستقیم به سرویسی می‌رود که این‌جا انتخاب می‌کنید و تابع شرایط همان سرویس است؛ در این حالت متن از سرور «باغچه» نمی‌گذرد.",
   },
 );
