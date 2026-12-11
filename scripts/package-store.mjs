@@ -22,7 +22,7 @@ const args = process.argv.slice(2);
 if (args.length && (args[0] !== "--output" || args.length !== 2))
   throw new Error("Usage: node scripts/package-store.mjs [--output ZIP_PATH]");
 const output = path.resolve(
-  args[1] || `artifacts/barg-${manifest.version}-chrome-store.zip`,
+  args[1] || `artifacts/dast-${manifest.version}-chrome-store.zip`,
 );
 const entries = {};
 const removed = [];
@@ -177,7 +177,7 @@ await mkdir(path.dirname(output), { recursive: true });
 await writeFile(output, zip, { flag: "wx" });
 await mkdir("artifacts", { recursive: true });
 await writeFile(
-  `artifacts/barg-${manifest.version}-store-audit.json`,
+  `artifacts/dast-${manifest.version}-store-audit.json`,
   JSON.stringify(
     {
       archive: path.basename(output),

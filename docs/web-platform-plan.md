@@ -1,7 +1,7 @@
-# Barg on the web: plan for a private test website, then apps
+# Dast on the web: plan for a private test website, then apps
 
 A password-protected website where invited testers, some inside Iran, write
-Persian in a rich editor with Barg's suggestions, dictate, and export to
+Persian in a rich editor with Dast's suggestions, dictate, and export to
 Markdown, Word (.docx) and PDF; testers outside Iran also get AI rewrite and
 translation. Then the same core in the Chrome extension, an iOS app with a
 keyboard, and Android. Word add-in: not now.
@@ -125,8 +125,8 @@ the same for any Istanbul provider.
 | Login | Single-use invite code from the owner, then username and password (argon2id), optional authenticator-app code (TOTP); resets by the owner | No email or SMS, which are unreliable in and out of Iran. Each account carries a region (`iran` / `outside`), set by the owner from the tester's attestation. |
 | AI proxy | `/api/ai` on the same server: checks the session, the region and a daily quota, forwards with the owner's key, streams back, never logs text | Refuses every AI route for Iran accounts or Iranian IP addresses (a local GeoIP database), and the editor hides those features. A capped provider workspace as backstop. |
 | Editor | Tiptap 3 on ProseMirror, MIT packages only | Underlines drawn without changing the text, moving with edits; RTL and auto direction per paragraph; Markdown. Avoid Tiptap's paid packages (licence conflict). |
-| Checker | Barg's existing worker (LingoTweaker WASM, Hunspell dictionary, Barg's Persian rules) | Already platform-free; runs in the browser. |
-| Dictation | Barg's on-device models, served from the same server: Koochik (230 MB) and the smaller Rizeh (59 MB, a few more errors) | Split into 2–5 MB pieces with a fingerprint list, resumable on slow connections, stored in the browser; never fetched from Hugging Face. Optional download. |
+| Checker | Dast's existing worker (LingoTweaker WASM, Hunspell dictionary, Dast's Persian rules) | Already platform-free; runs in the browser. |
+| Dictation | Dast's on-device models, served from the same server: Koochik (230 MB) and the smaller Rizeh (59 MB, a few more errors) | Split into 2–5 MB pieces with a fingerprint list, resumable on slow connections, stored in the browser; never fetched from Hugging Face. Optional download. |
 | Assets | Everything self-hosted: fonts, scripts, WASM | No Google Fonts, analytics, captchas or third-party CDNs. |
 | Export | .docx with the `docx` library (RTL paragraphs, per-script runs); Markdown with prosemirror-markdown; PDF with the browser's print | Tested: browser-side PDF libraries break Persian letter joining; print keeps it. |
 | Import | Paste (with clean-up of Word/Docs HTML), .docx via mammoth (direction restored after), .md, .txt | All in the browser. |
@@ -135,7 +135,7 @@ the same for any Istanbul provider.
 
 ### 0. Separate the core (about 2–3 days)
 
-Most of Barg is already free of extension code: the checker, Persian rules,
+Most of Dast is already free of extension code: the checker, Persian rules,
 register logic, AI prompts and providers, rewrite and translation panes,
 dictation features and decoder, i18n. Make the split explicit into `core/`,
 `extension/` and `web/`, with one adapter per platform (settings, storage, AI
@@ -162,7 +162,7 @@ transport, microphone). The extension keeps passing its tests.
 ### 2. The editor (about 2–3 weeks)
 
 - A Grammarly-like page: documents on the side, the editor in the middle,
-  Barg's suggestion panel beside it (cards, accept/dismiss; rewrite, translate
+  Dast's suggestion panel beside it (cards, accept/dismiss; rewrite, translate
   and the poetic tone for testers outside Iran), word count and register.
 - The suggestion panel is plain web UI over the core, reusable by the Chrome
   side panel and future app screens.
@@ -199,10 +199,10 @@ the apps come; it does not affect the website.
 
 ## Licensing
 
-- Barg is a GPL-3.0 fork of grammai. About 37% of today's code lines are still
+- Dast is a GPL-3.0 fork of grammai. About 37% of today's code lines are still
   grammai's (two authors: zilvestro and miliesi), mostly the extension overlay
   and engine glue. The Persian rules, dictation, AI providers and translations
-  are Barg's own.
+  are Dast's own.
 - **Website:** serving the JavaScript to outside testers counts as
   distribution, even in a private test. Testers must be able to get the source
   (a "Source" link behind the login, with the exact build) and cannot be bound

@@ -1,5 +1,5 @@
 /**
- * Chrome allows one hidden page per extension. Barg's runs the local
+ * Chrome allows one hidden page per extension. Dast's runs the local
  * grammar checker and records speech, so both callers share this creator.
  */
 let creating: Promise<void> | undefined;

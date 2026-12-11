@@ -22,7 +22,7 @@ execFileSync(
 const server = await startServer(0);
 const base = `http://127.0.0.1:${server.address().port}/`;
 const context = await chromium.launchPersistentContext(profile, {
-  ...(process.env.BARG_BROWSER === "helium"
+  ...(process.env.DAST_BROWSER === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
     : { channel: "chromium" }),
   headless: true,
@@ -54,7 +54,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const quill = page.locator("barg-assistant");
+  const quill = page.locator("dast-assistant");
   await draft.fill("این کتاپ لازم است؟");
   await draft.click();
   await quill
@@ -300,14 +300,14 @@ try {
   assert.deepEqual(errors, []);
   pass("rewrite UI and native transport have no uncaught browser errors");
   await writeFile(
-    `artifacts/rewrite-${process.env.BARG_BROWSER ?? "chromium"}-test-result.json`,
+    `artifacts/rewrite-${process.env.DAST_BROWSER ?? "chromium"}-test-result.json`,
     JSON.stringify(
       {
         checks,
         errors,
         date: new Date().toISOString(),
         realProviders: ["claude", "codex"],
-        browser: process.env.BARG_BROWSER ?? "chromium",
+        browser: process.env.DAST_BROWSER ?? "chromium",
       },
       null,
       2,

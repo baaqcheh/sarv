@@ -1,4 +1,4 @@
-# Hugging Face datasets for Barg: recommendations
+# Hugging Face datasets for Dast: recommendations
 
 Only datasets rated high or medium are listed, best first within each part. "Eval only" means the dataset can be used for local testing but must not ship, go into the public GPL repo, or train anything shipped. A dataset that serves more than one part is listed once, under its main part, with the other uses noted. Every download below needs your OK first, and gated datasets need you to accept their terms yourself.
 
@@ -117,7 +117,7 @@ Only datasets rated high or medium are listed, best first within each part. "Eva
 
 1. **universal-dependencies/universal_dependencies, config fa_perdt** (high)
    - **What it is:** a hand-annotated treebank with gold half-spaces, written ezafe (هٔ), tanvin, lemmas, POS tags and syntax.
-   - **Next step:** strip half-spaces, ezafe and tanvin, then score Barg's suggestions against the originals. Ezafe positions come from the dependency tree. Also harvest lemma→inflected forms to cut Hunspell false alarms. Seraji is a messier second test set.
+   - **Next step:** strip half-spaces, ezafe and tanvin, then score Dast's suggestions against the originals. Ezafe positions come from the dependency tree. Also harvest lemma→inflected forms to cut Hunspell false alarms. Seraji is a messier second test set.
    - **Licence:** CC BY-SA 4.0, fine for eval and for GPL-3 shipping with attribution.
    - **Size:** about 15 MB.
 
@@ -141,7 +141,7 @@ Only datasets rated high or medium are listed, best first within each part. "Eva
 
 5. **PerSpaCor/peykareh** (medium)
    - **What it is:** Peykare sentences with gold space and half-space labels.
-   - **Next step:** remove half-spaces and spaces and measure how much Barg restores.
+   - **Next step:** remove half-spaces and spaces and measure how much Dast restores.
    - **Licence:** the GPL tag was added by a third party to a research-licensed corpus, so eval only.
    - **Size:** 119 MB parquet.
 
@@ -167,7 +167,7 @@ Only datasets rated high or medium are listed, best first within each part. "Eva
 
 4. **Reza2kn/shenava-koochik-number-stress-36k** (medium)
    - **What it is:** spoken-number phrases in categories (times, dates, money and so on), with Gemini TTS audio.
-   - **Next step:** a test list for a future words→digits step. Run Barg's own decoder on the clips, because the bundled transcripts come from a different model configuration. About 20% of the references may not match the audio.
+   - **Next step:** a test list for a future words→digits step. Run Dast's own decoder on the clips, because the bundled transcripts come from a different model configuration. About 20% of the references may not match the audio.
    - **Licence:** none, so eval only.
    - **Size:** 808 MB of audio plus a 2.8 MB text set.
 
@@ -208,7 +208,7 @@ Only datasets rated high or medium are listed, best first within each part. "Eva
 ## Skip
 
 - **PerSpaCor/bijankhan-peykare-annotated:** outdated spacing and Arabic ي, unclear licence. Use peykareh instead.
-- **moaminsharifi/fa-wiki-spell-checker**, **schneiderkamplab/dfm13-wave4-wikipedia-fa-denoising**, **aictsharif/perisan_texts_with_typos:** synthetic or random noise that Barg can generate itself.
+- **moaminsharifi/fa-wiki-spell-checker**, **schneiderkamplab/dfm13-wave4-wikipedia-fa-denoising**, **aictsharif/perisan_texts_with_typos:** synthetic or random noise that Dast can generate itself.
 - **aligh4699/persian-spell-correction-dataset:** unlicensed, and its targets are LLM output.
 - **hezarai/lscp-pos-500k** and **AlirezaF138/LSCP-Dataset:** licence unclear (reportedly NC, and NC-ND for the second), noisy tags, tweets with personal data.
 - **Arshia82sbn/Finglish-To-Persian-Dataset-Large:** wrong direction for Part 5, rows could not be checked.
@@ -227,4 +227,4 @@ Only datasets rated high or medium are listed, best first within each part. "Eva
 
 1. **Phazel/persian-wikipedia-spelling-corrections.** Real human typo→fix pairs with calibrated confidence, under a licence that ships. It gives three things at once: a Hunspell-confirmed sure list for fix-as-you-type, a held-out suggester benchmark, and the first real-word-error test set for tinyfix-fa.
 2. **Dadmatech/informal2formal `verbs.csv`.** A tiny, clean, Apache-licensed table of casual verb conjugations. It fills the gap of systematic casual verb forms in the lexicon and the allowlist, and can ship after a hand check.
-3. **UD fa_perdt.** Small, human-annotated, and licensed for GPL-3 with attribution. It turns half-space, ezafe and tanvin suggestions into a measured benchmark, which Barg does not have today. After that, HomoRich (training labels for ezafe) and GlotCC (half-space frequencies; confirm the half-space finding first) are the next high-value steps.
+3. **UD fa_perdt.** Small, human-annotated, and licensed for GPL-3 with attribution. It turns half-space, ezafe and tanvin suggestions into a measured benchmark, which Dast does not have today. After that, HomoRich (training labels for ezafe) and GlotCC (half-space frequencies; confirm the half-space finding first) are the next high-value steps.

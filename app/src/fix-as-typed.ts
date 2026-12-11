@@ -1,7 +1,7 @@
 /**
  * Fixing as the writer types, in the app's editor (see src/fix-as-you-type.ts
  * for the extension). This plugin follows what the writer types in one go
- * and the fixes Barg made, through every edit; main.ts makes the fixes after
+ * and the fixes Dast made, through every edit; main.ts makes the fixes after
  * each check.
  */
 import { Extension } from "@tiptap/core";
@@ -21,7 +21,7 @@ interface Made {
   from: number;
   /** What the writer typed. */
   original: string;
-  /** What Barg wrote instead. */
+  /** What Dast wrote instead. */
   replacement: string;
 }
 
@@ -38,7 +38,7 @@ interface FixMeta {
   refused?: string;
 }
 
-export const fixKey = new PluginKey<FixState>("barg-fix-as-typed");
+export const fixKey = new PluginKey<FixState>("dast-fix-as-typed");
 
 /** prosemirror-history's undo and redo carry this meta. */
 const HISTORY = "history$";
@@ -81,7 +81,7 @@ function followTyping(
 }
 
 export const FixAsTyped = Extension.create({
-  name: "bargFixAsTyped",
+  name: "dastFixAsTyped",
   addProseMirrorPlugins() {
     return [
       new Plugin<FixState>({

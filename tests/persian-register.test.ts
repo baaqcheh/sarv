@@ -473,6 +473,11 @@ test("casual forms that collide with typos or other readings stay out of the way
   useDictionary((word) => speller.known(word));
   assert.deepEqual(formal("ما دوتا خریدیم."), []);
   assert.deepEqual(formal("دوتا میز خریدیم."), [["دوتا", "دو"]]);
+  // «میخوانم» joined is خواندن (I read), not «می‌خوان» (they want) + «م».
+  for (const word of ["میخوانم", "نمیخوانم", "بخوانم"])
+    assert.equal(colloquialEntry(word), undefined, word);
+  for (const word of ["میخوان", "میخوام", "نمیدونم", "میرن"])
+    assert.ok(colloquialEntry(word), word);
   // ...so the speller still offers داشته and نداشته for them.
   for (const [text, typo, fix] of [
     ["اون خیلی پول ذاشته.", "ذاشته", "داشته"],

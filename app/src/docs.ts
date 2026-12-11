@@ -10,8 +10,8 @@ export interface DocMeta {
   updated: number;
 }
 
-const INDEX = "barg.docs";
-const prefix = "barg.doc.";
+const INDEX = "dast.docs";
+const prefix = "dast.doc.";
 
 export function listDocs(): DocMeta[] {
   try {
@@ -59,7 +59,7 @@ export function deleteDoc(id: string) {
 /** Every document, for the backup file. */
 export function exportAll() {
   return {
-    barg: 1,
+    dast: 1,
     exported: new Date().toISOString(),
     documents: listDocs().map((meta) => ({
       ...meta,
@@ -69,8 +69,8 @@ export function exportAll() {
 }
 
 export function importAll(data: any): number {
-  // "vira": a backup saved before Barg was renamed from Vira.
-  const version = data?.barg ?? data?.vira;
+  // "vira": a backup saved while Dast was called Vira.
+  const version = data?.dast ?? data?.vira;
   if (version !== 1 || !Array.isArray(data.documents))
     throw new Error("format");
   let count = 0;

@@ -23,7 +23,7 @@ class MemoryStorage {
   }
 }
 
-test("moves storage saved under the Vira name to the Barg name", () => {
+test("moves storage saved under the Vira name to the Dast name", () => {
   const storage = new MemoryStorage();
   storage.setItem("vira.settings", '{"theme":"dark"}');
   storage.setItem("vira.docs", '[{"id":"a","title":"A","updated":5}]');
@@ -36,23 +36,23 @@ test("moves storage saved under the Vira name to the Barg name", () => {
   assert.deepEqual(Object.fromEntries(storage.items), {
     other: "kept",
     "viral.thing": "kept",
-    "barg.settings": '{"theme":"dark"}',
-    "barg.doc.a": '{"type":"doc"}',
-    "barg.token": "t",
-    "barg-ui-language": "fa",
-    "barg.docs": '[{"id":"a","title":"A","updated":5}]',
+    "dast.settings": '{"theme":"dark"}',
+    "dast.doc.a": '{"type":"doc"}',
+    "dast.token": "t",
+    "dast-ui-language": "fa",
+    "dast.docs": '[{"id":"a","title":"A","updated":5}]',
   });
 });
 
 test("of two copies of a document, keeps the one saved last", () => {
   const storage = new MemoryStorage();
   storage.setItem(
-    "barg.docs",
+    "dast.docs",
     '[{"id":"a","title":"new","updated":9},{"id":"b","title":"B","updated":9}]',
   );
-  storage.setItem("barg.doc.a", "barg a");
-  storage.setItem("barg.doc.b", "barg b");
-  storage.setItem("barg.settings", "new");
+  storage.setItem("dast.doc.a", "dast a");
+  storage.setItem("dast.doc.b", "dast b");
+  storage.setItem("dast.settings", "new");
   // An old tab still running Vira saved these afterwards.
   storage.setItem(
     "vira.docs",
@@ -63,11 +63,11 @@ test("of two copies of a document, keeps the one saved last", () => {
   storage.setItem("vira.doc.c", "vira c");
   storage.setItem("vira.settings", "old");
   migrateLegacyStorage(storage as unknown as Storage);
-  assert.equal(storage.getItem("barg.doc.a"), "barg a");
-  assert.equal(storage.getItem("barg.doc.b"), "vira b");
-  assert.equal(storage.getItem("barg.doc.c"), "vira c");
-  assert.equal(storage.getItem("barg.settings"), "new");
-  const list = JSON.parse(storage.getItem("barg.docs")!);
+  assert.equal(storage.getItem("dast.doc.a"), "dast a");
+  assert.equal(storage.getItem("dast.doc.b"), "vira b");
+  assert.equal(storage.getItem("dast.doc.c"), "vira c");
+  assert.equal(storage.getItem("dast.settings"), "new");
+  const list = JSON.parse(storage.getItem("dast.docs")!);
   assert.deepEqual(
     list.map((d: { id: string; title: string }) => `${d.id}:${d.title}`).sort(),
     ["a:new", "b:B2", "c:C"],
@@ -88,7 +88,7 @@ test("keeps the old keys when storage is full, and moves them later", () => {
   assert.equal(storage.getItem("vira.docs") !== null, true);
   storage.full = false;
   migrateLegacyStorage(storage as unknown as Storage);
-  assert.equal(storage.getItem("barg.doc.a"), "text");
+  assert.equal(storage.getItem("dast.doc.a"), "text");
   assert.equal(storage.getItem("vira.doc.a"), null);
-  assert.equal(JSON.parse(storage.getItem("barg.docs")!)[0].title, "A");
+  assert.equal(JSON.parse(storage.getItem("dast.docs")!)[0].title, "A");
 });

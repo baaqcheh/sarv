@@ -178,7 +178,7 @@ function observe<T extends MutationObserver | ResizeObserver>(observer: T): T {
 function notify(message: unknown) {
   void context.call(() => chrome.runtime.sendMessage(message)).catch(() => {});
 }
-const host = document.createElement("barg-assistant");
+const host = document.createElement("dast-assistant");
 const shadow = host.attachShadow({ mode: "open" });
 const style = el("style");
 style.textContent = themeStyles + styles + rewriteStyles + dictationStyles;
@@ -210,7 +210,7 @@ function arrow() {
 function ensureHost() {
   if (!host.isConnected)
     (document.body || document.documentElement).append(host);
-  // The chosen typeface, only once Barg is in use on the page.
+  // The chosen typeface, only once Dast is in use on the page.
   if (settings) void loadFont(settings.font, chrome.runtime.getURL);
 }
 /**
@@ -258,7 +258,7 @@ function isField(e: unknown): e is Editor {
   if (
     !(e instanceof HTMLElement) ||
     e.closest(
-      'barg-assistant,[data-barg="false"],[data-vira="false"],pre,code,[role="spinbutton"]',
+      'dast-assistant,[data-dast="false"],[data-vira="false"],pre,code,[role="spinbutton"]',
     ) ||
     ["numeric", "decimal", "tel"].includes(e.getAttribute("inputmode") || "") ||
     e.getAttribute("aria-disabled") === "true" ||
@@ -1428,7 +1428,7 @@ function card(issue: Issue) {
   actions.append(
     button(t("assistant.dismiss"), "text-btn", () => dismiss(issue)),
   );
-  // A fix's card shows Barg's word: the writer's own is the one to learn,
+  // A fix's card shows Dast's word: the writer's own is the one to learn,
   // by changing it back.
   if (issue.kind === "spelling" && issue.ruleId !== "fa-fixed")
     actions.append(
@@ -1463,7 +1463,7 @@ function card(issue: Issue) {
   }
   return c;
 }
-/** Set while Barg itself types a fix, so it is not taken for typing. */
+/** Set while Dast itself types a fix, so it is not taken for typing. */
 let fixing = false;
 
 /** The caret's text offset in the editor, or null with a selection. */
@@ -1663,7 +1663,7 @@ function noteChangedBack(current: Session) {
     current.refused.add(fix.original);
     return false;
   });
-  // A second Undo took back Barg's own change-back: the fix is in place
+  // A second Undo took back Dast's own change-back: the fix is in place
   // again, so it gets its card back.
   const back = current.changedBack;
   current.changedBack = undefined;
@@ -2662,7 +2662,7 @@ async function start() {
       const editingPrompt =
         ownControl && shadow.activeElement?.closest(".prompt-manager");
       const field = fieldFrom(event.target);
-      // Only the writer's own keys: a page cannot press Barg's shortcuts
+      // Only the writer's own keys: a page cannot press Dast's shortcuts
       // with synthetic events (to start the microphone, for one).
       const action =
         event.isTrusted && !editingPrompt && !composing && (field || ownControl)

@@ -8,9 +8,9 @@ python -m tinyfix_fa.benchmark --run runs/v1 --corpus artifacts/corpus --perspel
   slips while changing at most one clean word in --budget words.
 * Casual text: held-out casual documents (see register.py), split the same way. Tuning uses
   both first halves, so a model that alarms on casual writing gets stricter thresholds.
-* Clean text: false changes on the second halves, and on Barg's domain texts (listed one by one).
+* Clean text: false changes on the second halves, and on Dast's domain texts (listed one by one).
 * PerSpell: real mistakes made by Persian writers, one-for-one word changes only. It is never
-  used for training or tuning. Mistakes are split by whether Barg's dictionary accepts the
+  used for training or tuning. Mistakes are split by whether Dast's dictionary accepts the
   typed word (a real-word mistake, invisible to a spell checker) or not.
 """
 
@@ -198,8 +198,8 @@ def perspell_style_key(word: str) -> str:
     return word.translate(_SPACING_AND_HAMZA_SEATS)
 
 
-def read_barg(path: Path | None) -> dict[tuple[str, str], tuple[int, int, int]]:
-    """For each (typed, intended) pair: how often Barg flagged it, how often its first suggestion was right, and the total."""
+def read_dast(path: Path | None) -> dict[tuple[str, str], tuple[int, int, int]]:
+    """For each (typed, intended) pair: how often Dast flagged it, how often its first suggestion was right, and the total."""
     if not path:
         return {}
     tallies: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
@@ -212,8 +212,8 @@ def read_barg(path: Path | None) -> dict[tuple[str, str], tuple[int, int, int]]:
     return {pair: tuple(tally) for pair, tally in tallies.items()}
 
 
-def evaluate_perspell(fixer: Fixer, thresholds: Thresholds, rows, valid: set[str], barg: dict | None = None) -> dict:
-    barg = barg or {}
+def evaluate_perspell(fixer: Fixer, thresholds: Thresholds, rows, valid: set[str], dast: dict | None = None) -> dict:
+    dast = dast or {}
     result = Counter()
     examples = defaultdict(list)
     words = 0
@@ -237,15 +237,15 @@ def evaluate_perspell(fixer: Fixer, thresholds: Thresholds, rows, valid: set[str
             if found and target in fixer.lexicon.ids and fixer.lexicon.ids[target] in found[1]:
                 result[f"{kind}_reachable"] += 1
             judgement = judged.get(position)
-            # Picking the fix, flagged or not: the model's best candidate against Barg's first suggestion.
-            # On the same mistakes Barg flags, whose first suggestion is right more often?
+            # Picking the fix, flagged or not: the model's best candidate against Dast's first suggestion.
+            # On the same mistakes Dast flags, whose first suggestion is right more often?
             model_right = bool(judgement and judgement.best == target)
             result[f"{kind}_model_best_right"] += model_right
-            if (typed, intended) in barg:
-                flagged, right, total = barg[(typed, intended)]
-                result[f"{kind}_barg_flagged"] += flagged / total
-                result[f"{kind}_barg_first_right"] += right / total
-                result[f"{kind}_model_best_right_where_barg_flags"] += model_right * flagged / total
+            if (typed, intended) in dast:
+                flagged, right, total = dast[(typed, intended)]
+                result[f"{kind}_dast_flagged"] += flagged / total
+                result[f"{kind}_dast_first_right"] += right / total
+                result[f"{kind}_model_best_right_where_dast_flags"] += model_right * flagged / total
             if judgement and thresholds.changes(judgement):
                 if judgement.best == target:
                     result[f"{kind}_fixed"] += 1
@@ -269,8 +269,8 @@ def main() -> None:
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--perspell", type=Path, required=True)
     parser.add_argument("--domains", type=Path, nargs="*", default=[])
-    parser.add_argument("--valid", type=Path, required=True, help="words Barg's dictionary accepts, one per line")
-    parser.add_argument("--barg", "--vira", dest="barg", type=Path, help="Barg's first suggestions (scripts/barg-perspell.ts)")
+    parser.add_argument("--valid", type=Path, required=True, help="words Dast's dictionary accepts, one per line")
+    parser.add_argument("--dast", "--vira", dest="dast", type=Path, help="Dast's first suggestions (scripts/dast-perspell.ts)")
     parser.add_argument("--budget", type=int, default=2000, help="at most one clean word changed in this many")
     parser.add_argument("--max-documents", type=int, default=1400)
     parser.add_argument("--max-casual-documents", type=int, default=600)
@@ -351,7 +351,7 @@ def main() -> None:
                 "slips": evaluate_slips(fixer, thresholds, casual_cases),
             },
             "domains": {"words": sum(count_words([tokens]) for _, tokens in domain_documents), "false_changes": domain_false},
-            "perspell": evaluate_perspell(fixer, thresholds, perspell, valid, read_barg(args.barg)),
+            "perspell": evaluate_perspell(fixer, thresholds, perspell, valid, read_dast(args.dast)),
         }
         print(json.dumps({name: report[name]}, ensure_ascii=False, indent=1), flush=True)
     output = args.run / f"benchmark-{Path(args.checkpoint).stem}{args.output_suffix}.json"

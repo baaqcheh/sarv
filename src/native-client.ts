@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 
-const HOST = "com.barg.helper";
-/** The helper as installed before Barg was renamed from Vira (December 2026). */
+const HOST = "com.dast.helper";
+/** The helper as installed while Dast was called Vira (until December 2026). */
 const LEGACY_HOST = "com.vira.helper";
 const requests = new Map<
   string,

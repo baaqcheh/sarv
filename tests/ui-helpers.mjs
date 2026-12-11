@@ -13,7 +13,7 @@ export async function translateFromPanel(assistant) {
     .click();
 }
 /**
- * Barg's interface is Persian. Tests that find controls by their English
+ * Dast's interface is Persian. Tests that find controls by their English
  * names switch on the hidden English interface first, before any page loads.
  */
 export async function useEnglishInterface(worker) {

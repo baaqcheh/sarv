@@ -1,4 +1,4 @@
-// Persian speech-to-text benchmark for Barg's on-device model.
+// Persian speech-to-text benchmark for Dast's on-device model.
 //
 //   npx tsx scripts/asr-bench.ts --logits         # run the model once, cache its output
 //   npx tsx scripts/asr-bench.ts --split dev      # score decoders on the tuning clips
@@ -139,7 +139,7 @@ const joined = (words: string[]) =>
   words.join(" ").replace(/(^| )(ن?می) /g, "$1$2").replace(/ (ها|های|هایی)(?= |$)/g, "$1").split(" ");
 const only = args.includes("--decoder") ? [args[args.indexOf("--decoder") + 1]] : Object.keys(decoders);
 const chosen = clips.filter((c) => c.split === split);
-/** Casual clips (by Barg's own register detector) are also scored apart. */
+/** Casual clips (by Dast's own register detector) are also scored apart. */
 const groups: [string, typeof chosen][] = [["", chosen]];
 const casual = chosen.filter((c) => detectPersianRegister(c.text) === "casual");
 if (casual.length && casual.length < chosen.length) groups.push([" casual", casual]);

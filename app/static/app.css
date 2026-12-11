@@ -1,4 +1,4 @@
-/* Barg, the app. Colours and motion come from Barg's theme (src/theme.ts). */
+/* Dast, the app. Colours and motion come from Dast's theme (src/theme.ts). */
 :root {
   font-family: var(--font);
   color: var(--fg);
@@ -360,7 +360,7 @@ p {
   height: 0;
   pointer-events: none;
 }
-.barg-issue {
+.dast-issue {
   text-decoration: underline 2.5px;
   text-underline-offset: 7px;
   text-decoration-skip-ink: none;
@@ -368,19 +368,19 @@ p {
   border-radius: 3px;
   transition: background var(--fast) var(--ease);
 }
-.barg-correctness {
+.dast-correctness {
   text-decoration-color: #d93025;
 }
-.barg-clarity {
+.dast-clarity {
   text-decoration-color: #1a73e8;
 }
-.barg-engagement {
+.dast-engagement {
   text-decoration-color: #188038;
 }
-.barg-delivery {
+.dast-delivery {
   text-decoration-color: #9334e6;
 }
-.barg-issue.is-active {
+.dast-issue.is-active {
   background: color-mix(in srgb, var(--saffron) 28%, transparent);
 }
 
@@ -444,16 +444,16 @@ p {
     box-shadow var(--mid) var(--ease),
     border-color var(--mid) var(--ease);
 }
-.card.barg-correctness {
+.card.dast-correctness {
   border-inline-start-color: #d93025;
 }
-.card.barg-clarity {
+.card.dast-clarity {
   border-inline-start-color: #1a73e8;
 }
-.card.barg-engagement {
+.card.dast-engagement {
   border-inline-start-color: #188038;
 }
-.card.barg-delivery {
+.card.dast-delivery {
   border-inline-start-color: #9334e6;
 }
 .card.active {
@@ -864,7 +864,7 @@ progress {
     font-size: 13pt;
     min-height: 0;
   }
-  .barg-issue {
+  .dast-issue {
     text-decoration: none;
     background: none !important;
   }

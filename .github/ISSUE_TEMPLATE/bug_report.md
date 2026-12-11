@@ -15,7 +15,7 @@ Use an anonymized sentence or draft. For grammar reports, also include a similar
 
 ## Environment
 
-- Barg version:
+- Dast version:
 - Browser and version:
 - Operating system:
 - Website / editor (no private URLs):

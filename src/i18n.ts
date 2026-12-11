@@ -15,7 +15,7 @@ export type MessageKey = keyof typeof messages.en;
 // Extension pages remember the last language so their first paint is already
 // translated; settings in chrome.storage remain the source of truth. Content
 // scripts share the website's localStorage, so they never use the cache.
-const CACHE_KEY = "barg-ui-language";
+const CACHE_KEY = "dast-ui-language";
 function cacheStorage(): Storage | undefined {
   try {
     return globalThis.location?.protocol === "chrome-extension:"
@@ -39,7 +39,7 @@ function cached(): UiLanguage | undefined {
 export function resolveUiLanguage(
   preference: UiLanguagePreference = "auto",
 ): UiLanguage {
-  // Barg's interface is Persian. The English strings remain for development
+  // Dast's interface is Persian. The English strings remain for development
   // and automated tests, which set the hidden "en" preference.
   return preference === "en" ? "en" : "fa";
 }

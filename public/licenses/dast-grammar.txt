@@ -1,4 +1,4 @@
-Barg — bundled grammar engines
+Dast — bundled grammar engines
 
 Persian: LingoTweaker 0.2.8 (LGPL-2.1-or-later), an independent Rust/WebAssembly
 port of LanguageTool and its rule data. LingoTweaker is not affiliated with or

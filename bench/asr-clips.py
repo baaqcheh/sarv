@@ -7,7 +7,7 @@ import numpy as np, pyarrow.parquet as pq, soundfile as sf
 
 D = os.path.join(os.path.dirname(__file__), "data", "asr")
 os.makedirs(os.path.join(D, "eval"), exist_ok=True)
-UA = {"User-Agent": "barg-benchmark/0.1 (speech evaluation)"}
+UA = {"User-Agent": "dast-benchmark/0.1 (speech evaluation)"}
 REV = "9c0d63563596d2fdd071554c0b0c5807c6ac448c"
 MODEL = f"https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-ONNX-fp16/resolve/{REV}/"
 files = {

@@ -6,8 +6,8 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { startServer } from "../scripts/serve.mjs";
 import { useEnglishInterface } from "./ui-helpers.mjs";
-const browser = process.env.BARG_BROWSER === "helium" ? "helium" : "chromium";
-const extension = path.resolve(process.env.BARG_EXTENSION_PATH || "dist");
+const browser = process.env.DAST_BROWSER === "helium" ? "helium" : "chromium";
+const extension = path.resolve(process.env.DAST_EXTENSION_PATH || "dist");
 const profile = await mkdtemp(path.join(tmpdir(), "quill-reload-"));
 const server = await startServer(0);
 const context = await chromium.launchPersistentContext(profile, {
@@ -48,7 +48,7 @@ try {
   });
   await editor.fill(typo);
   await editor.click();
-  const quill = page.locator("barg-assistant");
+  const quill = page.locator("dast-assistant");
   const typoButton = quill.getByRole("button", {
     name: "غلط املایی احتمالی: کتاپ",
     exact: true,
@@ -64,14 +64,14 @@ try {
     .check();
   await manager
     .locator("extensions-item")
-    .filter({ hasText: "Barg" })
+    .filter({ hasText: "Dast" })
     .getByRole("button", { name: /^(?:Reload|Neu laden)$/ })
     .click();
   await page.bringToFront();
   pass("extension is reloaded while the existing draft tab stays open");
   await page.evaluate(() => {
     const oldButton = document
-      .querySelector("barg-assistant")
+      .querySelector("dast-assistant")
       ?.shadowRoot?.querySelector(".field-launcher");
     oldButton?.click();
     window.dispatchEvent(new Event("resize"));

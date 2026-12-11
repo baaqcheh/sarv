@@ -15,7 +15,7 @@ try {
     throw new Error("Origin mismatch");
 } catch {
   process.stderr.write(
-    "Barg native host: untrusted caller or invalid installation.\n",
+    "Dast native host: untrusted caller or invalid installation.\n",
   );
   process.exit(1);
 }

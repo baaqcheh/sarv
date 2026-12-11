@@ -31,7 +31,7 @@ Load `dist` as an unpacked extension. `npm run demo` serves a writing room for t
 
 ## Local checking
 
-Barg checks Persian only. It uses an unmodified LingoTweaker 0.2.8 WebAssembly binary with LanguageTool-derived Persian rules, the Lilak Hunspell dictionary (dictionary-fa) through nspell, and Barg's own rules for Arabic ي/ك and missing half-spaces (ZWNJ). English words in Persian text, in Latin or Persian letters (`src/persian-loanwords.ts`), are left as written. The interface is Persian; tests switch on the hidden English locale with `useEnglishInterface` in `tests/ui-helpers.mjs`.
+Dast checks Persian only. It uses an unmodified LingoTweaker 0.2.8 WebAssembly binary with LanguageTool-derived Persian rules, the Lilak Hunspell dictionary (dictionary-fa) through nspell, and Dast's own rules for Arabic ي/ك and missing half-spaces (ZWNJ). English words in Persian text, in Latin or Persian letters (`src/persian-loanwords.ts`), are left as written. The interface is Persian; tests switch on the hidden English locale with `useEnglishInterface` in `tests/ui-helpers.mjs`.
 
 Persian rule compilation and dictionary loading run in a dedicated worker owned by an offscreen document, keeping the editor and extension UI responsive. After 60 seconds without a Persian request, the worker terminates to release WASM memory. Its next request initializes it again.
 
@@ -53,16 +53,16 @@ See [AI setup](ai-setup.md) for installation and [Privacy](privacy.md) for the d
 
 ## Browser checks
 
-Browser tests use temporary profiles. Set `BARG_BROWSER=helium` to use an installed macOS Helium app; otherwise the scripts use Playwright Chromium.
+Browser tests use temporary profiles. Set `DAST_BROWSER=helium` to use an installed macOS Helium app; otherwise the scripts use Playwright Chromium.
 
 ```sh
 npm run test:e2e
 npm run test:editors
-BARG_BROWSER=helium npm run test:experience
-BARG_BROWSER=helium npm run test:draft
-BARG_BROWSER=helium npm run test:ux
-BARG_BROWSER=helium npm run test:onboarding
-BARG_BROWSER=helium npm run test:zero-install
+DAST_BROWSER=helium npm run test:experience
+DAST_BROWSER=helium npm run test:draft
+DAST_BROWSER=helium npm run test:ux
+DAST_BROWSER=helium npm run test:onboarding
+DAST_BROWSER=helium npm run test:zero-install
 ```
 
 `test:experience` uses an explicit deterministic CLI fixture to check the editing workflow. `test:zero-install` disables network access and native messaging while checking both languages. `test:rewrite`, `test:languages` and `test:ai` use installed, signed-in AI CLIs with synthetic text and consume normal provider usage.
@@ -70,5 +70,5 @@ BARG_BROWSER=helium npm run test:zero-install
 To test an extracted Store package instead of `dist`:
 
 ```sh
-BARG_EXTENSION_PATH=/absolute/path/to/extracted/package BARG_BROWSER=helium npm run test:zero-install
+DAST_EXTENSION_PATH=/absolute/path/to/extracted/package DAST_BROWSER=helium npm run test:zero-install
 ```

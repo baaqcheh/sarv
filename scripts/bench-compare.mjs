@@ -1,4 +1,4 @@
-// Scores earlier versions of Barg with today's benchmark, for a before/after.
+// Scores earlier versions of Dast with today's benchmark, for a before/after.
 //
 //   node scripts/bench-compare.mjs ea8c97b HEAD     # any commits, tags or branches
 //   node scripts/bench-compare.mjs --baseline HEAD  # include bare Hunspell
@@ -25,7 +25,7 @@ for (const ref of refs) {
   const sha = execFileSync("git", ["rev-parse", "--short", ref])
     .toString()
     .trim();
-  const dir = await mkdtemp(path.join(tmpdir(), `barg-bench-${sha}-`));
+  const dir = await mkdtemp(path.join(tmpdir(), `dast-bench-${sha}-`));
   try {
     execFileSync("git", ["worktree", "add", "--detach", dir, sha], {
       stdio: "ignore",

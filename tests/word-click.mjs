@@ -8,7 +8,7 @@ import { startServer } from "../scripts/serve.mjs";
 import { useEnglishInterface } from "./ui-helpers.mjs";
 const profile = await mkdtemp(path.join(tmpdir(), "quill-word-"));
 const server = await startServer(0);
-const browser = process.env.BARG_BROWSER === "helium" ? "helium" : "chromium";
+const browser = process.env.DAST_BROWSER === "helium" ? "helium" : "chromium";
 const extension = path.resolve("dist");
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
@@ -44,7 +44,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("barg-assistant");
+  const q = page.locator("dast-assistant");
   await draft.fill(sentence);
   await draft.click();
   await q.getByRole("button", { name: typoName, exact: true }).waitFor();
@@ -54,7 +54,7 @@ try {
         const root = rich
           ? document.querySelector("#social")
           : document
-              .querySelector("barg-assistant")
+              .querySelector("dast-assistant")
               .shadowRoot.querySelector(".text-mirror");
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         let node;

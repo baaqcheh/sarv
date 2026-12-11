@@ -1,5 +1,5 @@
 /**
- * CTC prefix beam search with a word language model, for Barg's speech model.
+ * CTC prefix beam search with a word language model, for Dast's speech model.
  *
  * Greedy decoding takes the likeliest token at each step. This keeps the best
  * few transcripts instead, and scores each word as it completes with a

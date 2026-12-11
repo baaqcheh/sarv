@@ -1,6 +1,6 @@
 {
-  "appId": "app.barg.editor",
-  "appName": "برگ",
+  "appId": "app.dast.editor",
+  "appName": "دست",
   "webDir": "www",
   "backgroundColor": "#fdfbf7",
   "ios": {

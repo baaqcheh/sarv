@@ -1,8 +1,8 @@
 /**
- * Scores Barg on the fixed accuracy test (bench/accuracy/texts.txt).
+ * Scores Dast on the fixed accuracy test (bench/accuracy/texts.txt).
  *
  *   npx tsx scripts/accuracy.ts                    # this checkout
- *   npx tsx scripts/accuracy.ts --src ../barg-old  # another checkout
+ *   npx tsx scripts/accuracy.ts --src ../dast-old  # another checkout
  *   npx tsx scripts/accuracy.ts --details          # every miss and false alarm
  *   npx tsx scripts/accuracy.ts --json out.json    # all numbers as JSON
  *
@@ -163,7 +163,7 @@ async function main() {
       else if (mine.length) wrongFixed.push(m);
       if (!right)
         textNotes.push(
-          `${mine.length ? "wrong fix" : "missed"} [${m.tag}] «${t.text.slice(m.start, m.end)}» → «${m.right[0]}»${mine.length ? ` (Barg: «${mine[0].replacements[0] ?? ""}»)` : ""}`,
+          `${mine.length ? "wrong fix" : "missed"} [${m.tag}] «${t.text.slice(m.start, m.end)}» → «${m.right[0]}»${mine.length ? ` (Dast: «${mine[0].replacements[0] ?? ""}»)` : ""}`,
         );
     }
     for (const issue of issues) {

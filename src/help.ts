@@ -5,13 +5,13 @@ import { formatNumber, t } from "./i18n";
 const manifest = chrome.runtime.getManifest();
 const id = chrome.runtime.id;
 if (!/^[a-p]{32}$/.test(id)) throw new Error("Invalid extension ID.");
-const bundleName = `barg-helper-${manifest.version}.zip`;
+const bundleName = `dast-helper-${manifest.version}.zip`;
 document.querySelector<HTMLAnchorElement>("#download-helper")!.download =
   bundleName;
-const helperPath = '"$HOME/Downloads/barg-helper"';
+const helperPath = '"$HOME/Downloads/dast-helper"';
 const unpack = `unzip -o "$HOME/Downloads/${bundleName}" -d ${helperPath}`;
 document.querySelector("#helper-command")!.textContent =
-  `${unpack} &&\nnode "$HOME/Downloads/barg-helper/scripts/install-native.mjs" --extension-id ${id}`;
+  `${unpack} &&\nnode "$HOME/Downloads/dast-helper/scripts/install-native.mjs" --extension-id ${id}`;
 const aiSetup = document.querySelector<HTMLDetailsElement>("#ai")!;
 let setupReady = false;
 function showRequestedHelp() {

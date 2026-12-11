@@ -41,10 +41,10 @@ const { nativeRequest } = await import("../src/native-client");
 
 test("uses the helper installed under the new name", async () => {
   calls.length = 0;
-  installed = { "com.barg.helper": "ok", "com.vira.helper": "ok" };
+  installed = { "com.dast.helper": "ok", "com.vira.helper": "ok" };
   const response = await nativeRequest({ op: "status" });
-  assert.equal(response.host, "com.barg.helper");
-  assert.deepEqual(calls, ["com.barg.helper"]);
+  assert.equal(response.host, "com.dast.helper");
+  assert.deepEqual(calls, ["com.dast.helper"]);
 });
 
 test("falls back to a helper installed under the Vira name", async () => {
@@ -53,7 +53,7 @@ test("falls back to a helper installed under the Vira name", async () => {
   const response = await nativeRequest({ op: "status" });
   assert.equal(response.host, "com.vira.helper");
   assert.equal("unregistered" in response, false);
-  assert.deepEqual(calls, ["com.barg.helper", "com.vira.helper"]);
+  assert.deepEqual(calls, ["com.dast.helper", "com.vira.helper"]);
 });
 
 test("reports the helper missing when neither is installed", async () => {
@@ -66,8 +66,8 @@ test("reports the helper missing when neither is installed", async () => {
 
 test("a new helper installed for another extension is not hidden", async () => {
   calls.length = 0;
-  installed = { "com.barg.helper": "forbidden", "com.vira.helper": "ok" };
+  installed = { "com.dast.helper": "forbidden", "com.vira.helper": "ok" };
   const response = await nativeRequest({ op: "status" });
   assert.equal(response.code, "HELPER_MISSING");
-  assert.deepEqual(calls, ["com.barg.helper"]);
+  assert.deepEqual(calls, ["com.dast.helper"]);
 });

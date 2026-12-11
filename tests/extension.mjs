@@ -51,7 +51,7 @@ try {
     exact: true,
   });
   await draft.click();
-  const quill = page.locator("barg-assistant");
+  const quill = page.locator("dast-assistant");
   await quill.locator(".underline").first().waitFor({ state: "attached" });
   await expect
     .poll(
@@ -226,7 +226,7 @@ try {
     .getByRole("textbox", { name: "ویرایشگر نوشتن", exact: true })
     .click();
   await room
-    .locator("barg-assistant .underline")
+    .locator("dast-assistant .underline")
     .first()
     .waitFor({ state: "attached" });
   pass("bundled writing room works without a local server");

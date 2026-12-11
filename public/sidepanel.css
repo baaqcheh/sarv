@@ -5,7 +5,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 13px/1.6 var(--font, "Barg Estedad", Vazirmatn, sans-serif);
+  font: 13px/1.6 var(--font, "Dast Estedad", Vazirmatn, sans-serif);
 }
 button,
 select {
@@ -253,7 +253,7 @@ a:hover {
 /* Persian interface: a Persian-first font stack, and no tight tracking,
    which breaks joined Persian letters apart. */
 :lang(fa) body {
-  font-family: var(--font, "Barg Estedad", Vazirmatn, sans-serif);
+  font-family: var(--font, "Dast Estedad", Vazirmatn, sans-serif);
 }
 :lang(fa) * {
   letter-spacing: normal !important;
@@ -353,9 +353,9 @@ button:active {
   box-shadow: 0 8px 18px -10px var(--accent);
 }
 main {
-  animation: barg-rise var(--mid) var(--ease) both;
+  animation: dast-rise var(--mid) var(--ease) both;
 }
-@keyframes barg-rise {
+@keyframes dast-rise {
   from {
     opacity: 0;
     transform: translateY(8px);

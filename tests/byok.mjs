@@ -10,8 +10,8 @@ import { useEnglishInterface } from "./ui-helpers.mjs";
 
 // Bring your own key: settings store the key apart from other preferences, and
 // rewrites go straight to an OpenAI-compatible API. A local mock stands in for
-// the provider. Set BARG_OLLAMA_URL (e.g. http://127.0.0.1:11555/v1) and
-// BARG_OLLAMA_MODEL to also translate with a real local model.
+// the provider. Set DAST_OLLAMA_URL (e.g. http://127.0.0.1:11555/v1) and
+// DAST_OLLAMA_MODEL to also translate with a real local model.
 const requests = [];
 const api = createServer(async (request, response) => {
   response.setHeader("Access-Control-Allow-Origin", "*");
@@ -51,9 +51,9 @@ const api = createServer(async (request, response) => {
 await new Promise((resolve) => api.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${api.address().port}/v1`;
 
-const profile = await mkdtemp(path.join(tmpdir(), "barg-byok-"));
+const profile = await mkdtemp(path.join(tmpdir(), "dast-byok-"));
 const server = await startServer(0);
-const extension = path.resolve(process.env.BARG_EXTENSION_PATH || "dist");
+const extension = path.resolve(process.env.DAST_EXTENSION_PATH || "dist");
 const context = await chromium.launchPersistentContext(profile, {
   channel: "chromium",
   headless: true,
@@ -76,7 +76,7 @@ try {
     context.serviceWorkers()[0] ||
     (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).hostname;
-  // This test reads Barg's messages by their English test-locale wording.
+  // This test reads Dast's messages by their English test-locale wording.
   await useEnglishInterface(worker);
   // No native helper in this profile: API providers must not need it.
   await worker.evaluate(() => {
@@ -129,7 +129,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("barg-assistant");
+  const q = page.locator("dast-assistant");
   const source = "سلام، امروز هوا خیلی خوب است.";
   await editor.fill(source);
   await editor.press("ControlOrMeta+A");
@@ -175,14 +175,14 @@ try {
   await expect(editor).toHaveValue(english);
   pass("English translates into Persian, matching the source's formality");
 
-  if (process.env.BARG_OLLAMA_URL) {
+  if (process.env.DAST_OLLAMA_URL) {
     await options.bringToFront();
     await provider.selectOption("ollama");
-    await options.locator("#ai-url").fill(process.env.BARG_OLLAMA_URL);
+    await options.locator("#ai-url").fill(process.env.DAST_OLLAMA_URL);
     await options.locator("#ai-url").press("Tab");
     await options
       .locator("#ai-model")
-      .fill(process.env.BARG_OLLAMA_MODEL || "qwen3.5:9b");
+      .fill(process.env.DAST_OLLAMA_MODEL || "qwen3.5:9b");
     await options.locator("#ai-model").press("Tab");
     await expect
       .poll(async () => (await stored()).settings.aiModels.ollama)

@@ -1,9 +1,9 @@
 /**
  * The test server: sign-in and AI. On the website it is the page's own
  * origin; in the iOS and Android apps it is the address set at build time
- * (BARG_SERVER) or in settings.
+ * (DAST_SERVER) or in settings.
  */
-declare const BARG_SERVER: string;
+declare const DAST_SERVER: string;
 
 export interface User {
   username: string;
@@ -12,8 +12,8 @@ export interface User {
   aiLeft: number;
 }
 
-const TOKEN = "barg.token";
-const SERVER = "barg.server";
+const TOKEN = "dast.token";
+const SERVER = "dast.server";
 
 /** True inside the iOS or Android app. */
 export const isNative = !!(globalThis as any).Capacitor?.isNativePlatform?.();
@@ -21,9 +21,9 @@ export const isNative = !!(globalThis as any).Capacitor?.isNativePlatform?.();
 export function serverUrl() {
   if (!isNative) return "";
   try {
-    return localStorage.getItem(SERVER) || BARG_SERVER;
+    return localStorage.getItem(SERVER) || DAST_SERVER;
   } catch {
-    return BARG_SERVER;
+    return DAST_SERVER;
   }
 }
 
@@ -121,7 +121,7 @@ export function errorMessage(error: unknown) {
   const code = error instanceof ApiError ? error.code : "FAILED";
   return (
     {
-      OFFLINE: "به سرور «برگ» وصل نشد. اتصال اینترنت را بررسی کنید.",
+      OFFLINE: "به سرور «دست» وصل نشد. اتصال اینترنت را بررسی کنید.",
       CREDENTIALS: "نام کاربری یا گذرواژه درست نیست.",
       LIMITED: "تلاش‌های زیادی شد. پانزده دقیقه دیگر دوباره امتحان کنید.",
       INVITE: "این کد دعوت درست نیست یا قبلاً استفاده شده است.",

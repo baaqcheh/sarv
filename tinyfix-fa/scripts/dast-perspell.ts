@@ -1,6 +1,6 @@
-// Barg's first suggestion for each one-for-one PerSpell mistake, to compare with tinyfix-fa.
-// Run from the repository root: npx tsx tinyfix-fa/scripts/barg-perspell.ts > tinyfix-fa/artifacts/barg-perspell.tsv
-// Output: typed, intended, Barg's first suggestion (empty when Barg did not flag the word).
+// Dast's first suggestion for each one-for-one PerSpell mistake, to compare with tinyfix-fa.
+// Run from the repository root: npx tsx tinyfix-fa/scripts/dast-perspell.ts > tinyfix-fa/artifacts/dast-perspell.tsv
+// Output: typed, intended, Dast's first suggestion (empty when Dast did not flag the word).
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { createLtChecker } from "../../src/lt-engine";

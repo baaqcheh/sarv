@@ -731,9 +731,13 @@ function tokens(text: string): Token[] {
 export function colloquialEntry(word: string): Entry | undefined {
   const entry = lexicon.get(plain(word));
   // «می خوانم» with a space is the formal verb written apart, not a casual one.
+  // So is «میخوانم» joined: its half-spaced form «می‌خوانم» is a real word
+  // (خواندن), not «می‌خوان» (they want) with a pronoun.
   if (
     entry?.generated &&
-    (knownWord?.(word) || knownWord?.(word.replace(/ +/g, ZWNJ)))
+    (knownWord?.(word) ||
+      knownWord?.(word.replace(/ +/g, ZWNJ)) ||
+      entry.casual.some((form) => form !== word && knownWord?.(form)))
   )
     return undefined;
   return entry;

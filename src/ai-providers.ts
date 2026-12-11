@@ -203,7 +203,7 @@ async function openAiFetch(
     headers.Authorization = `Bearer ${config.apiKey.trim()}`;
   if (body) headers["Content-Type"] = "application/json";
   // OpenRouter shows the app name in its activity log.
-  if (config.provider === "openrouter") headers["X-Title"] = "Barg";
+  if (config.provider === "openrouter") headers["X-Title"] = "Dast";
   let response: Response;
   try {
     response = await fetch(`${baseUrlFor(config)}${path}`, {

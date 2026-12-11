@@ -1,4 +1,6 @@
-# BARG (برگ): the rename and an open website
+# Plan for Barg (برگ), since renamed Dast: the rename and an open website
+
+> **Since renamed.** In December 2026 Barg became **Dast** (دست, "hand"). Its source is at https://github.com/dastgah/dast and the website at https://dastgah.github.io/. The name and domain decisions below are kept as a record of this plan.
 
 Plan of 9 December 2026. It builds on `docs/web-platform-plan.md` (the
 invite-only pilot) and on the app in `app/`, which already has the editor,

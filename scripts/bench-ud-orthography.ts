@@ -1,4 +1,4 @@
-// Barg against hand-checked Persian orthography: the test sentences of the
+// Dast against hand-checked Persian orthography: the test sentences of the
 // Persian Universal Dependencies treebank (UD_Persian-PerDT), whose `# text`
 // lines are edited, published prose (news, academic writing, magazines,
 // fiction) with half-spaces, written ezafe (هٔ) and tanvin (ً) as their
@@ -7,7 +7,7 @@
 //   1. False alarms: the checker (formal register) on the gold sentences;
 //      flags per 1,000 words by rule, with examples to read by hand.
 //   2. Half-spaces: every ZWNJ replaced by a space, and every ZWNJ deleted;
-//      how many gold half-space words Barg's cards restore, and how many of
+//      how many gold half-space words Dast's cards restore, and how many of
 //      its spacing cards are right.
 //   3. Ezafe: written هٔ removed; fa-ezafe recall and precision. The
 //      treebank has no ezafe feature, so where the writers left ezafe
@@ -67,7 +67,7 @@ const [wasm, pack, aff, dic] = await Promise.all([
   readFile("node_modules/dictionary-fa/index.aff", "utf8"),
   readFile("node_modules/dictionary-fa/index.dic", "utf8"),
 ]);
-async function bargChecker(src: string): Promise<Check> {
+async function dastChecker(src: string): Promise<Check> {
   const { createLtChecker } = await import(
     pathToFileURL(path.resolve(src, "src/lt-engine.ts")).href
   );
@@ -114,7 +114,7 @@ async function bargChecker(src: string): Promise<Check> {
 let contextModel = false,
   pendingChecks = 0,
   unansweredChecks = 0;
-const check = await bargChecker(args.src!);
+const check = await dastChecker(args.src!);
 
 // ── The treebank ───────────────────────────────────────────────────────────
 interface Word {

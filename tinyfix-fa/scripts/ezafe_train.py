@@ -1,9 +1,9 @@
 """Train a small logistic model: does this word ending in silent ه take a
-written ezafe before the next word?  Exports the weights Barg needs as JSON.
+written ezafe before the next word?  Exports the weights Dast needs as JSON.
 
 Usage: python -I ezafe_train.py examples.tsv out.json [min_weight]
 
-Barg ships the output as src/data/ezafe-model.json (min_weight 0.25).
+Dast ships the output as src/data/ezafe-model.json (min_weight 0.25).
 """
 import collections, json, math, random, sys
 
@@ -67,7 +67,7 @@ for t in (0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95):
 # Export weights that matter.
 coef = model.coef_[0]
 MIN = float(sys.argv[3]) if len(sys.argv) > 3 else 0.05
-# Every word feature is kept: Barg only judges the words listed here.
+# Every word feature is kept: Dast only judges the words listed here.
 weights = {x: round(float(coef[i]), 2) for x, i in vocab.items()
            if x.startswith("w=") or (abs(coef[i]) >= MIN and (counts[x] >= 5 or x.startswith(("n:", "p:", "bias"))))}
 # Score the held-out examples with the exported weights alone.

@@ -25,7 +25,7 @@ const exists = (name) =>
     () => false,
   );
 const headers = {
-  "User-Agent": "barg-benchmark/0.1 (spell-checker evaluation)",
+  "User-Agent": "dast-benchmark/0.1 (spell-checker evaluation)",
 };
 
 if (!(await exists("faspell_main.csv"))) {

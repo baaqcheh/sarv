@@ -1,23 +1,23 @@
 {
   "name": {
-    "message": "Barg"
+    "message": "Dast"
   },
   "description": {
     "message": "Persian grammar and spelling on your device, formal or colloquial, with English words in either alphabet. Rewrites with your own AI."
   },
   "actionTitle": {
-    "message": "Barg settings"
+    "message": "Dast settings"
   },
   "commandAssistant": {
-    "message": "Open or close Barg for the focused text field"
+    "message": "Open or close Dast for the focused text field"
   },
   "commandTranslate": {
-    "message": "Translate selected text with Barg"
+    "message": "Translate selected text with Dast"
   },
   "commandRewrite": {
-    "message": "Rewrite selected text with Barg"
+    "message": "Rewrite selected text with Dast"
   },
   "commandDictate": {
-    "message": "Speak Persian and Barg writes it"
+    "message": "Speak Persian and Dast writes it"
   }
 }

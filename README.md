@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="public/brand/icon.png" width="80" height="80" alt="Barg logo" />
+  <img src="public/brand/icon.png" width="80" height="80" alt="Dast logo" />
 </p>
-<h1 align="center">Barg · برگ</h1>
+<h1 align="center">Dast · دست</h1>
 <p align="center"><strong>Persian writing assistance. Free &amp; open source.</strong></p>
 <p align="center">Offline Persian spelling and grammar, formal or colloquial, with English words in either alphabet, and Persian rewrites and translation through your own AI.</p>
 
-Barg is a Persian (فارسی) writing assistant for Chrome and Chromium browsers. It checks what you write, highlights issues in place, and lets you apply corrections without leaving the editor. Its interface is Persian and right-to-left. It is a fork of [grammai](https://github.com/zilvestro/grammai). Until December 2026 it was called Vira (ویرا).
+Dast is a Persian (فارسی) writing assistant for Chrome and Chromium browsers. It checks what you write, highlights issues in place, and lets you apply corrections without leaving the editor. Its interface is Persian and right-to-left. It is a fork of [grammai](https://github.com/zilvestro/grammai). Until December 2026 it was called Vira (ویرا), then Barg (برگ).
 
 **The extension is free.** Persian spelling and grammar run on your device, without an account or extra software. Optional AI features use your own API key or your signed-in Claude Code or Codex CLI.
 
@@ -21,7 +21,7 @@ Barg is a Persian (فارسی) writing assistant for Chrome and Chromium browser
   - _Automatic_ follows each text: casual writing is left alone, and stray casual words in mostly formal writing are pointed out.
   - _Formal_ suggests the formal form: «نمیتونم» → «نمی‌توانم», «خونه» → «خانه», «بارون» → «باران».
   - _Colloquial_ accepts casual Persian and fixes only its spelling conventions: «نمیتونم» → «نمی‌تونم».
-- **English words are fine, in either alphabet.** «من نمیتونم login شم» and «من نمیتونم لاگ‌این شم» are both accepted; Barg only fixes the Persian. Common loanwords in Persian letters (اکانت، فایل، لینک، آپلود، دیپلوی…) take Persian endings as usual.
+- **English words are fine, in either alphabet.** «من نمیتونم login شم» and «من نمیتونم لاگ‌این شم» are both accepted; Dast only fixes the Persian. Common loanwords in Persian letters (اکانت، فایل، لینک، آپلود، دیپلوی…) take Persian endings as usual.
 - **Rewrite in different tones** with your own AI: formal (رسمی و کتابی), colloquial (محاوره‌ای), more polite (مؤدبانه‌تر), official letter style (اداری), friendly, concise, simpler, more confident, rephrase, or fix mistakes. Rewrites keep English words as written.
 - **Translate** English into Persian and back, following your formal/colloquial choice.
 - **Right-to-left throughout.** Highlights line up with Persian text in text areas and rich editors, and half-space compounds count as one word.
@@ -41,7 +41,7 @@ The Persian checker takes a second or two to load the first time you write in Pe
 
 Rewrites, English ⇄ Persian translation and AI context checks use an AI provider you choose. Two ways to connect:
 
-- **Your own API key (any system).** Under **All settings → Bring your own AI**, pick OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter, Groq, Mistral, Ollama or any OpenAI-compatible service, paste your key and press **Test AI connection** to load the model list. Requests go straight from your browser to that provider; Barg has no server. The key is stored only in this browser. Free tiers such as OpenRouter's free models or Groq work, though open models are weaker at Persian than Claude or GPT.
+- **Your own API key (any system).** Under **All settings → Bring your own AI**, pick OpenAI, Anthropic, Google Gemini, DeepSeek, OpenRouter, Groq, Mistral, Ollama or any OpenAI-compatible service, paste your key and press **Test AI connection** to load the model list. Requests go straight from your browser to that provider; Dast has no server. The key is stored only in this browser. Free tiers such as OpenRouter's free models or Groq work, though open models are weaker at Persian than Claude or GPT.
 - **Ollama on your computer (no key, nothing leaves your machine).** Start Ollama with `OLLAMA_ORIGINS=chrome-extension://*` so it accepts requests from extensions, then choose **Ollama** in settings and pick a model.
 - **Claude Code or Codex CLI** through a one-time local helper (macOS). Open **All settings → Help & setup → Your AI**, or read [AI setup](docs/ai-setup.md).
 
@@ -55,11 +55,11 @@ Rewrites, English ⇄ Persian translation and AI context checks use an AI provid
 | Next / previous correction          | `Alt ↓` / `Alt ↑` | `Alt ↓` / `Alt ↑` |
 | Accept correction                   | `Alt Enter`       | `Alt Enter`       |
 | Dismiss correction                  | `Alt Backspace`   | `Alt Backspace`   |
-| Undo the last Barg edit             | `Alt Z`           | `Alt Z`           |
+| Undo the last Dast edit             | `Alt Z`           | `Alt Z`           |
 
 ## Privacy
 
-Ordinary checks stay inside your browser. Barg includes no analytics, telemetry or crash uploads. An explicit AI action sends the selected text, or the active field without a selection, to your chosen provider through its CLI. See the [privacy policy](PRIVACY.md) and [data flow](docs/privacy.md).
+Ordinary checks stay inside your browser. Dast includes no analytics, telemetry or crash uploads. An explicit AI action sends the selected text, or the active field without a selection, to your chosen provider through its CLI. See the [privacy policy](PRIVACY.md) and [data flow](docs/privacy.md).
 
 ## Development
 
@@ -73,6 +73,6 @@ npm run test:zero-install   # real Chromium, offline
 
 ## License
 
-Barg is licensed under **[GNU GPL version 3](LICENSE)** (`GPL-3.0-only`), like grammai, the project it is forked from. Bundled engines, dictionaries and other dependencies keep their upstream licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Dast is licensed under **[GNU GPL version 3](LICENSE)** (`GPL-3.0-only`), like grammai, the project it is forked from. The tinyfix-fa model files (`public/tinyfix/`) are licensed separately under [CC BY-NC 4.0](public/licenses/tinyfix-fa-model-CC-BY-NC-4.0.txt): free for non-commercial use, commercial use needs permission. Bundled engines, dictionaries and other dependencies keep their upstream licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Barg is independent and is not affiliated with grammai, Grammarly, LanguageTool, Anthropic or OpenAI.
+Dast is independent and is not affiliated with grammai, Grammarly, LanguageTool, Anthropic or OpenAI.

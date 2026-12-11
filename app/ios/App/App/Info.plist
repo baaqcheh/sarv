@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fa</string>
 	<key>CFBundleDisplayName</key>
-	<string>برگ</string>
+	<string>دست</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -30,7 +30,7 @@
 		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>«برگ» صدای شما را فقط روی همین دستگاه به متن تبدیل می‌کند. Barg turns your speech into text on this device only.</string>
+	<string>«دست» صدای شما را فقط روی همین دستگاه به متن تبدیل می‌کند. Dast turns your speech into text on this device only.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

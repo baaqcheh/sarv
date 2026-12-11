@@ -1,8 +1,8 @@
 {
-  "name": "barg-app",
+  "name": "dast-app",
   "private": true,
   "license": "GPL-3.0-only",
-  "description": "Barg's iOS and Android shells (Capacitor). Dependencies live in the repository root.",
+  "description": "Dast's iOS and Android shells (Capacitor). Dependencies live in the repository root.",
   "dependencies": {
     "@capacitor/android": "8.6.2",
     "@capacitor/core": "8.6.2",

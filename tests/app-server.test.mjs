@@ -16,16 +16,16 @@ import { randomBytes } from "node:crypto";
 
 const PORT = 8790 + Math.floor(Math.random() * 100);
 const base = `http://127.0.0.1:${PORT}`;
-const data = mkdtempSync(join(tmpdir(), "barg-server-"));
+const data = mkdtempSync(join(tmpdir(), "dast-server-"));
 const env = {
   ...process.env,
-  BARG_DATA: data,
-  BARG_PORT: String(PORT),
+  DAST_DATA: data,
+  DAST_PORT: String(PORT),
   // A provider that is configured but unreachable: the gate is tested, not
   // the model.
-  BARG_AI_PROVIDER: "ollama",
-  BARG_AI_BASE_URL: "http://127.0.0.1:9/v1",
-  BARG_AI_MODEL: "none",
+  DAST_AI_PROVIDER: "ollama",
+  DAST_AI_BASE_URL: "http://127.0.0.1:9/v1",
+  DAST_AI_MODEL: "none",
 };
 const owner = (...args) =>
   execFileSync("node", ["app/server-dist/owner.mjs", ...args], { env })
@@ -45,7 +45,7 @@ before(async () => {
   server = spawn("node", ["app/server-dist/server.mjs"], { env });
   await new Promise((resolve, reject) => {
     server.stdout.on("data", (chunk) =>
-      String(chunk).includes("Barg test server") ? resolve() : null,
+      String(chunk).includes("Dast test server") ? resolve() : null,
     );
     server.on("exit", reject);
   });
@@ -136,7 +136,7 @@ test("a session from before the rename still works; sign-out clears both", async
   const out = await post("/api/logout", {}, { cookie, Origin: base });
   assert.equal(out.status, 200);
   const cleared = out.headers.getSetCookie().map((c) => c.split("=")[0]);
-  assert.deepEqual(cleared.sort(), ["barg_session", "vira_session"]);
+  assert.deepEqual(cleared.sort(), ["dast_session", "vira_session"]);
   assert.equal(
     (await fetch(`${base}/api/me`, { headers: { cookie } })).status,
     401,
@@ -144,10 +144,10 @@ test("a session from before the rename still works; sign-out clears both", async
 });
 
 test("VIRA_ settings and a vira.json data file still work", () => {
-  const old = mkdtempSync(join(tmpdir(), "barg-legacy-"));
+  const old = mkdtempSync(join(tmpdir(), "dast-legacy-"));
   try {
-    copyFileSync(join(data, "barg.json"), join(old, "vira.json"));
-    const { BARG_DATA, ...rest } = env;
+    copyFileSync(join(data, "dast.json"), join(old, "vira.json"));
+    const { DAST_DATA, ...rest } = env;
     execFileSync(
       "node",
       ["app/server-dist/owner.mjs", "invite", "outside", "1"],
@@ -156,7 +156,7 @@ test("VIRA_ settings and a vira.json data file still work", () => {
       },
     );
     assert.equal(existsSync(join(old, "vira.json")), false);
-    const moved = JSON.parse(readFileSync(join(old, "barg.json"), "utf8"));
+    const moved = JSON.parse(readFileSync(join(old, "dast.json"), "utf8"));
     assert.ok(moved.accounts["tester.one"]);
   } finally {
     rmSync(old, { recursive: true, force: true });

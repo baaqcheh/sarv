@@ -7,14 +7,14 @@ import path from "node:path";
 import { startServer } from "../scripts/serve.mjs";
 import { openAssistant, useEnglishInterface } from "./ui-helpers.mjs";
 
-// Barg's interface is Persian by default, with no language switcher: every
+// Dast's interface is Persian by default, with no language switcher: every
 // page, the writing room and the in-page assistant render right to left, in
 // Persian, without overflow. The hidden English test locale still switches
 // pages and the assistant live.
-const profile = await mkdtemp(path.join(tmpdir(), "barg-persian-ui-"));
+const profile = await mkdtemp(path.join(tmpdir(), "dast-persian-ui-"));
 const server = await startServer(0);
-const extension = path.resolve(process.env.BARG_EXTENSION_PATH || "dist");
-const browser = process.env.BARG_BROWSER === "helium" ? "helium" : "chromium";
+const extension = path.resolve(process.env.DAST_EXTENSION_PATH || "dist");
+const browser = process.env.DAST_BROWSER === "helium" ? "helium" : "chromium";
 const context = await chromium.launchPersistentContext(profile, {
   ...(browser === "helium"
     ? { executablePath: "/Applications/Helium.app/Contents/MacOS/Helium" }
@@ -36,7 +36,7 @@ const pass = (name) => {
 };
 // Words that legitimately stay Latin in a Persian interface.
 const allowedLatin =
-  /^(?:Barg|API|URL|OpenAI|Google|Gemini|DeepSeek|OpenRouter|Groq|Mistral|Ollama|OLLAMA_ORIGINS|Anthropic|Claude|Code|Codex|CLI|AI|Node\.js|Node|Terminal|Homebrew|PATH|Downloads|Command|macOS|Windows|Linux|Chrome|Web|Store|Helium|GitHub|English|Alt|Esc|Ctrl|Shift|Enter|Backspace|Tab|Cmd|EN|FA|GPL|UTF|Harper|Hunspell|LingoTweaker|LanguageTool|Lilak|nspell|Haiku|GPT-?|Luna|Sonnet|Opus|SCOWL|grammai|npm|OpenAI|Anthropic|US|UK|PNG|ZIP|Apache|LGPL|URL|https?|[A-Z]|[a-z]{1,2}|[\w.-]+\.(?:zip|js|mjs|json|txt|html))$/;
+  /^(?:Dast|API|URL|OpenAI|Google|Gemini|DeepSeek|OpenRouter|Groq|Mistral|Ollama|OLLAMA_ORIGINS|Anthropic|Claude|Code|Codex|CLI|AI|Node\.js|Node|Terminal|Homebrew|PATH|Downloads|Command|macOS|Windows|Linux|Chrome|Web|Store|Helium|GitHub|English|Alt|Esc|Ctrl|Shift|Enter|Backspace|Tab|Cmd|EN|FA|GPL|UTF|Harper|Hunspell|LingoTweaker|LanguageTool|Lilak|nspell|Haiku|GPT-?|Luna|Sonnet|Opus|SCOWL|grammai|npm|OpenAI|Anthropic|US|UK|PNG|ZIP|Apache|LGPL|URL|https?|[A-Z]|[a-z]{1,2}|[\w.-]+\.(?:zip|js|mjs|json|txt|html))$/;
 async function englishLeftovers(page) {
   const text = await page.evaluate(() => {
     const parts = [];
@@ -133,7 +133,7 @@ try {
     name: "ویرایشگر نوشتن",
     exact: true,
   });
-  const q = page.locator("barg-assistant");
+  const q = page.locator("dast-assistant");
   await editor.fill("من دیروز به بازارر رفتم.");
   await expect(q.locator(".underline").first()).toBeVisible();
   await expect(q).toHaveAttribute("dir", "rtl");
