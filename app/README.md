@@ -125,10 +125,14 @@ would let that page's scripts read Sarv's documents and kept keys; keep
 anything else on baaqcheh.github.io free of scripts you don't control.
 
 ```bash
-npm run build:web
+npm run build:baaqcheh
 npm run deploy:web -- baaqcheh/baaqcheh.github.io sarv
 ```
 
+`build:baaqcheh` is `build:web` with baaqcheh's shared Claude Worker
+(https://sarv-shared-ai.timeis.workers.dev, source in `worker/`) switched
+on; a plain `build:web` leaves shared mode out, which is right for any other
+copy of the site, since the Worker only answers baaqcheh.github.io.
 The script replaces only the `sarv/` folder of that repository with the new
 build and pushes one commit to `main`; the home page is left alone. In that repository, Settings →
 Pages → Source is **Deploy from a branch**, `main`, `/ (root)`.

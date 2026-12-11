@@ -34,6 +34,7 @@ const STUBBED = new Set([
   "api.anthropic.com",
   "huggingface.co",
   "api.ganjoor.net",
+  "sarv-shared-ai.timeis.workers.dev",
 ]);
 const requests = [];
 const strays = [];
@@ -111,6 +112,23 @@ await context.route(
   },
 );
 await context.route("https://api.ganjoor.net/**", (route) => route.abort());
+// baaqcheh's shared Claude (only in build:baaqcheh): never the real Worker.
+const sharedCalls = [];
+await context.route("https://sarv-shared-ai.timeis.workers.dev/**", (route) => {
+  sharedCalls.push(route.request().url());
+  return route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    headers: { "access-control-allow-origin": origin },
+    body: JSON.stringify({
+      remaining: 300,
+      limit: 300,
+      clientRemaining: 20,
+      clientLimit: 20,
+      resetAt: "2099-01-01T00:00:00.000Z",
+    }),
+  });
+});
 
 let checks = 0;
 const pass = (name) => {
@@ -197,8 +215,18 @@ try {
   await page.keyboard.press("ControlOrMeta+a");
   await page.getByRole("button", { name: "بازنویسی و ترجمه" }).click();
   const sheet = page.locator(".sheet");
-  await expect(sheet.locator(".note")).toContainText("کلید API خودتان");
-  await sheet.getByRole("button", { name: "تنظیم هوش مصنوعی" }).click();
+  // A build with baaqcheh's shared Claude (build:baaqcheh) explains that
+  // first and offers the person's own key; a plain build asks for a key.
+  const note = sheet.locator(".note").first();
+  await expect(note).toBeVisible();
+  const shared = (await note.textContent()).includes("سقف روزانه");
+  if (shared) {
+    await expect(note).toContainText("Anthropic");
+    await sheet.getByRole("button", { name: "کلید خودم را می‌گذارم" }).click();
+  } else {
+    await expect(note).toContainText("کلید API خودتان");
+    await sheet.getByRole("button", { name: "تنظیم هوش مصنوعی" }).click();
+  }
   await expect(page.locator("#ai-settings")).toBeVisible();
   assert.equal(await sheet.locator("h3", { hasText: "حساب" }).count(), 0);
   pass("rewrite without a key explains and opens the AI settings");
@@ -296,7 +324,9 @@ try {
   await editor.click();
   await page.getByRole("button", { name: "بازنویسی و ترجمه" }).click();
   await expect(
-    sheet.getByRole("button", { name: "تنظیم هوش مصنوعی" }),
+    sheet.getByRole("button", {
+      name: shared ? "کلید خودم را می‌گذارم" : "تنظیم هوش مصنوعی",
+    }),
   ).toBeVisible();
   assert.equal(anthropicCalls.length, 1);
   await closeSheet(page);

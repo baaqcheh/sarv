@@ -3,6 +3,9 @@
 name = "sarv-shared-ai"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+workers_dev = true
+# No per-version preview addresses: only the one public address serves.
+preview_urls = false
 compatibility_flags = ["nodejs_compat"]
 
 # One global count for everyone, per UTC day, in a SQLite-backed Durable

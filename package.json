@@ -37,6 +37,7 @@
     "bench:compare": "node scripts/bench-compare.mjs",
     "build:app": "npm run build && node scripts/build-app.mjs",
     "build:web": "npm run build && SARV_STATIC=1 node scripts/build-app.mjs",
+    "build:baaqcheh": "SARV_SHARED_AI_URL=https://sarv-shared-ai.timeis.workers.dev npm run build:web",
     "app:server": "node app/server-dist/server.mjs",
     "app:owner": "node app/server-dist/owner.mjs",
     "app:ios": "npm run build:app && cd app && npx cap sync ios",
