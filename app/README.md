@@ -40,6 +40,21 @@ live dictation and per-block direction keep working; on top of it:
   text and «رونوشت» exports leave it out. A build older than this one does
   not know the mark and opens such a document empty, so update the app
   before opening a backup made with it.
+- **AI ink and arrival** (`ai-ink.ts`): each AI word takes a hue a step
+  along the spectrum, at one lightness, so AI text reads as a quiet band of
+  colour (the view menu switches to the soft grey instead). When AI text is
+  put in, its words write themselves on one after another, out of a blur,
+  in at most 1.4 s, and the page follows them. The rewrite sheet shows the
+  same: the reply arrives word by word, and «نمایش تغییرها» shows what it
+  changed (new words in AI's ink, removed ones struck through;
+  `word-diff.ts`). Both are decorations only; reduced motion turns the
+  arrival off.
+- **PDF preview** (`preview.ts`): a pane in the suggestions' place lays the
+  document out on real pages (A4, A5 or Letter; margins; face, size and
+  line spacing; justified or not; title atop pages; Persian page numbers).
+  «ذخیرهٔ PDF» prints exactly those pages: before every print, the browser's
+  own menu included, a paper copy goes into `#print-root` with matching
+  `@page` rules, and the print shows only that.
 - **Focus** (`focus.ts`): dims all but the current sentence or paragraph and
   hides the side panels. **Typewriter scrolling** (`typewriter.ts`) keeps the
   line being written near the middle of the page; focus turns it on until
@@ -50,7 +65,8 @@ live dictation and per-block direction keep working; on top of it:
   typing.
 
 The eye in the top bar opens the view menu: focus off / sentence /
-paragraph, typewriter, Markdown marks, AI text. Shortcuts: **Cmd/Ctrl+Shift+F**
+paragraph, typewriter, Markdown marks, AI text and its ink. The page icon
+beside it opens the PDF preview (Esc closes it). Shortcuts: **Cmd/Ctrl+Shift+F**
 cycles focus, **Esc** leaves it (after closing a sheet or the menu),
 **Cmd/Ctrl+Shift+T** toggles typewriter scrolling (browsers keep that one for
 reopening a tab, so the menu is the way there on the website).
@@ -199,8 +215,9 @@ on the sign-in screen; the default is `SARV_SERVER` at build time
   addresses over plain HTTP.
 - **Android:** the project is generated with the microphone permission, but it
   has not been built here (no Android SDK).
-- **In both apps:** exports go to the system share sheet. PDF is only on the
-  website, because the app views have no print dialog.
+- **In both apps:** exports go to the system share sheet. Saving a PDF is
+  only on the website, because the app views have no print dialog; the
+  preview pane still shows the pages.
 - **Not set up:** no signing, bundle IDs or store listings. Shipping in the App
   Store waits for the GPL decision in `docs/web-platform-plan.md`.
 

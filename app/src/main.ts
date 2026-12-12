@@ -41,6 +41,9 @@ import { BlockDirection } from "./direction";
 import { MarkdownMarks, setShowMarkdown } from "./markdown-marks";
 import { looksLikeMarkdown, parseMarkdown, pasteMarkdown } from "./markdown-io";
 import { AiText, authorshipShare, insertAi, stripAi } from "./authorship";
+import { AiInk, hueOf, stepFor } from "./ai-ink";
+import { createPreview } from "./preview";
+import { changedShare, wordDiff } from "./word-diff";
 import { Focus, focusModeOf, type FocusMode } from "./focus";
 import { Typewriter } from "./typewriter";
 import { readingMinutes, wordCount } from "./reading-stats";
@@ -81,6 +84,7 @@ function applyLook() {
     fontStack(settings.font === DEFAULT_FONT ? "vazirmatn" : settings.font),
   );
   root.classList.toggle("show-ai", settings.showAi);
+  root.classList.toggle("ai-spectrum", settings.aiInk === "spectrum");
 }
 
 async function start() {
@@ -152,6 +156,44 @@ openFile.onchange = async () => {
   if (file) await openTextFile(file);
 };
 
+/** The PDF preview, beside the text. */
+const preview = createPreview({
+  source: () => (editor?.view.dom as HTMLElement | undefined) ?? null,
+  title: () =>
+    editor ? titleOf(editor.getText({ blockSeparator: "\n" })) : "",
+  settings: () => settings.print,
+  save: (patch) => {
+    settings = { ...settings, print: { ...settings.print, ...patch } };
+    void saveSetting({ print: settings.print });
+  },
+  writeFont: () =>
+    fontStack(settings.font === DEFAULT_FONT ? "vazirmatn" : settings.font),
+  onClose: () => togglePreview(false),
+});
+// The app views have no print dialog: their preview only shows the pages.
+if (isNative) preview.element.querySelector(".pv-print")?.remove();
+const previewButton = iconButton("page", t("preview.open"), () =>
+  togglePreview(),
+);
+previewButton.setAttribute("aria-pressed", "false");
+
+function togglePreview(open = !preview.open) {
+  // Focus mode is only the page; the preview leaves it.
+  if (open && editor && focusModeOf(editor.state) !== "off")
+    editor.commands.setFocusMode("off");
+  root.classList.toggle("previewing", open);
+  root.classList.remove("show-panel");
+  previewButton.setAttribute("aria-pressed", String(open));
+  if (open) preview.show();
+  else {
+    // Back to the button only from inside the pane; the writer typing
+    // beside it keeps the keyboard.
+    const inside = preview.element.contains(document.activeElement);
+    preview.hide();
+    if (inside) previewButton.focus({ preventScroll: true });
+  }
+}
+
 function showEditor() {
   const sidebar = el(
     "div",
@@ -187,6 +229,7 @@ function showEditor() {
       { className: "actions" },
       mic,
       viewButton,
+      previewButton,
       iconButton("sparkle", "بازنویسی و ترجمه", () => openRewrite()),
       iconButton("download", "خروجی", () => openExport()),
       iconButton("gear", "تنظیمات", () => openSettings()),
@@ -215,6 +258,7 @@ function showEditor() {
       viewMenu,
     ),
     panel,
+    preview.element,
     sheet,
   );
   root.onclick = (event) => {
@@ -323,6 +367,7 @@ function renderViewMenu() {
       root.classList.toggle("show-ai", on);
       void saveSetting({ showAi: on });
     }),
+    inkChoice(),
     // The apps' views have no keyboard shortcuts to speak of.
     ...(isNative
       ? []
@@ -336,6 +381,37 @@ function renderViewMenu() {
             key("T"),
           ),
         ]),
+  );
+}
+
+/** Spectrum or soft: how AI text is inked. */
+function inkChoice() {
+  return el(
+    "div",
+    { className: "view-ink" },
+    el("span", {}, t("view.aiInk")),
+    el(
+      "div",
+      { className: "segmented", role: "group", "aria-label": t("view.aiInk") },
+      ...(["spectrum", "soft"] as const).map((ink) => {
+        const button = el(
+          "button",
+          { type: "button", "aria-pressed": String(settings.aiInk === ink) },
+          el("i", { className: `swatch swatch-${ink}`, "aria-hidden": "true" }),
+          t(`view.aiInk.${ink}`),
+        );
+        button.onclick = () => {
+          root.classList.toggle("ai-spectrum", ink === "spectrum");
+          void saveSetting({ aiInk: ink });
+          settings = { ...settings, aiInk: ink };
+          renderViewMenu();
+          viewMenu
+            .querySelector<HTMLElement>(`.view-ink [aria-pressed="true"]`)
+            ?.focus();
+        };
+        return button;
+      }),
+    ),
   );
 }
 
@@ -354,6 +430,7 @@ let typewriterByFocus = false;
 
 function onFocusChange(mode: FocusMode, previous: FocusMode) {
   root.classList.toggle("focusing", mode !== "off");
+  if (mode !== "off" && preview.open) togglePreview(false);
   root.classList.remove("show-docs", "show-panel");
   if (settings.focusMode !== mode) void saveSetting({ focusMode: mode });
   if (!viewMenu.hidden) renderViewMenu();
@@ -548,6 +625,7 @@ function mountEditor(surface: HTMLElement) {
       BlockDirection,
       MarkdownMarks.configure({ show: settings.showMarkdown }),
       AiText,
+      AiInk,
       Issues,
       FixAsTyped,
       Focus.configure({
@@ -588,6 +666,7 @@ function mountEditor(surface: HTMLElement) {
     onUpdate: () => {
       scheduleCheck();
       scheduleSave();
+      preview.changed();
       // The footer steps aside while the writer types.
       root.classList.add("typing");
       clearTimeout(typingTimer);
@@ -634,6 +713,7 @@ function openDoc(id: string) {
     listDocs().find((doc) => doc.id === id)?.title || "بی‌عنوان";
   root.classList.remove("show-docs");
   renderStats();
+  preview.changed();
   void runCheck();
 }
 
@@ -970,8 +1050,9 @@ function closeSheet() {
   sheetClosed = undefined;
 }
 let sheetClosed: (() => void) | undefined;
-// Escape closes a sheet, then the view menu, then leaves focus mode (the
-// editor's own Escape does that when it has the keyboard).
+// Escape closes a sheet, then the view menu, then the PDF preview, then
+// leaves focus mode (the editor's own Escape does that when it has the
+// keyboard).
 addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !event.isTrusted) return;
   if (!sheet.hidden) closeSheet();
@@ -979,6 +1060,12 @@ addEventListener("keydown", (event) => {
     toggleViewMenu(false);
     viewButton.focus();
   } else if (
+    preview.open &&
+    !event.defaultPrevented &&
+    preview.element.contains(document.activeElement)
+  )
+    togglePreview(false);
+  else if (
     !event.defaultPrevented &&
     editor &&
     focusModeOf(editor.state) !== "off"
@@ -1168,7 +1255,73 @@ function rewriteSheet(
   }
   let controller: AbortController | undefined;
   let lastRequest: RewriteRequest | undefined;
+  /** The text AI sent, as it will be put in. */
+  let reply = "";
+  let showChanges = true;
   const result = el("div", { className: "result", dir: "auto" });
+  const changes = el("input", { type: "checkbox", checked: showChanges });
+  const changed = el("span", { className: "muted small" });
+  const changesRow = el(
+    "div",
+    { className: "result-tools", hidden: true },
+    el("label", { className: "pv-check" }, changes, t("rewrite.showChanges")),
+    changed,
+  );
+  changes.onchange = () => {
+    showChanges = changes.checked;
+    showReply(false);
+  };
+  /** The reply, written on word by word: new words in AI's ink, kept
+   * words in plain ink and, with changes shown, the words it took out. */
+  const showReply = (arrive: boolean) => {
+    const diff = lastRequest?.operation !== "translate";
+    const parts = diff
+      ? wordDiff(range.text, reply)
+      : [{ kind: "added" as const, text: reply }];
+    changed.textContent = diff
+      ? t("rewrite.changed", {
+          n: Math.round(changedShare(parts) * 100).toLocaleString("fa-IR"),
+        })
+      : "";
+    let index = 0;
+    /** Each word in its own span, so the words can arrive one by one. */
+    const spans: HTMLElement[] = [];
+    const wordsOf = (text: string, added: boolean) =>
+      (text.match(/\s+|\S+/gu) ?? []).map((word) => {
+        if (!word.trim()) return word;
+        const span = el("span", {}, word);
+        if (added) {
+          span.className = "ai-word";
+          span.style.setProperty("--h", String(hueOf(index++)));
+        }
+        spans.push(span);
+        return span;
+      });
+    const nodes: (Node | string)[] = [];
+    for (const part of parts) {
+      if (part.kind === "removed") {
+        if (!(diff && showChanges)) continue;
+        // One deletion for the run, read as one by screen readers.
+        const gone = el("del", { className: "diff-removed" }, part.text);
+        spans.push(gone);
+        nodes.push(gone);
+      } else if (part.kind === "added" && diff)
+        nodes.push(
+          el("ins", { className: "diff-added" }, ...wordsOf(part.text, true)),
+        );
+      else nodes.push(...wordsOf(part.text, part.kind === "added"));
+    }
+    if (arrive && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const step = stepFor(spans.length);
+      spans.forEach((span, order) => {
+        span.classList.add("ai-arrive");
+        span.style.setProperty("--delay", `${Math.round(order * step)}ms`);
+      });
+    }
+    result.classList.toggle("with-changes", diff && showChanges);
+    result.replaceChildren(...nodes);
+    changesRow.hidden = !diff;
+  };
   const actions = el("div", { className: "result-actions", hidden: true });
   const left = el("p", { className: "muted small" });
   const run = async (request: RewriteRequest) => {
@@ -1176,25 +1329,42 @@ function rewriteSheet(
     const current = (controller = new AbortController());
     lastRequest = request;
     actions.hidden = true;
+    changesRow.hidden = true;
     result.className = "result busy";
     result.textContent =
       request.operation === "translate"
         ? t("rewrite.translating")
         : t("rewrite.rewriting");
     try {
-      const reply = await send(request, current.signal);
-      if (!reply || current !== controller) return;
+      const answer = await send(request, current.signal);
+      if (!answer || current !== controller) return;
       result.className = "result";
-      result.textContent = reply.text;
+      reply = answer.text;
+      // Changes help when a few words moved; a text written anew reads
+      // better on its own.
+      showChanges =
+        request.operation !== "translate" &&
+        changedShare(wordDiff(range.text, reply)) <= 0.6;
+      changes.checked = showChanges;
+      showReply(true);
       actions.hidden = false;
-      left.textContent = reply.note;
+      left.textContent = answer.note;
     } catch (error) {
       if (current !== controller) return;
       result.className = "result error";
       result.textContent = (error as Error).message;
+      changesRow.hidden = true;
       // The last success's note (such as uses left) no longer holds.
       left.textContent = "";
     }
+  };
+  /** Marks the chip asked for; the others go back. */
+  const choose = (chip: HTMLElement) => {
+    for (const other of chip
+      .closest(".sheet")!
+      .querySelectorAll(".chips .chip"))
+      other.setAttribute("aria-pressed", String(other === chip));
+    return true;
   };
   const tones = el(
     "div",
@@ -1206,6 +1376,7 @@ function rewriteSheet(
         t(`rewrite.${style}` as any),
       );
       chip.onclick = () =>
+        choose(chip) &&
         run({
           operation: "rewrite",
           text: range.text,
@@ -1226,6 +1397,7 @@ function rewriteSheet(
         target === "en" ? "ترجمه به انگلیسی" : "ترجمه به فارسی",
       );
       chip.onclick = () =>
+        choose(chip) &&
         run({
           operation: "translate",
           text: range.text,
@@ -1245,7 +1417,7 @@ function rewriteSheet(
       toast("متن در این میان تغییر کرد. دوباره انتخاب کنید.");
       return;
     }
-    const lines = (result.textContent ?? "").split("\n");
+    const lines = reply.split("\n");
     const words = (line: string): JSONContent[] =>
       line ? [{ type: "text", text: line }] : [];
     // Within one paragraph, lines become line breaks; across paragraphs,
@@ -1270,7 +1442,7 @@ function rewriteSheet(
   again.onclick = () => lastRequest && run(lastRequest);
   const copy = el("button", { type: "button" }, "رونوشت");
   copy.onclick = () =>
-    void navigator.clipboard?.writeText(result.textContent ?? "");
+    void navigator.clipboard?.writeText(reply);
   actions.append(use, again, copy);
   sheetClosed = () => controller?.abort();
   openSheet(
@@ -1281,6 +1453,7 @@ function rewriteSheet(
     el("h3", {}, "ترجمه"),
     translate,
     result,
+    changesRow,
     actions,
     left,
   );
@@ -1542,9 +1715,9 @@ function openExport() {
       // The app views have no print dialog: PDF is made on the website.
       isNative
         ? null
-        : option("PDF", "از پنجرهٔ چاپ، «ذخیره به‌صورت PDF»", () => {
+        : option("PDF", "با پیش‌نمایش صفحه‌ها، قلم و حاشیه", () => {
             closeSheet();
-            setTimeout(() => print(), 50);
+            togglePreview(true);
           }),
       option("Markdown (.md)", "نیم‌فاصله‌ها حفظ می‌شوند", () =>
         saveFile(

@@ -34,6 +34,8 @@ export const ICONS = {
   view: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
   // Open a file as a new document.
   open: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M12 17v-6m0 0-2.5 2.5M12 11l2.5 2.5"/></svg>',
+  // The PDF preview: a page with its lines, and a second behind it.
+  page: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l4 4v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M16 3v4h4M9.5 11h7M9.5 14h7M9.5 17h4"/><path d="M6 6.5H5a2 2 0 0 0-2 2V20a2 2 0 0 0 2 2h9"/></svg>',
   close:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   // Drawn for right-to-left text: bullets and numbers sit on the right.

@@ -262,7 +262,14 @@ try {
   await page.getByRole("button", { name: "بازنویسی و ترجمه" }).click();
   await sheet.getByRole("button", { name: "رسمی و کتابی" }).click();
   const result = sheet.locator(".result");
-  await expect(result).toHaveText(REPLY);
+  // The reply, without the words it took out (shown struck through).
+  const replyText = () =>
+    result.evaluate((node) => {
+      const copy = node.cloneNode(true);
+      copy.querySelectorAll("del").forEach((del) => del.remove());
+      return copy.textContent;
+    });
+  await expect.poll(replyText).toBe(REPLY);
   await expect(sheet).toContainText("با کلید خودتان");
   assert.equal(anthropicCalls.length, 1);
   const call = anthropicCalls[0];
@@ -449,6 +456,35 @@ try {
   await page.keyboard.press("Escape");
   await expect(page.locator(".view-menu")).toBeHidden();
   pass("typewriter scrolling turns on and off from the view menu");
+
+  // The PDF preview: the text on pages beside the editor, page settings
+  // that change the pages, and the same text ready for the print dialog.
+  await page.getByRole("button", { name: "پیش‌نمایش PDF" }).first().click();
+  const preview = page.locator(".preview");
+  await expect(preview).toBeVisible();
+  await expect(preview.locator(".pv-slot").first()).toBeVisible();
+  const firstBlock = (
+    await page.locator(".editor > *").first().textContent()
+  ).trim();
+  await expect(preview.locator(".pv-sheet .pv-doc").first()).toContainText(
+    firstBlock,
+  );
+  const pagesAt = async () => preview.locator(".pv-slot").count();
+  const a4 = await pagesAt();
+  await preview.getByRole("button", { name: "صفحه", exact: true }).click();
+  await preview.getByRole("button", { name: "A5" }).click();
+  await expect.poll(pagesAt).toBeGreaterThanOrEqual(a4);
+  await preview.getByRole("button", { name: "A4" }).click();
+  await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+  await expect(page.locator("#print-root .pv-doc")).toContainText(firstBlock);
+  assert.match(
+    await page.locator("#print-page").textContent(),
+    /size:210mm 297mm/,
+  );
+  await shot(page, "preview");
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  pass("PDF preview shows pages, takes page settings and prepares the print");
 
   // A Markdown file opens as a new, formatted document.
   await page.locator(".sidebar-head input[type=file]").setInputFiles({

@@ -609,6 +609,40 @@ p {
   color: var(--muted);
   transition: color var(--fast) var(--ease);
 }
+/* The spectrum (ai-ink.ts): each AI word a step along the hues, at one
+   lightness, so the ink reads evenly; about 4.5:1 on the page in both
+   themes. --h comes with each word. */
+.ai-word {
+  --ai-ink: oklch(0.5 0.13 var(--h, 250));
+}
+:root[data-theme="dark"] .ai-word {
+  --ai-ink: oklch(0.8 0.11 var(--h, 250));
+}
+.ai-spectrum.show-ai .editor .ai-word,
+.ai-spectrum .result .ai-word {
+  color: var(--ai-ink);
+}
+/* Arriving words write themselves on, one after another: out of a blur
+   into place. */
+.ai-arrive {
+  animation: ai-arrive 620ms var(--ease) both;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes ai-arrive {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-arrive {
+    animation: none;
+  }
+}
 
 /* ---------- Focus mode (focus.ts) ----------
    Everything but the current sentence or paragraph is dimmed. Colour, not
@@ -646,6 +680,14 @@ p {
   .editor:is(.focus-sentence, .focus-paragraph)
   :is(.is-current .ai-text, .ai-text .is-current) {
   color: var(--muted);
+}
+.ai-spectrum.show-ai .editor:is(.focus-sentence, .focus-paragraph) .ai-word {
+  color: inherit;
+}
+.ai-spectrum.show-ai
+  .editor:is(.focus-sentence, .focus-paragraph)
+  :is(.is-current .ai-word, .ai-word.is-current, .ai-word .is-current) {
+  color: var(--ai-ink);
 }
 /* The Markdown marks are dimmed too: they are never what is being read. */
 .editor:is(.focus-sentence, .focus-paragraph) .md-mark,
@@ -686,6 +728,274 @@ p {
 #app.focusing .topbar:hover,
 #app.focusing .topbar:focus-within {
   opacity: 1;
+}
+
+/* ---------- PDF preview (preview.ts) ----------
+   Takes the suggestions' place beside the text while it is open: real
+   pages on a desk, white in both themes, as they will print. */
+:root {
+  --preview: clamp(380px, 40vw, 700px);
+}
+#app.previewing {
+  grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--preview);
+}
+#app.previewing .panel,
+#app.previewing .suggestions-toggle {
+  display: none !important;
+}
+.preview {
+  border-inline-start: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding-top: var(--top);
+  background: var(--subtle);
+  animation: fade var(--mid) var(--ease);
+}
+.pv-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--head);
+  flex: none;
+  padding-inline: 16px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.pv-heading {
+  display: grid;
+  margin-inline-end: auto;
+  line-height: 1.35;
+  min-width: 0;
+}
+.pv-heading strong {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.pv-count {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pv-head button:not(.icon) {
+  min-height: 34px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+.pv-tune[aria-expanded="true"] {
+  background: var(--hover);
+}
+.pv-form {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  animation: rise var(--mid) var(--spring);
+  max-height: 55%;
+  overflow-y: auto;
+  flex: none;
+}
+.pv-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pv-field > span output {
+  color: var(--fg);
+  margin-inline-start: 4px;
+}
+.pv-field .segmented button,
+.pv-field select {
+  color: var(--fg);
+  font-size: 14px;
+}
+.pv-field select {
+  min-height: 38px;
+  padding-block: 6px;
+}
+.pv-field input[type="range"] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--accent);
+}
+.pv-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.pv-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.pv-desk {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 28px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+:root[data-theme="dark"] .pv-desk {
+  background: #0b100e;
+}
+.pv-slot {
+  position: relative;
+  flex: none;
+  width: var(--pv-w);
+  height: var(--pv-h);
+}
+.pv-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  padding: var(--pv-margin);
+  background: #fff;
+  color: #1b1b1b;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 2px #0000001f,
+    0 10px 30px -12px #12382c40;
+}
+.pv-text {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.pv-flow {
+  column-fill: auto;
+}
+.pv-measure {
+  position: fixed;
+  top: 0;
+  left: -100000px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.pv-running,
+.pv-number {
+  position: absolute;
+  inset-inline: var(--pv-margin);
+  text-align: center;
+  font: 9pt/1 var(--pv-font);
+  color: #808080;
+}
+.pv-running {
+  top: calc(var(--pv-margin) / 2 - 0.5em);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pv-number {
+  bottom: calc(var(--pv-margin) / 2 - 0.5em);
+}
+
+/* The text on paper: the pane's pages and the printed PDF alike. */
+.pv-doc {
+  font-family: var(--pv-font);
+  font-size: var(--pv-size);
+  line-height: var(--pv-leading);
+  text-align: var(--pv-align);
+  color: #1b1b1b;
+  overflow-wrap: break-word;
+  orphans: 2;
+  widows: 2;
+}
+.pv-doc [dir="ltr"] {
+  line-height: calc(var(--pv-leading) * 0.86);
+}
+.pv-doc :where(p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol, pre, hr) {
+  margin: 0;
+}
+.pv-doc > * + *,
+.pv-doc blockquote > * + * {
+  margin-top: 0.75em;
+}
+.pv-doc :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: start;
+  break-after: avoid;
+  break-inside: avoid;
+}
+.pv-doc * + :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 1.4em;
+}
+.pv-doc :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-top: 0.4em;
+}
+.pv-doc h1 {
+  font-size: 1.6em;
+}
+.pv-doc h2 {
+  font-size: 1.3em;
+}
+.pv-doc h3 {
+  font-size: 1.1em;
+}
+.pv-doc blockquote {
+  padding-inline-start: 1.1em;
+  border-inline-start: 2px solid #d6d6d6;
+  color: #505050;
+}
+.pv-doc :is(ul, ol) {
+  padding-inline-start: 1.6em;
+}
+.pv-doc li + li {
+  margin-top: 0.2em;
+}
+.pv-doc ol[dir="rtl"] {
+  list-style-type: persian;
+}
+.pv-doc code {
+  font-size: 0.88em;
+  background: #f1f1f1;
+  border-radius: 3px;
+  padding: 0 0.2em;
+}
+.pv-doc pre {
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  background: #f5f5f5;
+  border-radius: 4px;
+  padding: 0.7em 0.9em;
+  line-height: 1.5;
+  break-inside: avoid;
+}
+.pv-doc pre code {
+  background: none;
+  padding: 0;
+}
+.pv-doc hr {
+  border: 0;
+  border-top: 1px solid #d9d9d9;
+  margin-block: 1.4em;
+}
+.pv-doc a {
+  color: inherit;
+}
+/* Nothing that means something only on screen. */
+.pv-doc :is(.ai-text, .ai-word, .sarv-issue, .is-current, span) {
+  color: inherit !important;
+  background: none !important;
+  text-decoration: none !important;
+  animation: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+.pv-doc :is(p, h1, h2, h3, h4, h5, h6)::before {
+  content: none !important;
+}
+#print-root {
+  display: none;
 }
 
 /* ---------- Suggestions ---------- */
@@ -886,6 +1196,12 @@ p {
   min-height: 34px;
   padding: 4px 14px;
 }
+.chip[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent);
+  font-weight: 600;
+}
 .source {
   margin: 0;
   padding: 10px 14px;
@@ -908,6 +1224,37 @@ p {
 }
 .result.busy {
   color: var(--muted);
+  animation: pulse 1.6s var(--ease) infinite;
+}
+/* What the rewrite changed: new words in AI's ink, underlined faintly;
+   words it took out struck through, quieter. */
+.result.with-changes .diff-added .ai-word {
+  text-decoration: underline 0.12em
+    color-mix(in srgb, var(--ai-ink, var(--accent)) 35%, transparent);
+  text-underline-offset: 0.35em;
+}
+.result .diff-removed {
+  color: var(--muted);
+  text-decoration: line-through 0.08em
+    color-mix(in srgb, var(--muted) 70%, transparent);
+  opacity: 0.75;
+}
+.result-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -4px;
+}
+.pv-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.pv-check input {
+  flex: none;
 }
 .result.error {
   color: #b3261e;
@@ -1131,6 +1478,37 @@ progress {
   color: var(--muted);
   font-size: 12px;
 }
+.view-ink {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.view-ink button {
+  color: var(--fg);
+}
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 8px;
+  margin-inline-end: 7px;
+  border-radius: 4px;
+  vertical-align: 0.1em;
+}
+.swatch-spectrum {
+  background: linear-gradient(
+    90deg,
+    oklch(0.62 0.14 250),
+    oklch(0.62 0.14 320),
+    oklch(0.62 0.14 30),
+    oklch(0.62 0.14 90),
+    oklch(0.62 0.14 160)
+  );
+}
+.swatch-soft {
+  background: var(--muted);
+  opacity: 0.6;
+}
 .view-menu kbd {
   font: inherit;
   unicode-bidi: isolate;
@@ -1203,6 +1581,9 @@ progress {
   #app.show-docs .sidebar {
     transform: none;
   }
+  #app.previewing {
+    grid-template-columns: minmax(0, 1fr) var(--preview);
+  }
   button.only-narrow {
     display: inline-grid !important;
   }
@@ -1228,6 +1609,23 @@ progress {
   }
   #app.show-panel .panel {
     transform: none;
+  }
+  /* The preview covers the screen, a sheet of its own. */
+  #app.previewing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview {
+    position: fixed;
+    inset: 0;
+    z-index: 16;
+    border: 0;
+    animation: rise var(--slow) var(--spring);
+  }
+  .pv-desk {
+    padding: 20px 12px 40px;
+  }
+  .pv-head .pv-print {
+    padding-inline: 10px;
   }
   .suggestions-toggle.only-narrow {
     display: inline-flex !important;
@@ -1281,76 +1679,20 @@ progress {
   }
 }
 
-/* ---------- PDF: only the text ---------- */
+/* ---------- PDF: only the text ----------
+   preview.ts puts a paper copy in #print-root before every print, and the
+   @page rules (size, margins, title, numbers) beside it. */
 @media print {
-  @page {
-    margin: 22mm 20mm;
-  }
   html,
-  body,
-  #app {
+  body {
     height: auto;
     overflow: visible;
-    display: block;
     background: #fff;
-    color: #000;
   }
-  .sidebar,
-  .panel,
-  .topbar,
-  .format-bar,
-  .suggestions-toggle,
-  .write-footer,
-  .sheet-layer,
-  .toast,
-  .dictation {
+  body > :not(#print-root) {
     display: none !important;
   }
-  .page {
-    overflow: visible;
-    padding: 0;
-  }
-  .surface {
-    --write-size: 13pt;
-    --hang: 0px;
-    max-width: none;
-  }
-  .editor {
-    min-height: 0;
-  }
-  /* No hanging marks on paper: the browser's own bullets and numbers come
-     back, inside the page's margin. */
-  .editor :is(ul, ol) {
-    padding-inline-start: 1.5em;
-  }
-  .editor.md-marks ul {
-    list-style: disc;
-  }
-  .editor.md-marks ol {
-    list-style: decimal;
-  }
-  .editor.md-marks ol[dir="rtl"] {
-    list-style: persian;
-  }
-  .editor.md-marks [data-md]::before {
-    content: none;
-  }
-  .sarv-issue {
-    text-decoration: none;
-    background: none !important;
-  }
-  /* No Markdown marks, AI ink or focus dimming on paper, and none of the
-     typewriter's inline padding. */
-  .md-mark,
-  .view-menu {
-    display: none !important;
-  }
-  .page {
-    padding-bottom: 0 !important;
-  }
-  .editor,
-  .editor *,
-  .show-ai .editor .ai-text {
-    color: inherit !important;
+  #print-root {
+    display: block;
   }
 }

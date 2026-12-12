@@ -39,15 +39,42 @@ export interface Settings {
   aiBaseUrls: Partial<Record<ApiProviderId, string>>;
   /** The web editor (iA Writer style): Markdown marks drawn beside the text. */
   showMarkdown: boolean;
-  /** Text AI wrote shows in a softer ink. */
+  /** Text AI wrote shows in its own ink. */
   showAi: boolean;
+  /** That ink: a spectrum, a hue per word (after iA Writer), or soft grey. */
+  aiInk: "spectrum" | "soft";
   /** Dim all but the current sentence or paragraph. */
   focusMode: "off" | "sentence" | "paragraph";
   /** Keep the caret line near the middle of the page while typing. */
   typewriter: boolean;
   /** Focus mode turns typewriter scrolling on until it ends. */
   typewriterInFocus: boolean;
+  /** The PDF: page, margins and type, shown in the preview pane. */
+  print: PrintSettings;
 }
+export interface PrintSettings {
+  page: "A4" | "A5" | "Letter";
+  margin: "narrow" | "normal" | "wide";
+  /** "same": the writing face. */
+  font: FontId | "same";
+  /** In points. */
+  size: number;
+  leading: number;
+  justify: boolean;
+  /** The title atop every page but the first. */
+  header: boolean;
+  numbers: boolean;
+}
+export const DEFAULT_PRINT: PrintSettings = {
+  page: "A4",
+  margin: "normal",
+  font: "same",
+  size: 12,
+  leading: 1.9,
+  justify: true,
+  header: true,
+  numbers: true,
+};
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   font: DEFAULT_FONT,
@@ -72,9 +99,11 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   showMarkdown: true,
   showAi: true,
+  aiInk: "spectrum",
   focusMode: "off",
   typewriter: false,
   typewriterInFocus: true,
+  print: DEFAULT_PRINT,
 };
 /** Settings live in the extension's storage, or the page's in the apps. */
 const extensionStorage = () =>
@@ -102,6 +131,7 @@ export async function getSettings(): Promise<Settings> {
     ...DEFAULT_SETTINGS,
     ...settings,
     categories: { ...DEFAULT_SETTINGS.categories, ...settings?.categories },
+    print: { ...DEFAULT_PRINT, ...settings?.print },
   };
 }
 export async function updateSettings(
