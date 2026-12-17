@@ -44,6 +44,12 @@ export const ICONS = {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h11M3 12h11M3 17.5h11"/><path d="M19.5 4.5v4M18.5 15.5c.4-.7 2.4-.8 2.4.4 0 1-2.4 1.6-2.4 3.1h2.5" stroke-width="1.5"/></svg>',
   quote:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v14"/><path d="M4 8h11M4 12h11M4 16h7"/></svg>',
+  more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>',
+  // Themes: like the device, light, dark.
+  device:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>',
 };
 
 export function iconButton(

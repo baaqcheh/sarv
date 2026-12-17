@@ -138,6 +138,29 @@ export function persianRuleIssues(
       "spelling",
     );
   }
+  // Commas between Persian words: the Persian «،» and «؛», with no space
+  // before and one after. Only between Persian letters, so 1,000 and
+  // English stay as they are.
+  const LATIN_MARK: Record<string, string> = { ",": "،", ";": "؛" };
+  for (const match of prose.matchAll(
+    new RegExp(`(?<=${PERSIAN}) *([,;،؛]) *(?=${PERSIAN})`, "gu"),
+  )) {
+    const mark = match[1];
+    const persianMark = LATIN_MARK[mark] ?? mark;
+    const replacement = `${persianMark} `;
+    if (match[0] === replacement) continue;
+    add(
+      "fa-comma",
+      match.index!,
+      match[0],
+      replacement,
+      LATIN_MARK[mark]
+        ? `در متن فارسی «${persianMark}» به کار می‌رود؛ پیش از آن فاصله نمی‌آید و پس از آن می‌آید.`
+        : `پیش از «${persianMark}» فاصله نمی‌آید و پس از آن می‌آید.`,
+      LATIN_MARK[mark] ? "ویرگول فارسی" : "فاصله با ویرگول",
+      "grammar",
+    );
+  }
   return issues.sort((a, b) => a.offset - b.offset);
 }
 

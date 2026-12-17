@@ -544,3 +544,20 @@ test("casual readings never hide a typo of a common word", () => {
   // They still count as casual words when the register is detected.
   assert.equal(colloquialWordCount("این که یکیه.", speller), 1);
 });
+
+test("commas between Persian words are the Persian «،», with one space after", () => {
+  const fixed = (text: string) =>
+    persianRuleIssues(text)
+      .filter((issue) => issue.ruleId === "fa-comma")
+      .reduceRight((out, issue) => apply(out, issue), text);
+  assert.equal(fixed("به کتابخانه بروم ,ولی"), "به کتابخانه بروم، ولی");
+  assert.equal(fixed("گران بودند ، اما"), "گران بودند، اما");
+  assert.equal(fixed("سیب،موز"), "سیب، موز");
+  assert.equal(fixed("ما; شما"), "ما؛ شما");
+  for (const text of ["سیب، موز", "قیمت 1,000 تومان", "Hello, world", "x,y"])
+    assert.deepEqual(
+      persianRuleIssues(text).filter((issue) => issue.ruleId === "fa-comma"),
+      [],
+      text,
+    );
+});

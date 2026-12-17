@@ -196,6 +196,13 @@ try {
   assert.equal(await page.locator(".login, form[action]").count(), 0);
   pass("editor opens with no sign-in");
 
+  // Nothing to suggest yet: the panel is a slim strip beside the page.
+  await expect(page.locator("#app")).toHaveClass(/panel-quiet/);
+  await expect(page.locator(".panel-strip")).toBeVisible();
+  const panelWidth = async () =>
+    (await page.locator(".panel").boundingBox()).width;
+  await expect.poll(panelWidth).toBeLessThan(80);
+
   // The checker: a sure typo is fixed as you type, a doubtful one is a card.
   await editor.click();
   await page.keyboard.type("ابنکه گفتی درست است. من دیروز به بازارر رفتم. ");
@@ -209,6 +216,15 @@ try {
   );
   await shot(page, "editor-card");
   pass("checker: card shown and sure typo fixed");
+  // With cards, the panel opens out again once typing pauses; there is no
+  // filter for a kind no rule finds, nor for kinds with nothing found.
+  await expect(page.locator("#app")).not.toHaveClass(/panel-quiet/);
+  await expect.poll(panelWidth).toBeGreaterThan(250);
+  assert.equal(
+    await page.locator(".panel .tabs button", { hasText: "گیرایی" }).count(),
+    0,
+  );
+  pass("the panel folds when empty and opens with cards; empty filters hidden");
 
   // Rewrite with no key: the explanation and the settings button.
   await editor.click();
@@ -301,6 +317,66 @@ try {
   );
   pass("rewrite with the visitor's key replaces the text, marked as AI's");
 
+  // The selection bar: up once a selection settles, gone when it collapses,
+  // and a tone sends one request through the same sheet.
+  const bar = page.locator(".selection-bar");
+  await editor.click();
+  await expect(bar).toBeHidden();
+  await page.keyboard.press("ControlOrMeta+a");
+  await expect(bar).toBeVisible();
+  const barBox = await bar.boundingBox();
+  const textBox = await editor.boundingBox();
+  assert.ok(
+    barBox.y + barBox.height <= textBox.y + 4,
+    "the bar sits above the selected text",
+  );
+  await page.keyboard.press("ArrowLeft");
+  await expect(bar).toBeHidden();
+  await page.keyboard.press("ControlOrMeta+a");
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "رسمی و کتابی" }).click();
+  await expect(sheet).toBeVisible();
+  await expect(bar).toBeHidden();
+  await expect(
+    sheet.getByRole("button", { name: "رسمی و کتابی" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(replyText).toBe(REPLY);
+  assert.equal(anthropicCalls.length, 2);
+  assert.ok(JSON.stringify(anthropicCalls[1].body).includes(REPLY));
+  await shot(page, "selection-bar-rewrite");
+  await closeSheet(page);
+  await expect.poll(() => editorText(page)).toContain(REPLY);
+  pass("selection bar shows, hides and sends one rewrite through the sheet");
+
+  // Settings apply as they are chosen, and the view menu has the same.
+  await page.getByRole("button", { name: "تنظیمات" }).click();
+  await sheet.getByRole("button", { name: "تیره" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await sheet.getByRole("button", { name: /^وزیرمتن/ }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.documentElement.style.getPropertyValue("--font"),
+      ),
+    )
+    .toContain("Vazirmatn");
+  await sheet.getByRole("button", { name: "صدا", exact: true }).click();
+  await expect(
+    sheet.getByRole("button", { name: "صدا", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+  await shot(page, "settings-quick");
+  await closeSheet(page);
+  await page.getByRole("button", { name: "نمایش", exact: true }).click();
+  const viewMenu = page.locator(".view-menu");
+  await expect(
+    viewMenu.getByRole("button", { name: "تیره" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await viewMenu.getByRole("button", { name: "همهٔ تنظیمات" }).click();
+  await expect(viewMenu).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await closeSheet(page);
+  pass("settings apply at once; theme and typeface in the view menu too");
+
   // Dictation: the model comes from Hugging Face (aborted here).
   await page.getByRole("button", { name: "نوشتن با صدا" }).click();
   await expect(sheet).toContainText("Hugging Face");
@@ -320,7 +396,18 @@ try {
   assert.deepEqual(await keyStores(page), { session: KEY, local: null });
   // Who wrote what is saved with the document.
   await expect(page.locator(".editor .ai-text")).toHaveText(REPLY);
-  pass("documents persist across a reload, authorship too");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  pass("documents persist across a reload, authorship and settings too");
+  // Back to the usual look for what follows.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("sarv.settings"));
+    localStorage.setItem(
+      "sarv.settings",
+      JSON.stringify({ ...saved, theme: "system", font: "estedad" }),
+    );
+  });
+  await page.reload();
+  await editor.waitFor();
 
   // «کلید را روی این دستگاه نگه دار» moves the key; «پاک کردن کلید» removes it.
   await page.getByRole("button", { name: "تنظیمات" }).click();
@@ -343,7 +430,7 @@ try {
       name: shared ? "کلید خودم را می‌گذارم" : "تنظیم هوش مصنوعی",
     }),
   ).toBeVisible();
-  assert.equal(anthropicCalls.length, 1);
+  assert.equal(anthropicCalls.length, 2);
   await closeSheet(page);
   pass("after clearing, rewrite asks for a key again");
 

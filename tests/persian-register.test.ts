@@ -492,3 +492,24 @@ test("casual forms that collide with typos or other readings stay out of the way
         `${text} (${register})`,
       );
 });
+
+test("each sentence votes: a few colloquial words do not make formal text casual", () => {
+  // Two formal sentences and one with three colloquial words: formal, so
+  // those words get their formal forms.
+  const text =
+    "این گزارش نتایج پژوهش را نشان می‌دهد. داده‌ها از سه دانشگاه گردآوری شده است. ما اونجا یه نمونه دیگه هم داشتیم.";
+  assert.equal(detectPersianRegister(text), "formal");
+  assert.deepEqual(fixes(text, "auto"), [
+    ["اونجا", "آنجا"],
+    ["یه", "یک"],
+    ["دیگه", "دیگر"],
+  ]);
+  // Mostly colloquial stays colloquial.
+  assert.equal(
+    detectPersianRegister("می‌خوام برم خونه. اون دیگه نمیاد. این کتاب خوب است."),
+    "casual",
+  );
+  assert.deepEqual(fixes("این کتاب‌ها خیلی گرون بودند.", "formal"), [
+    ["گرون", "گران"],
+  ]);
+});

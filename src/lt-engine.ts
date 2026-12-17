@@ -370,7 +370,9 @@ export function createLtChecker(
           ? mode
           : detectPersianRegister(
               text,
-              speller ? colloquialWordCount(text, speller) : 0,
+              speller
+                ? (sentence: string) => colloquialWordCount(sentence, speller)
+                : 0,
             );
       const issues = persianIssues(
         text,

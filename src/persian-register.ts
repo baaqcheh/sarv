@@ -124,6 +124,8 @@ const otherWords: [string, string][] = [
   ["اونو", "آن را"],
   ["یه", "یک"],
   ["خونه", "خانه"],
+  ["گرون", "گران"],
+  ["ارزون", "ارزان"],
   ["دیگه", "دیگر"],
   ["آره", "بله"],
   ["بهش", "به او"],
@@ -743,26 +745,63 @@ export function colloquialEntry(word: string): Entry | undefined {
   return entry;
 }
 
-/** Which register most of the text is written in. Ties and texts without
- * markers count as formal, the standard for written Persian. */
+/** Which register most of the text is written in. Each sentence votes by
+ * its own words, so a few colloquial words gathered in one sentence do not
+ * outvote a text whose other sentences are formal. A tie goes to the
+ * words across the whole text; a tie there, or a text without markers,
+ * counts as formal, the standard for written Persian. */
 export function detectPersianRegister(
   text: string,
-  /** Colloquial words found by other means, such as the speller. */
-  extraCasual = 0,
+  /** Colloquial words found by other means (the speller): a count for the
+   * whole text, or a counter run on each sentence. */
+  extraCasual: number | ((sentence: string) => number) = 0,
 ): PersianRegister {
-  let casual = extraCasual,
+  let casualVotes = 0,
+    formalVotes = 0,
+    casual = 0,
     formal = 0;
-  for (const { offset, original } of tokens(text)) {
+  for (const sentence of sentences(text)) {
+    const score = sentenceScore(
+      sentence,
+      typeof extraCasual === "function" ? extraCasual(sentence) : 0,
+    );
+    casual += score.casual;
+    formal += score.formal;
+    if (score.casual > score.formal) casualVotes++;
+    // A whole sentence with no colloquial word is written the standard way.
+    else if (score.formal || score.words >= 4) formalVotes++;
+  }
+  // A whole-text count has no sentence of its own: each word is a vote.
+  if (typeof extraCasual === "number") {
+    casualVotes += extraCasual;
+    casual += extraCasual * 2;
+  }
+  if (casualVotes !== formalVotes)
+    return casualVotes > formalVotes ? "casual" : "formal";
+  return casual > formal ? "casual" : "formal";
+}
+
+/** Sentences, with the mark that ends each one; line breaks end them too. */
+function sentences(text: string) {
+  return text.match(/[^.!?؟…\n]+(?:[.!?؟…]+|\n|$)/gu) ?? [];
+}
+
+/** One sentence's evidence: colloquial words count double, as a casual
+ * word is clear evidence and formal markers are often neutral. */
+function sentenceScore(sentence: string, extraCasual: number) {
+  let casual = extraCasual * 2,
+    formal = 0;
+  for (const { offset, original } of tokens(sentence)) {
     if (
       colloquialEntry(original) ||
       (/\p{L}\u0650$/u.test(original) &&
-        /^[ \t]*(?:[.!?؟…]|\n|$)/.test(text.slice(offset + original.length)))
+        /^[ \t]*(?:[.!?؟…]|\n|$)/.test(sentence.slice(offset + original.length)))
     )
       // A casual word is clear evidence; formal markers are often neutral.
       casual += 2;
     else if (formalMarkers.has(original.replace(/\p{M}/gu, ""))) formal++;
   }
-  return casual > formal ? "casual" : "formal";
+  return { casual, formal, words: tokens(sentence).length };
 }
 
 /**

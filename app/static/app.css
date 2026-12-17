@@ -324,7 +324,7 @@ p {
   background: var(--line);
   flex: none;
 }
-.format-bar button {
+:is(.format-bar, .selection-bar) button {
   display: inline-grid;
   place-items: center;
   min-width: 38px;
@@ -336,33 +336,33 @@ p {
   font-size: 17px;
   line-height: 1;
 }
-.format-bar button:hover {
+:is(.format-bar, .selection-bar) button:hover {
   background: var(--hover);
   color: var(--fg);
 }
-.format-bar button[aria-pressed="true"] {
+:is(.format-bar, .selection-bar) button[aria-pressed="true"] {
   background: var(--tint);
   color: var(--accent);
 }
-.format-bar .bold {
+:is(.format-bar, .selection-bar) .bold {
   font-weight: 900;
 }
-.format-bar .italic {
+:is(.format-bar, .selection-bar) .italic {
   font-weight: 600;
   transform: skewX(-12deg);
 }
-.format-bar .italic:active {
+:is(.format-bar, .selection-bar) .italic:active {
   transform: skewX(-12deg) scale(0.97);
 }
-.format-bar .word {
+:is(.format-bar, .selection-bar) .word {
   font-size: 15px;
   font-weight: 700;
   padding-inline: 12px;
 }
-.format-bar .drawn {
+:is(.format-bar, .selection-bar) .drawn {
   display: grid;
 }
-.format-bar svg {
+:is(.format-bar, .selection-bar) svg {
   width: 21px;
   height: 21px;
   fill: none;
@@ -371,9 +371,82 @@ p {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-:root[dir="ltr"] .format-bar .flip svg {
+:root[dir="ltr"] :is(.format-bar, .selection-bar) .flip svg {
   transform: scaleX(-1);
 }
+/* The selection bar: the same buttons, floating beside the selected text.
+   It is the format bar's twin, so it reads as the same tool. */
+.selection-bar {
+  position: absolute;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px #0000001a,
+    0 12px 28px -14px #00000040;
+  white-space: nowrap;
+  max-width: calc(100% - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.selection-bar.arrive {
+  animation: bar-in var(--mid) var(--ease);
+}
+.selection-bar.below.arrive {
+  animation-name: bar-in-below;
+}
+.selection-bar .gap {
+  width: 1px;
+  height: 20px;
+  margin-inline: 4px;
+  background: var(--line);
+  flex: none;
+}
+.selection-bar button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+}
+.selection-bar .bar-tone {
+  font-size: 14px;
+  color: var(--fg);
+  padding-inline: 10px;
+}
+.selection-bar .bar-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.selection-bar .bar-ai .drawn {
+  display: grid;
+}
+.selection-bar .bar-ai svg {
+  width: 17px;
+  height: 17px;
+}
+@keyframes bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+@keyframes bar-in-below {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+#app.focusing .selection-bar {
+  opacity: 1;
+}
+
 /* The writing surface, after iA Writer: one centred column, the text set
    large and loose, a gutter on both sides for the Markdown marks that hang
    before each block (both, because a left-to-right block hangs left). The
@@ -1140,6 +1213,54 @@ p {
   filter: saturate(0.7);
 }
 
+/* Nothing to suggest: beside the page, the panel folds to a strip with
+   one quiet mark; the columns slide rather than jump. */
+#app {
+  --panel-quiet: 52px;
+  transition: grid-template-columns var(--slow) var(--ease);
+}
+.panel-strip {
+  display: none;
+}
+@media (min-width: 761px) {
+  #app.panel-quiet:not(.previewing, .focusing) {
+    grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--panel-quiet);
+  }
+  #app.panel-quiet .panel > :not(.panel-strip) {
+    display: none;
+  }
+  #app.panel-quiet .panel-strip {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    padding-top: calc((var(--head) - 32px) / 2);
+    animation: fade var(--slow) var(--ease);
+  }
+  .panel-strip .drawn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--tint);
+    color: var(--accent);
+  }
+  .panel-strip svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  #app.panel-quiet:not(.previewing, .focusing) {
+    grid-template-columns: minmax(0, 1fr) var(--panel-quiet);
+  }
+}
+
 /* ---------- Sheets ---------- */
 .sheet-layer {
   position: fixed;
@@ -1201,6 +1322,102 @@ p {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   color: var(--accent);
   font-weight: 600;
+}
+/* Settings: tabs that follow the scroll, under the sheet's sticky head. */
+.settings-nav {
+  position: sticky;
+  top: 58px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  margin: -4px -20px 0;
+  padding: 2px 20px 10px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.settings-nav .chip {
+  flex: none;
+  min-height: 32px;
+  font-size: 14px;
+}
+.settings-nav .chip[aria-current="true"] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent);
+  font-weight: 600;
+}
+.sheet h3[id] {
+  scroll-margin-top: 112px;
+}
+/* Typefaces, each named in its own letters. */
+.font-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+.font-choice {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.font-choice .font-name {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.font-choice small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.font-choice[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.font-choice[aria-pressed="true"] .font-name {
+  color: var(--accent);
+}
+.font-list.compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.font-list.compact .font-choice {
+  padding: 4px 10px;
+  min-height: 34px;
+  border-radius: 999px;
+}
+.font-list.compact .font-name {
+  font-size: 15px;
+}
+.segmented .drawn {
+  display: inline-grid;
+  vertical-align: -0.2em;
+  margin-inline-end: 6px;
+}
+.segmented svg,
+.view-all svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.view-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.view-all .drawn {
+  display: grid;
 }
 .source {
   margin: 0;
@@ -1427,6 +1644,8 @@ progress {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   z-index: 17;
+  max-height: calc(100% - var(--head) - var(--top) - 12px);
+  overflow-y: auto;
   animation: rise var(--mid) var(--spring);
 }
 .view-menu h3 {

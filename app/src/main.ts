@@ -43,6 +43,7 @@ import { looksLikeMarkdown, parseMarkdown, pasteMarkdown } from "./markdown-io";
 import { AiText, authorshipShare, insertAi, stripAi } from "./authorship";
 import { AiInk, hueOf, stepFor } from "./ai-ink";
 import { createPreview } from "./preview";
+import { createSelectionBar, type SelectionBar } from "./selection-bar";
 import { changedShare, wordDiff } from "./word-diff";
 import { Focus, focusModeOf, type FocusMode } from "./focus";
 import { Typewriter } from "./typewriter";
@@ -237,6 +238,9 @@ function showEditor() {
   );
   const toolbar = formatBar();
   const surface = el("div", { className: "surface" });
+  const page = el("div", { className: "page" }, surface);
+  const workspace = el("main", { className: "workspace" });
+  selectionBar = makeSelectionBar(workspace, page);
   const suggestionsToggle = el(
     "button",
     { type: "button", className: "suggestions-toggle only-narrow" },
@@ -245,18 +249,18 @@ function showEditor() {
   suggestionsToggle.onclick = () => root.classList.toggle("show-panel");
   root.replaceChildren(
     sidebar,
-    el(
-      "main",
-      { className: "workspace" },
+    (workspace.append(
       header,
       toolbar,
-      el("div", { className: "page" }, surface),
+      page,
       // Before the toggle: the footer's background would cover it.
       writeFooter,
       suggestionsToggle,
       // Outside the top bar, which focus mode dims.
       viewMenu,
+      selectionBar.element,
     ),
+    workspace),
     panel,
     preview.element,
     sheet,
@@ -270,6 +274,7 @@ function showEditor() {
     if (!root.classList.contains("typing")) return;
     root.classList.remove("typing");
     renderStats();
+    foldPanel();
   };
   const docs = listDocs();
   currentId = docs[0]?.id ?? createDoc();
@@ -282,6 +287,7 @@ function showEditor() {
 
 function toggleViewMenu(open = viewMenu.hidden) {
   viewMenu.hidden = !open;
+  if (open) selectionBar?.hide();
   viewButton.setAttribute("aria-expanded", String(open));
   if (open) {
     renderViewMenu();
@@ -368,6 +374,22 @@ function renderViewMenu() {
       void saveSetting({ showAi: on });
     }),
     inkChoice(),
+    el("h3", {}, t("view.themeAndFont")),
+    themeChoice(true),
+    fontPicker(true),
+    (() => {
+      const all = el(
+        "button",
+        { type: "button", className: "view-all" },
+        drawnIcon("gear"),
+        t("settings.all"),
+      );
+      all.onclick = () => {
+        toggleViewMenu(false);
+        void openSettings();
+      };
+      return all;
+    })(),
     // The apps' views have no keyboard shortcuts to speak of.
     ...(isNative
       ? []
@@ -514,6 +536,91 @@ function renderDocList() {
 // when the text at the caret already has its style.
 const formatButtons: { node: HTMLButtonElement; active: () => boolean }[] = [];
 
+// ---------- The selection bar ----------
+
+let selectionBar: SelectionBar | null = null;
+
+/** Rewrites one tap away; "more" opens the sheet with every tone. */
+const BAR_TONES = ["improve", "concise", "formal"] as const;
+
+function makeSelectionBar(container: HTMLElement, scroller: HTMLElement) {
+  const chain = () => editor!.chain().focus();
+  const is = (name: string, attrs?: Record<string, unknown>) => () =>
+    editor?.isActive(name, attrs) ?? false;
+  const drawn = (icon: keyof typeof ICONS) => {
+    const span = el("span", { className: "drawn" });
+    span.innerHTML = ICONS[icon];
+    return span;
+  };
+  return createSelectionBar({
+    editor: () => editor,
+    container,
+    scroller,
+    blocked: () =>
+      !sheet.hidden || !viewMenu.hidden || !!recording || starting,
+    label: t("bar.label"),
+    groups: [
+      [
+        {
+          content: "ب",
+          title: "پررنگ",
+          run: () => chain().toggleBold().run(),
+          active: is("bold"),
+          className: "glyph bold",
+        },
+        {
+          content: "خ",
+          title: "کج",
+          run: () => chain().toggleItalic().run(),
+          active: is("italic"),
+          className: "glyph italic",
+        },
+        {
+          content: "عنوان",
+          title: "عنوان",
+          run: () => chain().toggleHeading({ level: 2 }).run(),
+          active: is("heading", { level: 2 }),
+          className: "word",
+        },
+        {
+          content: drawn("quote"),
+          title: "نقل‌قول",
+          run: () => chain().toggleBlockquote().run(),
+          active: is("blockquote"),
+          className: "flip",
+        },
+      ],
+      [
+        ...BAR_TONES.map((style, index) => ({
+          content: index
+            ? t(`bar.${style}`)
+            : el(
+                "span",
+                { className: "bar-ai" },
+                drawn("sparkle"),
+                t(`bar.${style}`),
+              ),
+          title: t(`rewrite.${style}` as any),
+          run: () => openRewrite({ style }),
+          className: "bar-tone",
+        })),
+        {
+          content: t("bar.translate"),
+          title: t("bar.translateTitle"),
+          run: () => openRewrite({ target: "auto" }),
+          className: "bar-tone",
+        },
+        {
+          content: drawn("more"),
+          title: t("bar.more"),
+          run: () => openRewrite(),
+          className: "bar-more",
+        },
+      ],
+    ],
+  });
+}
+
 function formatBar() {
   const button = (
     content: string | Node,
@@ -631,7 +738,8 @@ function mountEditor(surface: HTMLElement) {
       Focus.configure({
         mode: settings.focusMode,
         // Escape closes an open sheet or the view menu first.
-        canLeave: () => sheet.hidden && viewMenu.hidden,
+        canLeave: () =>
+          sheet.hidden && viewMenu.hidden && !selectionBar?.visible,
         onChange: (mode, previous) => onFocusChange(mode, previous),
       }),
       Typewriter.configure({
@@ -673,6 +781,7 @@ function mountEditor(surface: HTMLElement) {
       typingTimer = setTimeout(() => {
         root.classList.remove("typing");
         renderStats();
+        foldPanel();
       }, 1200);
     },
     onTransaction: ({ transaction }) => {
@@ -684,6 +793,7 @@ function mountEditor(surface: HTMLElement) {
       if (issues !== shownIssues) renderPanel();
       else if (active !== shownActive) markActive(active);
       updateFormatButtons();
+      selectionBar?.update(transaction.docChanged);
     },
   });
 }
@@ -840,6 +950,9 @@ const ignoreKey = (issue: Located) => `${issue.ruleId}|${issue.original}`;
 // ---------- Suggestions ----------
 
 let filter: string = "all";
+/** The kinds of finding the checker gives. "engagement" is left out: no
+ * rule of Sarv's finds any. */
+const CATEGORIES = ["correctness", "clarity", "delivery"] as const;
 
 function setActive(key: string | null, reveal = false) {
   if (!editor) return;
@@ -873,6 +986,15 @@ function markActive(active: string | null) {
     card.classList.toggle("active", card.dataset.key === active);
 }
 
+/** Folding the panel moves the text column, so it waits for a pause in
+ * the typing. */
+let panelQuiet = false;
+function foldPanel(quiet = panelQuiet) {
+  panelQuiet = quiet;
+  if (!root.classList.contains("typing"))
+    root.classList.toggle("panel-quiet", quiet);
+}
+
 function renderPanel() {
   if (!editor) return;
   const { issues, active } = issueState(editor.state);
@@ -887,10 +1009,14 @@ function renderPanel() {
     : words
       ? "پیشنهادی نیست"
       : "";
+  // Only kinds with findings get a filter, and the filters only show when
+  // there are two kinds to choose between.
+  const kinds = CATEGORIES.filter((category) => counts[category]);
+  if (filter !== "all" && !counts[filter]) filter = "all";
   const tabs = el(
     "div",
-    { className: "tabs", role: "tablist" },
-    ...["all", "correctness", "clarity", "engagement", "delivery"].map(
+    { className: "tabs", role: "tablist", hidden: kinds.length < 2 },
+    ...["all", ...kinds].map(
       (category) => {
         const tab = el(
           "button",
@@ -996,7 +1122,19 @@ function renderPanel() {
     root.classList.remove("show-panel"),
   );
   close.classList.add("only-narrow");
+  // Nothing to suggest: beside the page the panel folds to a slim strip,
+  // and the text gets the room. (On phones it is a sheet, drawn in full.)
+  const quiet = !issues.length;
+  foldPanel(quiet);
+  const nothing = words ? "متن شما پیشنهادی ندارد." : "پیشنهادها این‌جا می‌آیند.";
+  const strip = el("div", {
+    className: "panel-strip",
+    title: nothing,
+    "aria-label": nothing,
+  });
+  strip.append(drawnIcon(words ? "check" : "sparkle"));
   panel.replaceChildren(
+    ...(quiet ? [strip] : []),
     el("div", { className: "panel-head" }, el("h2", {}, "پیشنهادها"), close),
     tabs,
     cards.length
@@ -1037,6 +1175,7 @@ function openSheet(title: string, ...content: (Node | null)[]) {
   );
   sheet.replaceChildren(box);
   sheet.hidden = false;
+  selectionBar?.hide();
   sheet.onclick = (event) => {
     if (event.target === sheet) closeSheet();
   };
@@ -1056,7 +1195,10 @@ let sheetClosed: (() => void) | undefined;
 addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !event.isTrusted) return;
   if (!sheet.hidden) closeSheet();
-  else if (!viewMenu.hidden) {
+  else if (selectionBar?.visible) {
+    selectionBar.hide();
+    editor?.commands.focus();
+  } else if (!viewMenu.hidden) {
     toggleViewMenu(false);
     viewButton.focus();
   } else if (
@@ -1108,17 +1250,24 @@ function textOf(doc: EditorState["doc"], from: number, to: number) {
   );
 }
 
-function openRewrite() {
+/** A rewrite asked for in advance (from the selection bar): the sheet
+ * opens with it already running. */
+type Preset = { style: string } | { target: "en" | "fa" | "auto" };
+
+function openRewrite(preset?: Preset) {
   if (!editor) return;
   // The import stays inside the literal check so other builds leave it out;
   // the server's path is a separate function so the website leaves it out.
   if (SARV_STATIC)
-    void import("./byok").then(openRewriteWithKey, () => toast(STALE));
-  else openRewriteOnServer();
+    void import("./byok").then(
+      (byok) => openRewriteWithKey(byok, preset),
+      () => toast(STALE),
+    );
+  else openRewriteOnServer(preset);
 }
 
 /** The server build: rewriting through the account's daily quota. */
-function openRewriteOnServer() {
+function openRewriteOnServer(preset?: Preset) {
   if (!user) return;
   if (!user.ai) {
     openSheet(
@@ -1144,7 +1293,7 @@ function openRewriteOnServer() {
       if ((error as Error).name === "AbortError") return null;
       throw new Error(errorMessage(error));
     }
-  }, "AI"); // the server does not say which model it used
+  }, "AI", preset); // the server does not say which model it used
 }
 
 /** The static website, when a part of it no longer loads (a newer version
@@ -1153,7 +1302,10 @@ const STALE =
   "این بخش باز نشد؛ شاید «سرو» به‌روز شده یا اینترنت قطع است. صفحه را دوباره باز کنید.";
 
 /** The static website: the visitor's own key, straight to their provider. */
-function openRewriteWithKey(byok: typeof import("./byok")) {
+function openRewriteWithKey(
+  byok: typeof import("./byok"),
+  preset?: Preset,
+) {
   if (!byok.ready(settings)) {
     const open = el(
       "button",
@@ -1176,7 +1328,7 @@ function openRewriteWithKey(byok: typeof import("./byok")) {
     return;
   }
   if (byok.usesShared(settings)) {
-    openRewriteShared(byok);
+    openRewriteShared(byok, preset);
     return;
   }
   const label = byok.providerLabel(settings);
@@ -1187,13 +1339,13 @@ function openRewriteWithKey(byok: typeof import("./byok")) {
       signal,
     );
     return text === null ? null : { text, note: `با ${label}، با کلید خودتان` };
-  }, label);
+  }, label, preset);
 }
 
 /** The static website without a key of the visitor's own: Sarv's shared
  * Claude, under one daily ceiling for everyone. The first time, it says
  * where the text goes before anything is sent. */
-function openRewriteShared(byok: typeof import("./byok")) {
+function openRewriteShared(byok: typeof import("./byok"), preset?: Preset) {
   const ownKey = el("button", { type: "button" }, t("sharedAi.useOwnKey"));
   ownKey.onclick = () => void openSettings("ai-settings");
   if (!byok.sharedIntroSeen()) {
@@ -1205,7 +1357,7 @@ function openRewriteShared(byok: typeof import("./byok")) {
     go.onclick = () => {
       byok.markSharedIntroSeen();
       closeSheet();
-      openRewriteShared(byok);
+      openRewriteShared(byok, preset);
     };
     openSheet(
       t("sharedAi.introTitle"),
@@ -1231,6 +1383,7 @@ function openRewriteShared(byok: typeof import("./byok")) {
         signal,
       ),
     "Claude (Sarv shared)",
+    preset,
   );
 }
 
@@ -1247,6 +1400,7 @@ function rewriteSheet(
     signal: AbortSignal,
   ) => Promise<{ text: string; note: string } | null>,
   by: string,
+  preset?: Preset,
 ) {
   const range = selectedRange();
   if (!range.text.trim()) {
@@ -1366,6 +1520,8 @@ function rewriteSheet(
       other.setAttribute("aria-pressed", String(other === chip));
     return true;
   };
+  /** Chips by what they ask for, so a preset can press one. */
+  const chipFor = new Map<string, HTMLElement>();
   const tones = el(
     "div",
     { className: "chips" },
@@ -1384,6 +1540,7 @@ function rewriteSheet(
           register: settings.persianRegister,
           ...(settings.englishInLatin ? { englishInLatin: true } : {}),
         });
+      chipFor.set(style, chip);
       return chip;
     }),
   );
@@ -1403,6 +1560,7 @@ function rewriteSheet(
           text: range.text,
           targetLanguage: target,
         });
+      chipFor.set(`to-${target}`, chip);
       return chip;
     }),
   );
@@ -1457,6 +1615,22 @@ function rewriteSheet(
     actions,
     left,
   );
+  if (preset) {
+    const key =
+      "style" in preset
+        ? preset.style
+        : `to-${preset.target === "auto" ? translationTarget(range.text) : preset.target}`;
+    const chip = chipFor.get(key);
+    chip?.click();
+    chip?.focus();
+  }
+}
+
+/** Persian goes to English, anything else to Persian. */
+function translationTarget(text: string): "en" | "fa" {
+  const persian = text.match(/[\u0600-\u06FF]/gu)?.length ?? 0;
+  const latin = text.match(/[A-Za-z]/g)?.length ?? 0;
+  return persian >= latin ? "en" : "fa";
 }
 
 // ---------- Dictation ----------
@@ -1741,85 +1915,237 @@ function openExport() {
 
 // ---------- Settings ----------
 
-function select<T extends string>(
+/** One choice of a few, as a row of buttons; the pressed one holds. */
+function segmented<T extends string>(
   label: string,
   value: T,
-  options: [T, string][],
+  options: [T, string, (keyof typeof ICONS)?][],
   change: (value: T) => void,
+  /** Without its label on show, where a heading already says it. */
+  bare = false,
 ) {
-  const node = el(
-    "select",
-    {},
-    ...options.map(([key, text]) =>
-      el("option", { value: key, selected: key === value }, text),
-    ),
+  const group = el("div", {
+    className: "segmented",
+    role: "group",
+    "aria-label": label,
+  });
+  const draw = (current: T) =>
+    group.replaceChildren(
+      ...options.map(([key, text, icon]) => {
+        const button = el(
+          "button",
+          { type: "button", "aria-pressed": String(key === current) },
+          ...(icon ? [drawnIcon(icon)] : []),
+          text,
+        );
+        button.onclick = () => {
+          if (key === current) return;
+          draw(key);
+          group
+            .querySelector<HTMLElement>(`[aria-pressed="true"]`)
+            ?.focus();
+          change(key);
+        };
+        return button;
+      }),
+    );
+  draw(value);
+  if (bare) return group;
+  return el(
+    "div",
+    { className: "field" },
+    el("span", {}, label),
+    group,
   );
-  node.onchange = () => change(node.value as T);
-  return el("label", { className: "field" }, el("span", {}, label), node);
+}
+
+function drawnIcon(icon: keyof typeof ICONS) {
+  const span = el("span", { className: "drawn", "aria-hidden": "true" });
+  span.innerHTML = ICONS[icon];
+  return span;
+}
+
+/** A setting that is on or off, with a line saying what it does. */
+function settingToggle(
+  label: string,
+  checked: boolean,
+  change: (on: boolean) => void,
+  hint?: string,
+) {
+  const box = el("input", { type: "checkbox", checked, role: "switch" });
+  box.onchange = () => change(box.checked);
+  return el(
+    "label",
+    { className: "view-toggle" },
+    box,
+    el("span", {}, el("span", {}, label), hint ? el("small", {}, hint) : null),
+  );
+}
+
+/** Saves a setting and shows it at once: the look, and the checker's
+ * findings when they depend on it. */
+async function applySetting(patch: Partial<Settings>, recheck = false) {
+  settings = { ...settings, ...patch };
+  applyLook();
+  await saveSetting(patch);
+  applyLook();
+  if (recheck) void runCheck();
+}
+
+/** Every typeface, each named in its own letters; `compact` drops the
+ * notes, for the view menu. */
+function fontPicker(compact = false) {
+  const list = el("div", {
+    className: compact ? "font-list compact" : "font-list",
+    role: "group",
+    "aria-label": t("settings.font"),
+  });
+  const draw = () =>
+    list.replaceChildren(
+      ...FONTS.map((font) => {
+        const button = el(
+          "button",
+          {
+            type: "button",
+            className: "font-choice",
+            "aria-pressed": String(settings.font === font.id),
+          },
+          el(
+            "span",
+            { className: "font-name", style: `font-family:${fontStack(font.id)}` },
+            t(`font.${font.id}` as any),
+          ),
+          compact ? null : el("small", {}, t(`font.${font.id}Note` as any)),
+        );
+        if (compact) button.title = t(`font.${font.id}Note` as any);
+        button.onclick = () => {
+          void applySetting({ font: font.id });
+          draw();
+          list
+            .querySelector<HTMLElement>(`[aria-pressed="true"]`)
+            ?.focus();
+        };
+        return button;
+      }),
+    );
+  draw();
+  if (compact) return list;
+  return el(
+    "div",
+    { className: "field" },
+    el("span", {}, t("settings.font")),
+    list,
+  );
+}
+
+/** `compact`: the view menu's, with shorter names and no label. */
+function themeChoice(compact = false) {
+  return segmented(
+    t("settings.theme"),
+    settings.theme,
+    [
+      [
+        "system",
+        t(compact ? "settings.theme.auto" : "settings.theme.system"),
+        "device",
+      ],
+      ["light", t("settings.theme.light"), "sun"],
+      ["dark", t("settings.theme.dark"), "moon"],
+    ],
+    (theme) => void applySetting({ theme }),
+    compact,
+  );
 }
 
 /** `section`: the id of a heading to scroll to. */
 async function openSettings(section?: string) {
   if (!user && !SARV_STATIC) return;
-  const save = async (patch: Partial<Settings>) => {
-    settings = await updateSettings(patch);
-    applyLook();
-    void runCheck();
-  };
   const categories = el(
     "div",
-    { className: "checks" },
-    ...(["correctness", "clarity", "engagement", "delivery"] as const).map(
+    {
+      className: "chips",
+      role: "group",
+      "aria-label": t("settings.categories"),
+    },
+    ...CATEGORIES.map(
       (category) => {
-        const box = el("input", {
-          type: "checkbox",
-          checked: settings.categories[category],
-        });
-        box.onchange = () =>
-          save({
-            categories: { ...settings.categories, [category]: box.checked },
-          });
-        return el("label", {}, box, t(`category.${category}` as any));
+        const chip = el(
+          "button",
+          {
+            type: "button",
+            className: "chip",
+            "aria-pressed": String(settings.categories[category]),
+          },
+          t(`category.${category}` as any),
+        );
+        chip.onclick = () => {
+          const on = chip.getAttribute("aria-pressed") !== "true";
+          chip.setAttribute("aria-pressed", String(on));
+          void applySetting(
+            { categories: { ...settings.categories, [category]: on } },
+            true,
+          );
+        };
+        return chip;
       },
     ),
   );
-  const dictionary = el(
-    "div",
-    { className: "words" },
-    ...(settings.dictionary.length
-      ? settings.dictionary.map((word) => {
-          const remove = iconButton("close", `برداشتن ${word}`, async () => {
-            await save({
-              dictionary: settings.dictionary.filter((item) => item !== word),
-            });
-            void openSettings();
-          });
-          return el("span", { className: "word" }, word, remove);
-        })
-      : [el("p", { className: "muted small" }, "هنوز واژه‌ای نیفزوده‌اید.")]),
-  );
+  const dictionary = el("div", { className: "words" });
+  const drawDictionary = () =>
+    dictionary.replaceChildren(
+      ...(settings.dictionary.length
+        ? settings.dictionary.map((word) => {
+            const remove = iconButton(
+              "close",
+              `برداشتن ${word}`,
+              async () => {
+                await applySetting(
+                  {
+                    dictionary: settings.dictionary.filter(
+                      (item) => item !== word,
+                    ),
+                  },
+                  true,
+                );
+                drawDictionary();
+                dictionary.querySelector<HTMLElement>("button")?.focus();
+              },
+            );
+            return el("span", { className: "word" }, word, remove);
+          })
+        : [
+            el(
+              "p",
+              { className: "muted small" },
+              "هنوز واژه‌ای نیفزوده‌اید.",
+            ),
+          ]),
+    );
+  drawDictionary();
   const speechState = el("p", { className: "muted small" }, "…");
   const speechButton = el("button", { type: "button" });
-  void speech
-    .status()
-    .then((state) => {
-      speechState.textContent = state.ready
-        ? "مدل گفتار روی این دستگاه است."
-        : "مدل گفتار دانلود نشده است.";
-      speechButton.textContent = state.ready
-        ? "پاک کردن مدل (۲۳۰ مگابایت)"
-        : "دانلود مدل";
-      speechButton.onclick = async () => {
-        if (state.ready) {
-          await speech.remove();
-          void openSettings();
-        } else offerModel();
-      };
-    })
-    .catch(() => {
-      speechState.textContent = "نوشتن با صدا در این مرورگر کار نمی‌کند.";
-      speechButton.hidden = true;
-    });
+  const drawSpeech = () =>
+    void speech
+      .status()
+      .then((state) => {
+        speechState.textContent = state.ready
+          ? "مدل گفتار روی این دستگاه است."
+          : "مدل گفتار دانلود نشده است.";
+        speechButton.textContent = state.ready
+          ? "پاک کردن مدل (۲۳۰ مگابایت)"
+          : "دانلود مدل";
+        speechButton.onclick = async () => {
+          if (state.ready) {
+            await speech.remove();
+            drawSpeech();
+          } else offerModel();
+        };
+      })
+      .catch(() => {
+        speechState.textContent = "نوشتن با صدا در این مرورگر کار نمی‌کند.";
+        speechButton.hidden = true;
+      });
+  drawSpeech();
   const backup = el("button", { type: "button" }, "پشتیبان از همهٔ نوشته‌ها");
   backup.onclick = () =>
     saveFile(
@@ -1865,7 +2191,7 @@ async function openSettings(section?: string) {
     account = byok.aiSettings(
       settings,
       async (patch) => {
-        settings = await updateSettings(patch);
+        await saveSetting(patch);
       },
       () => void openSettings("ai-settings"),
     );
@@ -1879,7 +2205,7 @@ async function openSettings(section?: string) {
       showLogin();
     };
     account = [
-      el("h3", {}, "حساب"),
+      el("h3", { id: "ai-settings" }, "حساب"),
       el(
         "p",
         { className: "muted small" },
@@ -1888,88 +2214,85 @@ async function openSettings(section?: string) {
       el("div", { className: "row" }, signOut),
     ];
   }
+  /** The sections, in order, with the heading each tab scrolls to. */
+  const sections: [id: string, label: string][] = [
+    ["look-settings", t("settings.look")],
+    ["check-settings", t("settings.check")],
+    ["ai-settings", SARV_STATIC ? t("settings.ai") : "حساب"],
+    ["voice-settings", t("settings.voice")],
+    ["docs-settings", t("settings.docs")],
+  ];
+  const tabs = el("nav", {
+    className: "settings-nav",
+    "aria-label": t("settings.nav"),
+  });
+  const markTab = (id: string) => {
+    for (const tab of tabs.querySelectorAll("button"))
+      tab.setAttribute(
+        "aria-current",
+        String(tab.dataset.section === id),
+      );
+  };
+  tabs.append(
+    ...sections.map(([id, label]) => {
+      const tab = el("button", { type: "button", className: "chip" }, label);
+      tab.dataset.section = id;
+      tab.onclick = () => {
+        markTab(id);
+        document
+          .getElementById(id)
+          ?.scrollIntoView({ block: "start", behavior: "smooth" });
+      };
+      return tab;
+    }),
+  );
   openSheet(
     "تنظیمات",
-    el("h3", {}, "نمایش"),
-    select(
-      "قلم",
-      settings.font,
-      FONTS.map(
-        (font) =>
-          [
-            font.id,
-            `${t(`font.${font.id}` as any)} · ${t(`font.${font.id}Note` as any)}`,
-          ] as [typeof font.id, string],
-      ),
-      (font) => save({ font }),
+    tabs,
+    el("h3", { id: "look-settings" }, t("settings.look")),
+    fontPicker(),
+    themeChoice(),
+    settingToggle(
+      t("settings.typewriterInFocus"),
+      settings.typewriterInFocus,
+      (on) => void applySetting({ typewriterInFocus: on }),
     ),
-    select(
-      "پوسته",
-      settings.theme,
-      [
-        ["system", "مانند دستگاه"],
-        ["light", "روشن"],
-        ["dark", "تیره"],
-      ],
-      (theme) => save({ theme }),
-    ),
-    (() => {
-      const box = el("input", {
-        type: "checkbox",
-        checked: settings.typewriterInFocus,
-      });
-      box.onchange = () => save({ typewriterInFocus: box.checked });
-      return el(
-        "label",
-        { className: "checks" },
-        box,
-        t("settings.typewriterInFocus"),
-      );
-    })(),
-    el("h3", {}, "بررسی متن"),
-    select(
-      "سبک نوشتن",
+    el("h3", { id: "check-settings" }, t("settings.check")),
+    segmented(
+      t("settings.register"),
       settings.persianRegister,
       [
-        ["auto", "خودکار، از روی متن"],
-        ["formal", "رسمی (کتابی)"],
-        ["casual", "محاوره (شکسته)"],
+        ["auto", t("settings.register.auto")],
+        ["formal", t("settings.register.formal")],
+        ["casual", t("settings.register.casual")],
       ],
-      (persianRegister) => save({ persianRegister }),
+      (persianRegister) => void applySetting({ persianRegister }, true),
     ),
-    (() => {
-      const box = el("input", {
-        type: "checkbox",
-        checked: settings.fixAsYouType,
-      });
-      box.onchange = () => save({ fixAsYouType: box.checked });
-      return el(
-        "label",
-        { className: "checks" },
-        box,
-        "درست کردن غلط‌های تایپی هنگام نوشتن (هر اصلاح را می‌شود برگرداند)",
-      );
-    })(),
-    (() => {
-      const box = el("input", {
-        type: "checkbox",
-        checked: settings.englishInLatin,
-      });
-      box.onchange = () => save({ englishInLatin: box.checked });
-      return el(
-        "label",
-        { className: "checks" },
-        box,
-        "واژه‌های انگلیسیِ جانیفتاده با حروف انگلیسی (ریکامند ← recommend)",
-      );
-    })(),
-    categories,
+    settingToggle(
+      "درست کردن غلط‌های تایپی هنگام نوشتن",
+      settings.fixAsYouType,
+      (on) => void applySetting({ fixAsYouType: on }, true),
+      "هر اصلاح را می‌شود برگرداند.",
+    ),
+    settingToggle(
+      "واژه‌های انگلیسیِ جانیفتاده با حروف انگلیسی",
+      settings.englishInLatin,
+      (on) => void applySetting({ englishInLatin: on }, true),
+      "ریکامند ← recommend",
+    ),
+    el(
+      "div",
+      { className: "field" },
+      el("span", {}, t("settings.categories")),
+      categories,
+    ),
     el("h3", {}, "واژه‌نامهٔ شما"),
     dictionary,
-    el("h3", {}, "نوشتن با صدا"),
+    ...account,
+    el("h3", { id: "voice-settings" }, "نوشتن با صدا"),
     speechState,
-    speechButton,
-    el("h3", {}, "نوشته‌ها"),
+    el("div", { className: "row" }, speechButton),
+    el("h3", { id: "docs-settings" }, "نوشته‌ها"),
     el(
       "p",
       { className: "muted small" },
@@ -1978,7 +2301,6 @@ async function openSettings(section?: string) {
         : "نوشته‌ها فقط روی همین دستگاه ذخیره می‌شوند و به سرور فرستاده نمی‌شوند. گاهی پشتیبان بگیرید.",
     ),
     el("div", { className: "row" }, backup, restoreButton, restore),
-    ...account,
     el(
       "p",
       { className: "muted small about" },
@@ -1998,8 +2320,25 @@ async function openSettings(section?: string) {
       ),
     ),
   );
+  // The tab of the section in view lights up as the sheet scrolls.
+  const box = sheet.querySelector<HTMLElement>(".sheet")!;
+  const headings = sections
+    .map(([id]) => document.getElementById(id))
+    .filter((node): node is HTMLElement => !!node);
+  const follow = () => {
+    const top = box.getBoundingClientRect().top + 120;
+    let current = sections[0][0];
+    for (const heading of headings)
+      if (heading.getBoundingClientRect().top <= top) current = heading.id;
+    // The last section is short: at the bottom, it is the one read.
+    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4)
+      current = headings.at(-1)?.id ?? current;
+    markTab(current);
+  };
+  box.addEventListener("scroll", follow, { passive: true });
   if (section)
     document.getElementById(section)?.scrollIntoView({ block: "start" });
+  follow();
 }
 
 /** A .md or .txt file as a new document: Markdown is read as formatting,
